@@ -23,7 +23,7 @@ Feito a partir da [Tela de Boas-Vindas](https://github.com/marcellomazzini/Launc
 - **Música ambiente:** rádio online, arquivos MP3, Spotify ou YouTube Music. Vídeos com som ficam mudos enquanto a música toca.
 - **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
 - **Outras TVs:** copie a montagem para as TVs do mesmo Wi-Fi.
-- **Modo quiosque:** Wi-Fi, configurações e apps só com PIN.
+- **Modo quiosque:** os apps da tela inicial só abrem com o PIN. Wi-Fi, Bluetooth e configurações ficam livres.
 - **Cópia de segurança** e **atualização** pelo painel.
 
 ## Pasta na nuvem (Google Drive)
@@ -35,15 +35,6 @@ A TV verifica a pasta no intervalo escolhido e segue a ordem do nome dos arquivo
 
 ## Música em comércio
 O Spotify não permite uso em lojas, bares e restaurantes. Tocar música em público também pode exigir pagamento ao ECAD. Para Spotify e YouTube Music, o app deles precisa estar instalado na TV.
-
-## Modo quiosque: trava total
-A trava básica funciona em qualquer TV. A total prende a TV no app, mas exige uma TV restaurada de fábrica, sem conta Google, e um comando pelo computador:
-
-```
-adb shell dpm set-device-owner br.tvindoor.app/.Admin
-```
-
-Para desinstalar depois, use antes **Ajustes > Modo quiosque > Remover a trava total**.
 
 ## Controle remoto durante a propaganda
 | Tecla | Ação |

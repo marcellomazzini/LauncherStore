@@ -207,8 +207,8 @@ function desenhaHome(){
     var v=ehV(C),marca='<div class="marca t">'+(C.logo?'<img src="'+esc(C.logo)+'" alt="">':esc(txt(C.nome)||'Seu Negócio'))+'</div>';
     var re='<div class="hr"><b data-h></b><span data-d="g"></span></div>',pi='<div class="pill">'+icones()+'</div>',c=wx();
     $('topos').innerHTML=v?'<div class="topo">'+marca+pi+'</div><div class="topo">'+re+c+'</div>':'<div class="topo">'+marca+c+re+pi+'</div>';
-    $('bW').onclick=function(){protege(function(){A&&A.wifi()})};if($('bB'))$('bB').onclick=function(){protege(function(){A&&A.bluetooth()})};
-    $('bC').onclick=ajustes;$('bA').onclick=function(){protege(function(){A&&A.settings()})};
+    $('bW').onclick=function(){A&&A.wifi()};if($('bB'))$('bB').onclick=function(){A&&A.bluetooth()};
+    $('bC').onclick=ajustes;$('bA').onclick=function(){A&&A.settings()};
     var des=corOk(C.cores.destaque)?C.cores.destaque:CORES.destaque,tx=lum(des)>.2?'#111113':'#fff';
     var b=$('play');b.style.background=des;b.style.color=tx;b.innerHTML='<svg width="40" height="44" viewBox="0 0 40 44"><path d="M4 3L37 22L4 41Z" fill="'+tx+'"/></svg>Iniciar propaganda';
     var l=lista(),x=null;for(var i=0;i<l.length&&!x;i++)if(l[i].thumb||l[i].t==='youtube')x=l[i];
@@ -218,7 +218,7 @@ function desenhaHome(){
     $('dock').innerHTML=ap.map(function(a,i){
       var u=a.ic==='enviado'?a.img:a.ic&&a.ic!=='original'?'/lib/apps/'+a.ic+'.png':'';
       return '<button class="tile'+(u?' bn':'')+'" data-i="'+i+'" aria-label="'+esc(a.nome)+'"><img alt="" src="'+esc(u||'/api/appicon?pkg='+encodeURIComponent(a.pkg))+'">'+(u?'':'<span>'+esc(a.nome)+'</span>')+'</button>'}).join('');
-    [].slice.call(document.querySelectorAll('.tile')).forEach(function(b){b.onclick=function(){var p=ap[+b.getAttribute('data-i')].pkg,f=function(){A&&A.launch(p)};if(C.quiosque.apps)f();else protege(f)}});
+    [].slice.call(document.querySelectorAll('.tile')).forEach(function(b){b.onclick=function(){var p=ap[+b.getAttribute('data-i')].pkg,f=function(){A&&A.launch(p)};protege(f)}});
     tique();
   });
 }
@@ -510,7 +510,7 @@ function nvVe(){
   }).catch(function(){});
 }
 $('nvN').onclick=nvDepois;
-$('nvS').onclick=function(){protege(function(){
+$('nvS').onclick=function(){
   clearTimeout(tNv);mostra('novo');$('nvS').style.display='none';$('nvN').textContent='Voltar';$('nvN').focus();
   fetch('/api/atualiza',{method:'POST'}).catch(function(){});
   var i=setInterval(function(){if(tela!=='novo'){clearInterval(i);return}
@@ -518,7 +518,7 @@ $('nvS').onclick=function(){protege(function(){
       $('nvP').textContent=j.fase==='baixando'?'Baixando: '+j.pct+'%':j.fase==='assinatura'?'Esta TV não aceita a versão nova por cima da atual. No painel do celular, abra Ajustes, Atualização e siga os passos para não perder a galeria.':j.msg||'Preparando...';
       if(j.fase==='assinatura'||j.fase==='erro')clearInterval(i);
     }).catch(function(){})},1500);
-})};
+};
 if(!PREVIA){setTimeout(nvVe,6000);setInterval(nvVe,6*36e5)}
 
 /* ---------- conectar e PIN ---------- */
@@ -538,8 +538,8 @@ function conectar(){
 }
 $('fecha').onclick=function(){clearInterval(olha);irInicio()};
 var TG=false,dig='',ocup=false,depois=null;
-/* Modo quiosque: pede o PIN antes de sair da propaganda ou mexer na TV. */
-function protege(f){if(!C.quiosque.on){f();return}pega().then(function(j){TG=!!j.tgSet;if(!j.pinSet){f();return}abrePin(function(){irInicio();if(A&&A.solta)A.solta();f()})}).catch(function(){})}
+/* Modo quiosque: pede o PIN antes de abrir um app da tela inicial. */
+function protege(f){if(!C.quiosque.on){f();return}pega().then(function(j){TG=!!j.tgSet;if(!j.pinSet){f();return}abrePin(function(){irInicio();f()})}).catch(function(){})}
 function ajustes(){pega().then(function(j){TG=!!j.tgSet;if(j.pinSet)abrePin();else conectar()}).catch(conectar)}
 function pts(){$('pts').innerHTML=[0,1,2,3].map(function(i){return '<i class="'+(i<dig.length?'on':'')+'"></i>'}).join('')}
 $('tec').innerHTML=[['1','2','3'],['4','5','6'],['7','8','9'],['x','0','<']].map(function(l){return '<div class="tc">'+l.map(function(k){return '<button data-k="'+k+'"'+(k==='x'||k==='<'?' class="s"':'')+'>'+(k==='x'?'Voltar':k==='<'?'Apagar':k)+'</button>'}).join('')+'</div>'}).join('');

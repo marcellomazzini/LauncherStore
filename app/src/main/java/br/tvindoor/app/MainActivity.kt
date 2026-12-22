@@ -76,7 +76,7 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() {
-        super.onResume(); web.onResume(); immersive(); web.requestFocus(); quiosque()
+        super.onResume(); web.onResume(); immersive(); web.requestFocus()
         web.evaluateJavascript("if(window.aoVoltar)aoVoltar()", null)
     }
 
@@ -93,7 +93,6 @@ class MainActivity : Activity() {
     }
 
     fun js(codigo: String) = runOnUiThread { web.evaluateJavascript(codigo, null) }
-    fun quiosque() = runOnUiThread { Server.inst?.let { Quiosque.aplica(this, it.config()) } }
 
     @Volatile private var tocando = false
 
@@ -144,7 +143,6 @@ class MainActivity : Activity() {
         @JavascriptInterface fun musicaTecla(cmd: String) { Musica.tecla(this@MainActivity, cmd) }
         @JavascriptInterface fun musicaAtiva(): Boolean = Musica.ativa(this@MainActivity)
         @JavascriptInterface fun musicaEstado(s: String) { Server.inst?.musicaEstado(s) }
-        @JavascriptInterface fun solta() { runOnUiThread { Quiosque.solta(this@MainActivity) } }
         @JavascriptInterface fun status(): String = Status.json(this@MainActivity)
         @JavascriptInterface fun bluetooth() {
             runOnUiThread {

@@ -14,7 +14,6 @@ import android.view.KeyEvent
 object Musica {
     private val SPOTIFY = listOf("com.spotify.tv.android", "com.spotify.music")
     private val YTM = listOf("com.google.android.youtube.tvmusic", "com.google.android.apps.youtube.music")
-    val PACOTES = SPOTIFY + YTM
 
     private fun am(c: Context) = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 

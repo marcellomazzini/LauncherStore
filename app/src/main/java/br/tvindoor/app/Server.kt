@@ -34,7 +34,6 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
 
     companion object { @Volatile var inst: Server? = null }
 
-    fun config(): JSONObject = cfg()
     fun musicaEstado(s: String) { musica = s }
 
     @Volatile private var seen = 0
@@ -229,8 +228,6 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     OK()
                 }
                 uri == "/api/som" -> json(Status.json(ctx))
-                uri == "/api/quiosque" && session.method == Method.GET -> json(JSONObject().put("dono", Quiosque.dono(ctx)).toString())
-                uri == "/api/quiosque" -> { session.parseBody(HashMap()); MainActivity.inst?.let { a -> a.runOnUiThread { Quiosque.remove(a) } }; OK() }
                 uri == "/api/version" -> json(JSONObject().put("v", appVersion()).toString())
                 uri == "/api/default" && session.method == Method.POST && !authed(session) -> denied()
                 uri == "/api/default" && session.method == Method.POST -> {
@@ -268,14 +265,13 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         media.listFiles()?.forEach {
             if (!it.name.startsWith("nuvem-") && !text.contains(it.name) && System.currentTimeMillis() - it.lastModified() > 3_600_000) it.delete()
         }
-        MainActivity.inst?.quiosque()
     }
 
     private fun OK() = json("{\"ok\":true}")
 
     private val NOME = Regex("[a-z0-9]{1,12}-\\d{10,16}-\\d{3}\\.[a-z0-9]{1,5}")
     private val PROTEGIDAS = setOf("/api/tem", "/api/nuvem", "/api/nuvem/chave", "/api/tvs", "/api/copiar", "/api/atualiza",
-        "/api/copia", "/api/musica", "/api/som", "/api/quiosque")
+        "/api/copia", "/api/musica", "/api/som")
 
     private fun baixaCopia(): Response {
         val texto = if (cfgFile.exists()) cfgFile.readText() else "{}"

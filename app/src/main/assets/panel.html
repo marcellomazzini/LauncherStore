@@ -188,7 +188,7 @@ function pag3(){
   $('#s3').innerHTML=h;
 }
 /* ---------- 4. ajustes ---------- */
-let aj='',NV=null,MS={},SOM=null,TVS=null,CP=null,UP=null,QD=false,marca={},partes={galeria:true,itens:true,qrs:true,noticias:true,nuvem:false},pins={},chaveAberta=false;
+let aj='',NV=null,MS={},SOM=null,TVS=null,CP=null,UP=null,marca={},partes={galeria:true,itens:true,qrs:true,noticias:true,nuvem:false},pins={},chaveAberta=false;
 const TIT={inicio:'Tela inicial e apps',musica:'Música ambiente',nuvem:'Pasta na nuvem',tvs:'Outras TVs',quiosque:'Modo quiosque',pin:'PIN',padrao:'Launcher padrão',copia:'Cópia de segurança',atual:'Atualização'};
 const LIGA=(on,a)=>bt(on?'Ligado':'Desligado',a,on?'on':'','aria-pressed="'+!!on+'" style="width:110px;flex:none"');
 const topoAj=(t,d,on,a)=>'<div class="li" style="justify-content:space-between"><h2>'+t+'<br><span class="d" style="font-weight:500">'+d+'</span></h2>'+LIGA(on,a)+'</div>';
@@ -235,12 +235,7 @@ const PG={
     h+=bt('Procurar de novo','t.procura')+'</div><div class="c">'+tit('O que copiar')+[['galeria','Galeria','Fotos, vídeos e ordem'],['itens','Itens, logotipo e cores','Com as posições'],['qrs','QR codes','Todos'],['noticias','Notícias','Fonte e notícias manuais'],['nuvem','Pasta na nuvem','Link e chave']].map(p=>ck(partes[p[0]],'t.parte:'+p[0],p[1],p[2])).join('');
     return h+'<div class="av">Substitui o que já existe nas TVs marcadas. Posição da TV, apps e PIN de cada uma não mudam.</div>'+bt(n?'Copiar para '+n+(n===1?' TV':' TVs'):'Escolha uma TV','t.copia','p',n&&Object.values(partes).some(Boolean)?'':'disabled')+'<div id="cps" role="status">'+copSt()+'</div></div>'},
   quiosque(){const q=C.quiosque;
-    let h='<div class="c">'+topoAj('Modo quiosque','Trava a TV no TV Indoor',q.on,'k.on')+'<div class="d">Wi-Fi, Bluetooth, configurações e apps passam a pedir o PIN na TV.</div>'+(ST.pinSet?'':'<div class="av">Crie um PIN primeiro. Sem ele, a trava não funciona.</div>'+bt('Criar PIN','aj:pin'))+'<div class="d">Use junto com o TV Indoor como launcher padrão, para o botão Início voltar para ele.</div></div>';
-    h+='<div class="c">'+tit('Nível da trava')+seg(2,[['basica','Básica'],['total','Total']],q.nivel,'k.nivel');
-    if(q.nivel==='basica')h+='<div class="d">Funciona em qualquer TV. Alguns botões do controle, como Netflix ou configurações, ainda podem abrir outra tela.</div>';
-    else if(QD)h+='<div class="d"><b>Trava total ativada nesta TV.</b> Para desinstalar o app ou devolver a TV, remova a trava antes.</div>'+bt('Remover a trava total','k.remove','r');
-    else h+='<div class="av">Ainda não ativada nesta TV. Ela precisa estar restaurada de fábrica e sem conta Google.</div><ol><li>Ligue a depuração na TV e conecte pelo computador (ADB).</li><li>Rode: <code>adb shell dpm set-device-owner br.tvindoor.app/.Admin</code></li><li>Abra o TV Indoor de novo.</li></ol>';
-    return h+'</div><div class="c">'+topoAj('Liberar apps da tela inicial','Abrem sem pedir o PIN',q.apps,'k.apps')+'</div>'},
+    return '<div class="c">'+topoAj('Modo quiosque','Apps da tela inicial só abrem com o PIN',q.on,'k.on')+(ST.pinSet?'':'<div class="av">Crie um PIN primeiro. Sem ele, os apps continuam abrindo.</div>'+bt('Criar PIN','aj:pin'))+'<div class="d">Wi-Fi, Bluetooth e configurações da TV abrem sem PIN. Use com o TV Indoor como launcher padrão, para o botão Início voltar para ele.</div></div>'},
   pin(){let h='<div class="c">'+tit('PIN',ST.pinSet?'Ativo: só quem tem o PIN muda as configurações':'Sem PIN: qualquer pessoa no mesmo Wi-Fi pode mexer')+'<label>'+(ST.pinSet?'Novo PIN':'Criar PIN')+' (4 números)<input class="f" id="pn" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 números"></label><div class="g '+(ST.pinSet?'g2':'')+'">'+bt('Salvar PIN','pin.salva','p')+(ST.pinSet?bt('Remover PIN','pin.tira','r'):'')+'</div><div class="er" id="pm" role="alert"></div>'+
   '<details><summary style="font-weight:600;padding:8px 0;cursor:pointer">Recuperar o PIN pelo Telegram</summary><div class="d">Se esquecer o PIN, a TV cria um novo e envia para o seu Telegram. O passo a passo está no README do projeto.</div><label>Token do bot<input class="f" id="tk" autocomplete="off" placeholder="'+(ST.tgCfg?'Salvo. Cole outro para trocar':'Cole o token do @BotFather')+'"></label><label style="margin-top:12px">Seu Chat ID<input class="f" id="tc" inputmode="numeric" autocomplete="off" placeholder="'+(ST.tgCfg?'Salvo':'Número que o @userinfobot mostra')+'"></label><div style="margin-top:12px">'+bt('Salvar e testar','tg')+'</div><div class="d" id="tm" role="status" style="margin-top:8px"></div></details></div>';return h},
   padrao(){return '<div class="c">'+tit('Launcher padrão','Abre no lugar da tela original da TV')+bt('Usar este como padrão','def:set')+bt('Voltar ao launcher de fábrica','def:factory')+'<div class="d">A escolha aparece na TV. Confirme com o controle remoto.</div></div>'},
@@ -278,7 +273,7 @@ async function vivo(){
 setInterval(vivo,3000);
 async function procura(){TVS=null;pag4();try{TVS=await pj('/api/tvs')}catch(e){TVS=[]}if(aj==='tvs')pag4()}
 async function abreAj(k){aj=k;chaveAberta=false;pag4();scrollTo(0,0);
-  if(k==='tvs')procura();if(k==='quiosque')try{QD=(await pj('/api/quiosque')).dono;await estadoTv();if(aj===k)pag4()}catch(e){}
+  if(k==='tvs')procura();if(k==='quiosque')try{await estadoTv();if(aj===k)pag4()}catch(e){}
   if(k==='atual')try{UP=await pj('/api/atualiza');if(aj===k)pag4()}catch(e){}
   vivo()}
 async function addMus(l){const erros=[];for(let i=0;i<l.length;i++){const t='Enviando música '+(i+1)+' de '+l.length+'…';barra(t,0);try{const ext=(/\.([a-z0-9]+)$/i.exec(l[i].name)||[0,'mp3'])[1].toLowerCase();C.musica.mp3.push({id:novoId(),nome:nomeDe(l[i]),url:await sobe(l[i],'mus',ext,t)});pag4();mudou()}catch(e){erros.push(l[i].name+': '+e.message)}}if(erros.length)throw new Error(erros.join('\n'))}
@@ -354,8 +349,7 @@ const AC={
   't.procura':()=>{procura();return 2},'t.marca':ip=>{marca[ip]=!marca[ip];pag4();return 2},'t.parte':k=>{partes[k]=!partes[k];pag4();return 2},
   't.copia':()=>{const l=TVS.filter(x=>marca[x.ip]),f=l.filter(x=>x.pin&&!/^\d{4}$/.test(pins[x.ip]||''));if(f.length){alert('Digite o PIN de: '+f.map(x=>x.nome||x.ip).join(', '));return 2}if(!confirm('Substituir o conteúdo de '+l.map(x=>x.nome||x.ip).join(', ')+'?'))return 2;
     envia('/api/copiar',{tvs:l.map(x=>({ip:x.ip,nome:x.nome||x.ip,pin:pins[x.ip]||''})),partes}).then(async r=>{if(!r.ok)alert((await r.json()).error);vivo()}).catch(()=>{});return 2},
-  'k.on':()=>{if(!C.quiosque.on&&!ST.pinSet){alert('Crie um PIN antes de ligar o modo quiosque.');abreAj('pin');return 2}C.quiosque.on=!C.quiosque.on;pag4()},'k.nivel':v=>{C.quiosque.nivel=v;pag4()},'k.apps':()=>{C.quiosque.apps=!C.quiosque.apps;pag4()},
-  'k.remove':()=>{if(!confirm('Remover a trava total? Para ligar de novo será preciso o computador.'))return 2;C.quiosque.nivel='basica';envia('/api/quiosque').then(()=>{QD=false;pag4()}).catch(()=>{});pag4()},
+  'k.on':()=>{if(!C.quiosque.on&&!ST.pinSet){alert('Crie um PIN antes de ligar o modo quiosque.');abreAj('pin');return 2}C.quiosque.on=!C.quiosque.on;pag4()},
   'u.ver':()=>{pj('/api/atualiza?forca=1').then(j=>{UP=j;pag4()}).catch(()=>{});return 2},'u.avisar':()=>{C.avisar=!C.avisar;pag4()},'u.instala':()=>{UP.fase='baixando';UP.pct=0;pag4();envia('/api/atualiza').catch(()=>{});return 2},
   'b.baixa':()=>{const a=$('#bx');a.href='/api/copia'+(TOK?'?token='+encodeURIComponent(TOK):'');a.download='';a.click();return 2},'b.volta':()=>{escolhe('.zip,application/zip',false,voltaCopia);return 2},
   tg:()=>{telegram();return 2},def:v=>{envia('/api/default?do='+v).catch(()=>{});if(v!=='bluetooth')alert(v==='set'?'Olhe para a TV e confirme a escolha com o controle remoto.':'Na TV, escolha o launcher original com o controle remoto.');return 2}
