@@ -114,6 +114,41 @@ class Online(private val ctx: Context) {
         return f.parse(s)?.time ?: 0L
     }
 
+    // ---------------------------------------------------------------- dólar
+    private val dolarFile = File(ctx.filesDir, "dolar.json")
+    private var dolarRetry = 0L
+
+    /** AwesomeAPI; se ela falhar, o último boletim do Banco Central (só o comercial). */
+    @Synchronized
+    fun dolar(turismo: Boolean): JSONObject {
+        val now = System.currentTimeMillis()
+        val cache = read(dolarFile)
+        val mesmo = cache.has("v") && cache.optBoolean("tur") == turismo
+        if (mesmo && now < cache.optLong("ate")) return cache
+        if (now >= dolarRetry || !mesmo) {
+            val par = if (turismo) "USD-BRLT" else "USD-BRL"
+            var o: JSONObject? = null
+            try {
+                val j = JSONObject(String(get("https://economia.awesomeapi.com.br/json/last/$par").body, Charsets.UTF_8)).getJSONObject(par.replace("-", ""))
+                o = JSONObject().put("v", j.getString("bid").toDouble()).put("p", j.optString("pctChange").toDoubleOrNull() ?: 0.0)
+                    .put("t", j.getString("timestamp").toLong() * 1000).put("fonte", "AwesomeAPI")
+            } catch (e: Exception) { }
+            if (o == null && !turismo) try {
+                val dia = SimpleDateFormat("MM-dd-yyyy", Locale.US)
+                val a = JSONObject(String(get("https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?@dataInicial='" +
+                    dia.format(now - 7 * 86400_000L) + "'&@dataFinalCotacao='" + dia.format(now) + "'&\$format=json").body, Charsets.UTF_8)).getJSONArray("value")
+                val u = (0 until a.length()).map { a.getJSONObject(it) }.sortedBy { it.getString("dataHoraCotacao") }.last()
+                val h = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+                h.timeZone = TimeZone.getTimeZone("America/Sao_Paulo")
+                o = JSONObject().put("v", u.getDouble("cotacaoVenda")).put("t", h.parse(u.getString("dataHoraCotacao").take(19))?.time ?: now).put("fonte", "Banco Central")
+            } catch (e: Exception) { }
+            if (o != null) { o.put("tur", turismo).put("ate", now + 10 * 60_000L); dolarFile.writeText(o.toString()); return o }
+            dolarRetry = now + 2 * 60_000
+        }
+        // Cotação velha confunde mais do que ajuda.
+        return if (mesmo && now - cache.optLong("ate") < 6 * 3600_000L) cache else JSONObject().put("erro", "Cotação indisponível agora")
+    }
+
     // ------------------------------------------------------------- notícias
     @Synchronized
     fun rss(urls: List<String>): JSONObject {

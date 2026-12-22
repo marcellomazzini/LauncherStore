@@ -21,12 +21,15 @@ function padrao(c){
   var ml=c.musica.listas=Object.assign({spotify:[],ytm:[]},c.musica.listas||{});
   ['spotify','ytm'].forEach(function(f,i){var l=c.musica[f];if(typeof l==='string'&&l&&!ml[f].length)ml[f].push({id:i+1,nome:'',link:l});delete c.musica[f]});
   delete c.quiosque;
+  c.live=Object.assign({on:false,canal:'',som:true,de:'',ate:'',cada:1},c.live||{});
+  c.posts=Object.assign({on:false,qtd:10,tipo:'ambos',galeria:true,legenda:true,seg:12},c.posts||{});
+  c.dolar=Object.assign({tipo:'com',info:false},c.dolar||{});
   if(c.tema!=='dividida')c.tema='cheia';
   var dv=c.div=Object.assign({lado:'dir',larg:25,rod:true,alt:25,canto:'lado'},c.div||{}),dq=dv.q||{};dv.q={};
   ['lado','rod'].forEach(function(k){dv.q[k]=Object.assign({tipo:'midia',ajuste:'cover',qr:0},dq[k]||{});dv.q[k].itens=(dv.q[k].itens||[])});
   if(c.tvNome===undefined)c.tvNome='';if(c.avisar===undefined)c.avisar=true;
-  var it={logo:'tl',relogio:'tc',clima:'tr',noticias:'bl',qr:'bc',insta:'br'},o=c.itens||{};c.itens={};
-  for(var n in it)c.itens[n]=Object.assign({on:true,pos:it[n]},o[n]||{});
+  var it={logo:'tl',relogio:'tc',clima:'tr',noticias:'bl',qr:'bc',insta:'br',dolar:'tr'},o=c.itens||{};c.itens={};
+  for(var n in it)c.itens[n]=Object.assign({on:n!=='dolar',pos:it[n]},o[n]||{});
   return c;
 }
 function ehV(c){return c.orient!=='h'}
@@ -52,7 +55,9 @@ function arroba(s){s=txt(s).replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').
 function achar(l,id){for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null}
 function versao(s){var m=/(\d+)\.(\d+)/.exec(s||'');return m?[+m[1],+m[2]]:null}
 /* Galeria da TV mais a pasta da nuvem. "so" sem nada baixado ainda usa a galeria, para a TV não ficar vazia. */
-function todos(c,nuv){
+function postsTv(c,ig){return c.posts.on?(ig||[]).map(function(x){return Object.assign({vis:true,som:false,qr:0,seg:c.posts.seg,post:true},x)}):[]}
+function todos(c,nuv,ig){var l=base(c,nuv);return c.posts.galeria?l.concat(postsTv(c,ig)):l}
+function base(c,nuv){
   var n=c.nuvem;if(!n.on)return c.galeria;
   var l=(nuv||[]).map(function(x){return Object.assign({vis:true,som:false,qr:n.qr,seg:n.seg},x)});
   return n.modo==='so'&&l.length?l:c.galeria.concat(l);

@@ -20,7 +20,12 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     private val cfgFile = File(ctx.filesDir, "config.json")
     private val online = Online(ctx)
     private val nuvem = Nuvem(ctx, media) { cfg() }
-    private val tvs = Tvs(media, { cfg() }, { nuvem.chave() })
+    private val live = Live(ctx, { cfg() }) { nuvem.chave() }
+    private val posts = Posts(ctx, media) { cfg() }
+    private val tvs = Tvs(media, { cfg() }) { parte ->
+        if (parte == "nuvem") listOf("/api/nuvem/chave" to nuvem.chave())
+        else listOf("/api/live/chave" to live.chavePropria().ifEmpty { nuvem.chave() }, "/api/posts/chave" to posts.chave())
+    }
     @Volatile private var musica = "{}"
 
     init {
@@ -28,6 +33,8 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         File(ctx.filesDir, "pin.txt").delete(); File(ctx.filesDir, "tg.json").delete() // versões antigas tinham PIN
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
             .scheduleWithFixedDelay({ try { nuvem.tique() } catch (e: Throwable) { } }, 20, 60, java.util.concurrent.TimeUnit.SECONDS)
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
+            .scheduleWithFixedDelay({ try { posts.tique(); live.tique() } catch (e: Throwable) { } }, 15, 60, java.util.concurrent.TimeUnit.SECONDS)
     }
 
     companion object { @Volatile var inst: Server? = null }
@@ -124,6 +131,13 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/nuvem" && session.method == Method.GET -> json(nuvem.estado().toString())
                 uri == "/api/nuvem" -> { session.parseBody(HashMap()); nuvem.agora(); OK() }
                 uri == "/api/nuvem/chave" && session.method == Method.POST -> { nuvem.salvaChave(body(session).optString("chave")); OK() }
+                uri == "/api/dolar" -> json(online.dolar(cfg().optJSONObject("dolar")?.optString("tipo") == "tur").toString())
+                uri == "/api/posts" && session.method == Method.GET -> json(posts.estado().toString())
+                uri == "/api/posts" -> { session.parseBody(HashMap()); posts.agora(); OK() }
+                uri == "/api/posts/chave" && session.method == Method.POST -> { posts.salvaChave(body(session).optString("chave")); OK() }
+                uri == "/api/live" && session.method == Method.GET -> json(live.estado().toString())
+                uri == "/api/live" -> aoVivo(body(session))
+                uri == "/api/live/chave" && session.method == Method.POST -> { live.salvaChave(body(session).optString("chave")); OK() }
                 uri == "/api/tvs" -> json(tvs.procura().toString())
                 uri == "/api/copiar" && session.method == Method.GET -> json(tvs.estado().toString())
                 uri == "/api/copiar" -> { val b = body(session); resultado(tvs.copia(b.getJSONArray("tvs"), b.getJSONObject("partes"))) }
@@ -174,13 +188,35 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         if (!novo.renameTo(cfgFile)) cfgFile.writeText(text) // troca de uma vez: queda de luz não estraga o arquivo
         // limpa arquivos que não são mais usados (ignora os enviados há menos de 10 min)
         media.listFiles()?.forEach {
-            if (!it.name.startsWith("nuvem-") && !text.contains(it.name) && System.currentTimeMillis() - it.lastModified() > 3_600_000) it.delete()
+            if (!it.name.startsWith("nuvem-") && !it.name.startsWith("insta-") && !text.contains(it.name) && System.currentTimeMillis() - it.lastModified() > 3_600_000) it.delete()
         }
     }
 
     private fun OK() = json("{\"ok\":true}")
 
     private val NOME = Regex("[a-z0-9]{1,12}-\\d{10,16}-\\d{3}\\.[a-z0-9]{1,5}")
+
+    /** cmd: entrar, sair (com "todas" repassa às TVs do mesmo Wi-Fi), acabou, erro. */
+    private fun aoVivo(b: JSONObject): Response {
+        val cmd = b.optString("cmd")
+        val era = live.atual()
+        when (cmd) {
+            "entrar" -> live.entra(b.optString("link"))?.let { return resultado(it) }
+            "sair" -> live.encerra()
+            "acabou" -> live.acabou(b.optString("id"))
+            "erro" -> live.falhou(b.optString("id"))
+            else -> return notFound()
+        }
+        if (b.optBoolean("todas") && (cmd == "entrar" || cmd == "sair")) {
+            live.diz("Avisando as outras TVs...")
+            val o = JSONObject().put("cmd", cmd).put("link", if (cmd == "entrar") "https://youtu.be/" + live.atual() else "").put("id", era)
+            Thread {
+                val n = tvs.avisa("/api/live", o)
+                live.diz(if (n == 0) "Nenhuma outra TV foi encontrada neste Wi-Fi." else if (n == 1) "Mais 1 TV avisada." else "Mais $n TVs avisadas.")
+            }.start()
+        }
+        return OK()
+    }
 
     private fun baixaCopia(): Response {
         val texto = if (cfgFile.exists()) cfgFile.readText() else "{}"

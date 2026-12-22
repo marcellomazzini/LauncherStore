@@ -14,7 +14,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** Acha outras TVs com o app no mesmo Wi-Fi e copia a montagem para elas. */
-class Tvs(private val media: File, private val cfg: () -> JSONObject, private val chave: () -> String) {
+class Tvs(private val media: File, private val cfg: () -> JSONObject, private val chaves: (String) -> List<Pair<String, String>>) {
     private val porta = 8090
     @Volatile private var copia = JSONObject().put("fase", "parado")
     @Volatile private var copiando = false
@@ -75,7 +75,13 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
 
     fun estado(): JSONObject = copia
 
-    /** alvos: [{ip, nome}]  partes: {galeria, itens, qrs, noticias, nuvem} */
+    /** Manda o mesmo comando para todas as TVs do Wi-Fi. Devolve quantas aceitaram. */
+    fun avisa(path: String, corpo: JSONObject): Int {
+        val l = procura()
+        return (0 until l.length()).count { try { pede(l.getJSONObject(it).getString("ip"), "POST", path, corpo); true } catch (e: Exception) { false } }
+    }
+
+    /** alvos: [{ip, nome}]  partes: {galeria, itens, qrs, noticias, nuvem, auto} */
     fun copia(alvos: JSONArray, partes: JSONObject): String? {
         for (i in 0 until alvos.length()) {
             val ip = alvos.getJSONObject(i).optString("ip")
@@ -120,6 +126,7 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
         if (partes.optBoolean("qrs")) campos += "qrs"
         if (partes.optBoolean("noticias")) campos += "noticias"
         if (partes.optBoolean("nuvem")) campos += "nuvem"
+        if (partes.optBoolean("auto")) campos += listOf("live", "posts", "dolar")
         for (k in campos) if (meu.has(k)) leva.put(k, meu.get(k))
         // Sem levar os QR codes ou as notícias, as ligações com eles não existem do outro lado.
         leva.optJSONArray("galeria")?.let { g ->
@@ -153,6 +160,7 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
         val pronto = JSONObject(texto)
         for (k in pronto.keys()) dela.put(k, pronto.get(k))
         pede(ip, "POST", "/api/config", dela)
-        if (partes.optBoolean("nuvem") && chave().isNotEmpty()) pede(ip, "POST", "/api/nuvem/chave", JSONObject().put("chave", chave()))
+        for (p in listOf("nuvem", "auto")) if (partes.optBoolean(p))
+            for ((path, k) in chaves(p)) if (k.isNotEmpty()) pede(ip, "POST", path, JSONObject().put("chave", k))
     }
 }

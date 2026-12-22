@@ -10,13 +10,13 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-/** Cópia de segurança em um .zip: ajustes e arquivos da galeria. Não inclui a chave do Google nem a pasta da nuvem. */
+/** Cópia de segurança em um .zip: ajustes e arquivos da galeria. Não inclui a chave do Google nem o que vem da nuvem e do Instagram. */
 object Copia {
     fun grava(cfg: String, media: File, saida: OutputStream) {
         ZipOutputStream(saida.buffered(65536)).use { z ->
             z.setLevel(Deflater.NO_COMPRESSION)
             z.putNextEntry(ZipEntry("config.json")); z.write(cfg.toByteArray(Charsets.UTF_8)); z.closeEntry()
-            media.listFiles()?.filter { !it.name.startsWith("nuvem-") && !it.name.endsWith(".part") && cfg.contains(it.name) }?.forEach { f ->
+            media.listFiles()?.filter { !it.name.startsWith("nuvem-") && !it.name.startsWith("insta-") && !it.name.endsWith(".part") && cfg.contains(it.name) }?.forEach { f ->
                 z.putNextEntry(ZipEntry("media/" + f.name)); f.inputStream().use { it.copyTo(z, 65536) }; z.closeEntry()
             }
         }
