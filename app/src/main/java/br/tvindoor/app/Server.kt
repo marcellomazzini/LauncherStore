@@ -85,7 +85,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     ).apply { addHeader("Cache-Control", "no-store") }
 
     private fun notFound(): Response =
-        newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "404")
+        newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "404").apply { closeConnection(true) }
 
     override fun serve(session: IHTTPSession): Response {
         val uri = session.uri
