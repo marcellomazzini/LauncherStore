@@ -1,6 +1,6 @@
 # TV Indoor
 
-Launcher para Android TV, Google TV e TV Box que transforma a TV do seu negócio em mídia indoor: fotos, vídeos, YouTube, notícias, clima, QR codes e Instagram, tudo gerenciado pelo celular no mesmo Wi-Fi. Sem conta e sem nuvem: fotos, vídeos e configurações ficam na própria TV.
+Launcher para Android TV, Google TV e TV Box que transforma a TV do seu negócio em mídia indoor: fotos, vídeos, YouTube, notícias, clima, QR codes e Instagram, tudo gerenciado pelo celular no mesmo Wi-Fi. Sem conta: fotos, vídeos e configurações ficam na própria TV. Se quiser, a galeria também vem de uma pasta do Google Drive.
 
 Feito a partir da [Tela de Boas-Vindas](https://github.com/marcellomazzini/Launcher-Airbnb-Booking). Os dois podem ficar instalados na mesma TV (o TV Indoor usa a porta 8090).
 
@@ -20,6 +20,30 @@ Feito a partir da [Tela de Boas-Vindas](https://github.com/marcellomazzini/Launc
 - **Itens por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
 - **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Cada foto ou vídeo escolhe o seu.
 - **Tela inicial** com até 6 apps, Wi-Fi e Bluetooth reais.
+- **Música ambiente:** rádio online, arquivos MP3, Spotify ou YouTube Music. Vídeos com som ficam mudos enquanto a música toca.
+- **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
+- **Outras TVs:** copie a montagem para as TVs do mesmo Wi-Fi.
+- **Modo quiosque:** Wi-Fi, configurações e apps só com PIN.
+- **Cópia de segurança** e **atualização** pelo painel.
+
+## Pasta na nuvem (Google Drive)
+1. Crie uma pasta e compartilhe como **Qualquer pessoa com o link**. Não coloque nada particular nela.
+2. Em console.cloud.google.com, crie um projeto, ative a **Google Drive API** e crie uma chave de API restrita a ela.
+3. No painel: **Ajustes > Pasta na nuvem**. Cole o link e a chave.
+
+A TV verifica a pasta no intervalo escolhido e segue a ordem do nome dos arquivos. A chave fica só na TV e não volta para o painel. Sem internet, a TV continua com o que já baixou.
+
+## Música em comércio
+O Spotify não permite uso em lojas, bares e restaurantes. Tocar música em público também pode exigir pagamento ao ECAD. Para Spotify e YouTube Music, o app deles precisa estar instalado na TV.
+
+## Modo quiosque: trava total
+A trava básica funciona em qualquer TV. A total prende a TV no app, mas exige uma TV restaurada de fábrica, sem conta Google, e um comando pelo computador:
+
+```
+adb shell dpm set-device-owner br.tvindoor.app/.Admin
+```
+
+Para desinstalar depois, use antes **Ajustes > Modo quiosque > Remover a trava total**.
 
 ## Controle remoto durante a propaganda
 | Tecla | Ação |
@@ -47,7 +71,7 @@ Sem Telegram, a saída é limpar os dados do app nas configurações do Android,
 ## Gerar o APK
 Cada envio para o ramo `main` gera o APK no GitHub Actions e atualiza a página Releases.
 
-Sem uma chave fixa, cada APK sai com uma assinatura diferente e a TV recusa instalar por cima: é preciso desinstalar, o que apaga a galeria. Para evitar, cadastre em **Settings > Secrets and variables > Actions**: `KEYSTORE_BASE64` (arquivo .p12 em base64), `KEYSTORE_PASSWORD` e `KEY_ALIAS`. Nunca envie a chave para o repositório.
+Sem uma chave fixa, cada APK sai com uma assinatura diferente e a TV recusa instalar por cima: é preciso desinstalar, o que apaga a galeria. Salve antes em **Ajustes > Cópia de segurança** e restaure depois. Para atualizar direto, sem esses passos, cadastre em **Settings > Secrets and variables > Actions**: `KEYSTORE_BASE64` (arquivo .p12 em base64), `KEYSTORE_PASSWORD` e `KEY_ALIAS`. Nunca envie a chave para o repositório.
 
 ## Serviços e licenças
 - Clima: [MET Norway](https://api.met.no/), CC BY 4.0. Leia os [termos de uso](https://docs.api.met.no/doc/TermsOfService). Para distribuir em muitas TVs, eles pedem um servidor intermediário próprio.

@@ -15,6 +15,10 @@ function padrao(c){
   for(var k in d)if(c[k]===undefined||c[k]===null)c[k]=d[k];
   c.cores=Object.assign({},CORES,c.cores||{});
   c.noticias=Object.assign({modo:'rss',rss:'',rssNome:'',rssLink:'',manuais:[]},c.noticias||{});
+  c.nuvem=Object.assign({on:false,link:'',cada:10,modo:'juntos',seg:10,qr:0},c.nuvem||{});
+  c.musica=Object.assign({on:false,fonte:'radio',spotify:'',ytm:'',radio:'',mp3:[],som:'mudo'},c.musica||{});
+  c.quiosque=Object.assign({on:false,nivel:'basica',apps:false},c.quiosque||{});
+  if(c.tvNome===undefined)c.tvNome='';if(c.avisar===undefined)c.avisar=true;
   var it={logo:'tl',relogio:'tc',clima:'tr',noticias:'bl',qr:'bc',insta:'br'},o=c.itens||{};c.itens={};
   for(var n in it)c.itens[n]=Object.assign({on:true,pos:it[n]},o[n]||{});
   return c;
@@ -41,3 +45,9 @@ function manuaisOk(c){return c.noticias.manuais.filter(function(m){return txt(m.
 function arroba(s){s=txt(s).replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/[\/?].*$/,'');return s?'@'+s.replace(/^@/,''):''}
 function achar(l,id){for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null}
 function versao(s){var m=/(\d+)\.(\d+)/.exec(s||'');return m?[+m[1],+m[2]]:null}
+/* Galeria da TV mais a pasta da nuvem. "so" sem nada baixado ainda usa a galeria, para a TV não ficar vazia. */
+function todos(c,nuv){
+  var n=c.nuvem;if(!n.on)return c.galeria;
+  var l=(nuv||[]).map(function(x){return Object.assign({vis:true,som:false,qr:n.qr,seg:n.seg},x)});
+  return n.modo==='so'&&l.length?l:c.galeria.concat(l);
+}

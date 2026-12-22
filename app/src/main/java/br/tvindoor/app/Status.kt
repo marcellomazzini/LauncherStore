@@ -19,7 +19,7 @@ object Status {
             ctx.checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != PackageManager.PERMISSION_GRANTED
 
     fun json(ctx: Context): String = JSONObject()
-        .put("rede", rede(ctx)).put("sinal", sinal(ctx)).put("bt", bt(ctx)).toString()
+        .put("rede", rede(ctx)).put("sinal", sinal(ctx)).put("bt", bt(ctx)).put("btNome", btNome(ctx)).toString()
 
     /** wifi | cabo | nao */
     private fun rede(ctx: Context): String = try {
@@ -38,6 +38,19 @@ object Status {
         val wm = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         WifiManager.calculateSignalLevel(wm.connectionInfo.rssi, 5)
     } catch (e: Exception) { 4 }
+
+    @SuppressLint("MissingPermission")
+    private fun btNome(ctx: Context): String {
+        try {
+            if (needsBtPermission(ctx)) return ""
+            val ad = (ctx.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter ?: return ""
+            for (d in ad.bondedDevices) {
+                // 0x0400 = áudio e vídeo (caixas, fones, soundbars)
+                if (d.bluetoothClass?.majorDeviceClass == 0x0400 && d.javaClass.getMethod("isConnected").invoke(d) == true) return d.name ?: "Caixa Bluetooth"
+            }
+        } catch (e: Exception) { }
+        return ""
+    }
 
     /** sem (TV sem Bluetooth) | desligado | ligado | conectado */
     @SuppressLint("MissingPermission")

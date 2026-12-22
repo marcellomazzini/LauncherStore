@@ -76,13 +76,14 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() {
-        super.onResume(); web.onResume(); immersive(); web.requestFocus()
+        super.onResume(); web.onResume(); immersive(); web.requestFocus(); quiosque()
         web.evaluateJavascript("if(window.aoVoltar)aoVoltar()", null)
     }
 
     // Botão Home do controle: volta para a tela inicial.
     override fun onNewIntent(intent: android.content.Intent?) {
         super.onNewIntent(intent)
+        if (intent?.getBooleanExtra("volta", false) == true) return // voltou sozinho depois de abrir a música
         web.evaluateJavascript("if(window.irInicio)irInicio()", null)
     }
     override fun onDestroy() { if (inst === this) inst = null; super.onDestroy() }
@@ -90,6 +91,9 @@ class MainActivity : Activity() {
         web.evaluateJavascript("if(window.aoSair)aoSair()", null)
         web.onPause(); super.onPause()
     }
+
+    fun js(codigo: String) = runOnUiThread { web.evaluateJavascript(codigo, null) }
+    fun quiosque() = runOnUiThread { Server.inst?.let { Quiosque.aplica(this, it.config()) } }
 
     @Volatile private var tocando = false
 
@@ -136,6 +140,11 @@ class MainActivity : Activity() {
         } catch (e: Exception) { "" }
 
         @JavascriptInterface fun tocando(sim: Boolean) { tocando = sim }
+        @JavascriptInterface fun musicaAbre(fonte: String, link: String) { runOnUiThread { Musica.abre(this@MainActivity, fonte, link) } }
+        @JavascriptInterface fun musicaTecla(cmd: String) { Musica.tecla(this@MainActivity, cmd) }
+        @JavascriptInterface fun musicaAtiva(): Boolean = Musica.ativa(this@MainActivity)
+        @JavascriptInterface fun musicaEstado(s: String) { Server.inst?.musicaEstado(s) }
+        @JavascriptInterface fun solta() { runOnUiThread { Quiosque.solta(this@MainActivity) } }
         @JavascriptInterface fun status(): String = Status.json(this@MainActivity)
         @JavascriptInterface fun bluetooth() {
             runOnUiThread {

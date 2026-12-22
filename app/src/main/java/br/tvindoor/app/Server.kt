@@ -21,7 +21,22 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     private val pinFile = File(ctx.filesDir, "pin.txt")
     private val tgFile = File(ctx.filesDir, "tg.json")
     private val online = Online(ctx)
+    private val nuvem = Nuvem(ctx, media) { cfg() }
+    private val tvs = Tvs(media, { cfg() }, { nuvem.chave() })
+    @Volatile private var musica = "{}"
     private var lastForgot = 0L
+
+    init {
+        inst = this
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
+            .scheduleWithFixedDelay({ try { nuvem.tique() } catch (e: Throwable) { } }, 20, 60, java.util.concurrent.TimeUnit.SECONDS)
+    }
+
+    companion object { @Volatile var inst: Server? = null }
+
+    fun config(): JSONObject = cfg()
+    fun musicaEstado(s: String) { musica = s }
+
     @Volatile private var seen = 0
     private val tokens = HashSet<String>()
     private var fails = 0
@@ -37,12 +52,13 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         if (!pinSet()) return true
         val ip = s.remoteIpAddress ?: ""
         if (ip == "127.0.0.1" || ip == "::1" || ip == "0:0:0:0:0:0:0:1") return true
-        val t = s.headers["x-token"] ?: return false
+        val t = s.headers["x-token"] ?: s.parms["token"].takeIf { s.uri == "/api/copia" } ?: return false
         return synchronized(tokens) { tokens.contains(t) }
     }
 
     private fun denied(): Response = newFixedLengthResponse(
         Response.Status.UNAUTHORIZED, "application/json; charset=utf-8", "{\"error\":\"pin\"}")
+        .apply { closeConnection(true) } // o corpo do pedido não foi lido: não reaproveita a conexão
 
     private fun body(s: IHTTPSession): JSONObject {
         val f = HashMap<String, String>()
@@ -190,6 +206,31 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/noticias" -> json(online.rss(rssUrls()).toString())
                 uri == "/api/espaco" -> if (authed(session)) json(JSONObject()
                     .put("livre", ctx.filesDir.usableSpace).put("total", ctx.filesDir.totalSpace).toString()) else denied()
+                uri == "/api/quem" -> json(JSONObject().put("app", "tvindoor").put("nome", cfg().optString("tvNome"))
+                    .put("orient", cfg().optString("orient", "h")).put("pin", pinSet()).put("v", appVersion()).toString())
+                uri in PROTEGIDAS && !authed(session) -> denied()
+                uri == "/api/tem" -> json(JSONObject().put("tem", (session.parms["nome"] ?: "").let {
+                    NOME.matches(it) && File(media, it).length() == session.parms["tam"]?.toLongOrNull() && File(media, it).exists() }).toString())
+                uri == "/api/nuvem" && session.method == Method.GET -> json(nuvem.estado().toString())
+                uri == "/api/nuvem" -> { session.parseBody(HashMap()); nuvem.agora(); OK() }
+                uri == "/api/nuvem/chave" && session.method == Method.POST -> { nuvem.salvaChave(body(session).optString("chave")); OK() }
+                uri == "/api/tvs" -> json(tvs.procura().toString())
+                uri == "/api/copiar" && session.method == Method.GET -> json(tvs.estado().toString())
+                uri == "/api/copiar" -> { val b = body(session); tgResult(tvs.copia(b.getJSONArray("tvs"), b.getJSONObject("partes"))) }
+                uri == "/api/atualiza" && session.method == Method.GET ->
+                    json((if (session.parms["so"] == "1") Atualiza.estado(ctx) else Atualiza.verifica(ctx, session.parms["forca"] == "1")).toString())
+                uri == "/api/atualiza" -> { session.parseBody(HashMap()); Atualiza.instala(ctx); OK() }
+                uri == "/api/copia" && session.method == Method.GET -> baixaCopia()
+                uri == "/api/copia" -> restaura(session)
+                uri == "/api/musica" && session.method == Method.GET -> json(musica)
+                uri == "/api/musica" -> {
+                    val c = body(session).optString("cmd")
+                    if (c in listOf("play", "pause", "proxima", "anterior", "abrir")) MainActivity.inst?.js("if(window.musicaCmd)musicaCmd('$c')")
+                    OK()
+                }
+                uri == "/api/som" -> json(Status.json(ctx))
+                uri == "/api/quiosque" && session.method == Method.GET -> json(JSONObject().put("dono", Quiosque.dono(ctx)).toString())
+                uri == "/api/quiosque" -> { session.parseBody(HashMap()); MainActivity.inst?.let { a -> a.runOnUiThread { Quiosque.remove(a) } }; OK() }
                 uri == "/api/version" -> json(JSONObject().put("v", appVersion()).toString())
                 uri == "/api/default" && session.method == Method.POST && !authed(session) -> denied()
                 uri == "/api/default" && session.method == Method.POST -> {
@@ -197,6 +238,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     when (session.parms["do"]) {
                         "set" -> Actions.setDefault(ctx)
                         "factory" -> Actions.factory(ctx)
+                        "bluetooth" -> Actions.bluetooth(MainActivity.inst ?: ctx)
                     }
                     json("{\"ok\":true}")
                 }
@@ -213,16 +255,46 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     private fun saveConfig(s: IHTTPSession): Response {
         val f = HashMap<String, String>()
         s.parseBody(f)
-        val text = f["postData"] ?: "{}"
+        grava(f["postData"] ?: "{}")
+        return OK()
+    }
+
+    private fun grava(text: String) {
         JSONObject(text) // valida
         val novo = File(ctx.filesDir, "config.novo")
         novo.writeText(text)
         if (!novo.renameTo(cfgFile)) cfgFile.writeText(text) // troca de uma vez: queda de luz não estraga o arquivo
         // limpa arquivos que não são mais usados (ignora os enviados há menos de 10 min)
         media.listFiles()?.forEach {
-            if (!text.contains(it.name) && System.currentTimeMillis() - it.lastModified() > 3_600_000) it.delete()
+            if (!it.name.startsWith("nuvem-") && !text.contains(it.name) && System.currentTimeMillis() - it.lastModified() > 3_600_000) it.delete()
         }
-        return json("{\"ok\":true}")
+        MainActivity.inst?.quiosque()
+    }
+
+    private fun OK() = json("{\"ok\":true}")
+
+    private val NOME = Regex("[a-z0-9]{1,12}-\\d{10,16}-\\d{3}\\.[a-z0-9]{1,5}")
+    private val PROTEGIDAS = setOf("/api/tem", "/api/nuvem", "/api/nuvem/chave", "/api/tvs", "/api/copiar", "/api/atualiza",
+        "/api/copia", "/api/musica", "/api/som", "/api/quiosque")
+
+    private fun baixaCopia(): Response {
+        val texto = if (cfgFile.exists()) cfgFile.readText() else "{}"
+        val e = java.io.PipedInputStream(262144)
+        val o = java.io.PipedOutputStream(e)
+        Thread { try { Copia.grava(texto, media, o) } catch (x: Exception) { try { o.close() } catch (y: Exception) { } } }.start()
+        val dia = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        return newChunkedResponse(Response.Status.OK, "application/zip", e)
+            .apply { addHeader("Content-Disposition", "attachment; filename=\"tv-indoor-$dia.zip\"") }
+    }
+
+    private fun restaura(s: IHTTPSession): Response {
+        val len = s.headers["content-length"]?.toLongOrNull() ?: 0L
+        fun erro(m: String) = newFixedLengthResponse(Response.Status.BAD_REQUEST, "application/json; charset=utf-8",
+            JSONObject().put("error", m).toString()).apply { closeConnection(true) }
+        if (len <= 0) return erro("Arquivo vazio.")
+        if (len > ctx.filesDir.usableSpace - 200_000_000L) return erro("A TV está sem espaço para esta cópia.")
+        return try { grava(Copia.le(s.inputStream, len, media)); OK() }
+        catch (e: Exception) { erro("Este arquivo não é uma cópia do TV Indoor.") }
     }
 
     /** Recebe o arquivo puro no corpo do pedido e grava direto, sem cópia nem uso de memória. */
@@ -235,7 +307,10 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         val q = s.parms
         val slot = (q["slot"] ?: "file").lowercase().replace(Regex("[^a-z0-9]"), "").take(12).ifEmpty { "file" }
         val ext = (q["ext"] ?: "").lowercase().replace(Regex("[^a-z0-9]"), "").take(5).ifEmpty { "bin" }
-        val name = "$slot-${System.currentTimeMillis()}-${(100..999).random()}.$ext"
+        // Cópia entre TVs mantém o nome, para não enviar o mesmo arquivo duas vezes.
+        val pedido = q["nome"] ?: ""
+        val name = if (NOME.matches(pedido) && !File(media, pedido).exists()) pedido
+            else "$slot-${System.currentTimeMillis()}-${(100..999).random()}.$ext"
         val tmp = File(media, "$name.part")
         try {
             java.io.BufferedOutputStream(java.io.FileOutputStream(tmp), 262144).use { out ->

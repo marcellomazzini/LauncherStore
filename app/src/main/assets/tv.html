@@ -99,6 +99,11 @@ button:focus{outline:0}
 #barra span{display:flex;flex-direction:column;align-items:center;width:150px;padding:14px 0 10px;border-radius:26px;font-size:22px;font-weight:600}
 #barra span.on{background:#fff;color:#111113}
 #barra svg{width:52px;height:52px;margin-bottom:8px;display:block}
+/* versão nova */
+#novo{background:rgba(0,0,0,.78);align-items:center;justify-content:center}
+#novo>div{width:1040px;padding:72px;border-radius:48px;background:#1d1d1f}.v #novo>div{width:940px;padding:56px}
+#novo h1{margin:0;font-size:76px;line-height:1.05;letter-spacing:-2px}#novo p{margin:32px 0 48px;font-size:34px;font-weight:500;line-height:1.45;color:#d2d2d7}
+#novo .bt{height:100px;border-color:#6e6e73;margin-right:24px;font-size:36px}#novo .bt:focus{border-color:#fff}#novo small{display:block;margin-top:36px;font-size:26px;color:#a1a1a8}
 /* conectar e PIN */
 #con{background:#000;padding:0 160px;align-items:center;justify-content:space-between}
 .v #con{flex-direction:column;justify-content:center;padding:0 90px}
@@ -121,6 +126,7 @@ button:focus{outline:0}
     <div class="meio"><div id="mini"></div><div class="ini"><h1 class="t">TV Indoor</h1><button id="play"></button><div id="conta"></div></div></div>
     <div id="dock"></div></div>
   <div id="show" class="cheio tela"><div id="midia" class="cheio"></div><div id="sobre" class="cheio"></div><div id="barra"><div></div></div></div>
+  <div id="novo" class="cheio tela"><div><h1 class="t" id="nvT"></h1><p id="nvP"></p><button class="bt" id="nvS">Atualizar agora</button><button class="bt" id="nvN">Depois</button><small id="nvV"></small></div></div>
   <div id="con" class="cheio tela"><div class="l"><h1 class="t">Conecte seu celular</h1><p>Com o celular no mesmo Wi-Fi da TV, aponte a câmera para o QR code ou abra este endereço no navegador:</p><div id="url"></div><p class="s">Esta tela fecha sozinha quando o celular conectar.</p><button class="bt" id="fecha">Fechar</button></div><div id="qrc"></div><div id="ver"></div></div>
   <div id="pin" class="cheio tela"><h1 class="t">Área protegida</h1><p id="pmsg" role="alert">Digite o PIN para continuar</p><div id="pts"></div><div id="tec"></div><button class="bt" id="esq">Esqueci o PIN</button></div>
 </div></div>
@@ -150,7 +156,7 @@ setInterval(function(){var j=$('janela');if(j.clientWidth+'x'+j.clientHeight!==m
 
 function mostra(t){
   if(tela===t)return;tela=t;
-  ['home','show','con','pin'].forEach(function(i){$(i).style.display=i===t?(i==='show'?'block':'flex'):'none'});
+  ['home','show','con','pin','novo'].forEach(function(i){$(i).style.display=i===t||(t==='novo'&&i==='home')?(i==='show'?'block':'flex'):'none'});
 }
 
 /* ---------- relógio e clima ---------- */
@@ -201,8 +207,8 @@ function desenhaHome(){
     var v=ehV(C),marca='<div class="marca t">'+(C.logo?'<img src="'+esc(C.logo)+'" alt="">':esc(txt(C.nome)||'Seu Negócio'))+'</div>';
     var re='<div class="hr"><b data-h></b><span data-d="g"></span></div>',pi='<div class="pill">'+icones()+'</div>',c=wx();
     $('topos').innerHTML=v?'<div class="topo">'+marca+pi+'</div><div class="topo">'+re+c+'</div>':'<div class="topo">'+marca+c+re+pi+'</div>';
-    $('bW').onclick=function(){A&&A.wifi()};if($('bB'))$('bB').onclick=function(){A&&A.bluetooth()};
-    $('bC').onclick=ajustes;$('bA').onclick=function(){A&&A.settings()};
+    $('bW').onclick=function(){protege(function(){A&&A.wifi()})};if($('bB'))$('bB').onclick=function(){protege(function(){A&&A.bluetooth()})};
+    $('bC').onclick=ajustes;$('bA').onclick=function(){protege(function(){A&&A.settings()})};
     var des=corOk(C.cores.destaque)?C.cores.destaque:CORES.destaque,tx=lum(des)>.2?'#111113':'#fff';
     var b=$('play');b.style.background=des;b.style.color=tx;b.innerHTML='<svg width="40" height="44" viewBox="0 0 40 44"><path d="M4 3L37 22L4 41Z" fill="'+tx+'"/></svg>Iniciar propaganda';
     var l=lista(),x=null;for(var i=0;i<l.length&&!x;i++)if(l[i].thumb||l[i].t==='youtube')x=l[i];
@@ -212,7 +218,7 @@ function desenhaHome(){
     $('dock').innerHTML=ap.map(function(a,i){
       var u=a.ic==='enviado'?a.img:a.ic&&a.ic!=='original'?'/lib/apps/'+a.ic+'.png':'';
       return '<button class="tile'+(u?' bn':'')+'" data-i="'+i+'" aria-label="'+esc(a.nome)+'"><img alt="" src="'+esc(u||'/api/appicon?pkg='+encodeURIComponent(a.pkg))+'">'+(u?'':'<span>'+esc(a.nome)+'</span>')+'</button>'}).join('');
-    [].slice.call(document.querySelectorAll('.tile')).forEach(function(b){b.onclick=function(){A&&A.launch(ap[+b.getAttribute('data-i')].pkg)}});
+    [].slice.call(document.querySelectorAll('.tile')).forEach(function(b){b.onclick=function(){var p=ap[+b.getAttribute('data-i')].pkg,f=function(){A&&A.launch(p)};if(C.quiosque.apps)f();else protege(f)}});
     tique();
   });
 }
@@ -228,14 +234,15 @@ setInterval(function(){
 
 /* ---------- propaganda ---------- */
 var atual=null,vez=0,relogio=0,vigia=0,parado=false,ate=0,resta=0,congelado=false,falhas=0,ytPlayer=null,ciclo=0;
-function lista(){return C.galeria.filter(function(x){return x.vis!==false&&cabe(x,C)&&(x.t==='noticia'?!!noticiaDe(x):x.t==='youtube'?!!x.yt:!!x.url)})}
+var NUV=[];
+function lista(){return todos(C,NUV).filter(function(x){return x.vis!==false&&cabe(x,C)&&(x.t==='noticia'?!!noticiaDe(x):x.t==='youtube'?!!x.yt:!!x.url)})}
 function noticiaDe(x){
   if(x.fonteN){var m=achar(C.noticias.manuais,x.fonteN);if(m&&txt(m.t))return {t:m.t,img:m.img,f:txt(C.nome)}}
   if(x.fonteN)return null;
   return noticias.length?{t:noticias[0].t,img:noticias[0].img,f:fonteRss(C)}:null;
 }
 function avisaTv(s){if(A&&A.tocando)A.tocando(s)}
-function iniciar(){mostra('show');avisaTv(true);document.activeElement&&document.activeElement.blur();falhas=0;var l=lista();toca(l[0]||{t:'demo',id:0})}
+function iniciar(){mostra('show');avisaTv(true);document.activeElement&&document.activeElement.blur();falhas=0;var l=lista();toca(l[0]||{t:'demo',id:0});musAbre()}
 function limpaTimers(){ate=resta=0;clearTimeout(relogio);clearInterval(vigia)}
 function solta(el){
   if(!el)return;
@@ -293,7 +300,7 @@ function falhou(){falhas++;limpaTimers();var n=vez;relogio=setTimeout(function()
 function toca(x){
   parado=false;congelado=pausado;if($('barra').className)barra('x');
   vez++;var n=vez,velho=$('midia').lastChild,mesmo=atual&&atual.id===x.id&&lista().length===1;
-  limpaTimers();
+  limpaTimers();musAntes(x);
   if(mesmo&&(x.t==='foto'||x.t==='noticia'||x.t==='demo')&&velho&&velho._t===x.t&&velho._k===JSON.stringify(x)+(x.t==='noticia'?JSON.stringify(noticiaDe(x)):'')){agenda(x,n);return}
   var el=document.createElement('div');el.className='camada';el._t=x.t;el._k=JSON.stringify(x)+(x.t==='noticia'?JSON.stringify(noticiaDe(x)):'');
   /* TVs simples só decodificam um vídeo por vez: solta o anterior antes de abrir outro. */
@@ -314,7 +321,7 @@ function toca(x){
   if(x.t==='foto'){
     var im=new Image();im.onload=function(){entra();if(n===vez)agenda(x,n)};im.onerror=function(){if(n===vez)falhou()};im.src=x.url;im.style.objectFit=encaixe(x);el.appendChild(im);
   }else if(x.t==='video'){
-    var v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.muted=PREVIA||!x.som;v.autoplay=true;v.preload='auto';v.style.objectFit=encaixe(x);
+    var v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.muted=mudo(x);v.autoplay=true;v.preload='auto';v.style.objectFit=encaixe(x);
     v.onloadeddata=entra;v.onended=function(){if(n===vez){if(PREVIA&&!roda){v.currentTime=0;v.play();return}proximo()}};v.onerror=function(){if(n===vez)falhou()};
     v.src=x.url;el.appendChild(v);var pr=v.play();if(pr&&pr.catch)pr.catch(function(){v.muted=true;v.play().catch(function(){})});
     var ult=-1,par=0;vigia=setInterval(function(){if(n!==vez||congelado)return;if(v.currentTime===ult){if(++par>=15)falhou()}else{par=0;ult=v.currentTime}},1000);
@@ -354,7 +361,7 @@ function youtube(x,cx,el,n){
       playerVars:{autoplay:1,controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,mute:1,origin:location.origin},
       events:{
         onReady:function(e){e.target.getIframe().tabIndex=-1;e.target.mute();e.target.playVideo()},
-        onStateChange:function(e){if(n!==vez)return;if(e.data===1&&!andou){andou=true;if(x.som){e.target.unMute();e.target.setVolume(100)}}if(e.data===0)proximo()},
+        onStateChange:function(e){if(n!==vez)return;if(e.data===1&&!andou){andou=true;if(!mudo(x)){e.target.unMute();e.target.setVolume(100)}}if(e.data===0)proximo()},
         onError:function(){if(n===vez)falhou()}}});
   },function(){if(n===vez)falhou()});
 }
@@ -401,6 +408,8 @@ setInterval(function(){if(atual&&!pausado&&manchetes().length>1){nv++;sobrepoe()
 function aplica(t){
   bruto=t;var antes=C;C=padrao(JSON.parse(t||'{}'));vazio=t==='{}'||!t;
   ajusta();
+  if(PREVIA||JSON.stringify(antes.musica)!==JSON.stringify(C.musica))musLiga();
+  if(!PREVIA&&JSON.stringify(antes.nuvem)!==JSON.stringify(C.nuvem))puxaNuvem();
   if(antes.cidade!==C.cidade){clima={};puxaClima()}
   if(JSON.stringify([antes.noticias.rss,antes.noticias.rssLink,antes.noticias.modo])!==JSON.stringify([C.noticias.rss,C.noticias.rssLink,C.noticias.modo]))puxaNoticias();
   if(PREVIA)return;
@@ -408,7 +417,7 @@ function aplica(t){
   if(tela==='show'&&atual){
     var x=achar(lista(),atual.id),giro=antes.orient!==C.orient||antes.ytModo!==C.ytModo;
     if(!x||giro||x.url!==atual.url||x.yt!==atual.yt||(atual.t==='noticia'&&JSON.stringify(antes.cores)!==JSON.stringify(C.cores))){if(!x)proximo();else toca(x)}
-    else{if(x.som!==atual.som){var v=$('midia').querySelector('video');if(v)v.muted=!x.som}atual=x;sobrepoe()}
+    else{if(x.som!==atual.som){var v=$('midia').querySelector('video');if(v)v.muted=mudo(x)}atual=x;sobrepoe()}
   }
 }
 function carrega(){fetch('/api/config',{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){if(t!==bruto){var p=!bruto;aplica(t);if(p)comeca()}}).catch(function(){})}
@@ -421,8 +430,96 @@ function comeca(){
   mostra('home');falta=Math.max(3,+C.espera||10);status();desenhaHome();conta();$('play').focus();
   if(vazio)conectar();else if(C.inicio==='vitrine'&&lista().length)iniciar();
 }
-window.aoSair=function(){pausado=true;congela()};
-window.aoVoltar=function(){pausado=false;ajusta();if(tela==='home'){falta=Math.max(3,+C.espera||10);status();conta();if(document.activeElement===document.body)$('play').focus()}descongela()};
+window.aoSair=function(){pausado=true;congela();if(MU.el)MU.el.pause()};
+window.aoVoltar=function(){pausado=false;ajusta();if(MU.el&&!MU.parada&&!MU.segura)MU.el.play().catch(function(){});if(tela==='home'){falta=Math.max(3,+C.espera||10);status();conta();if(document.activeElement===document.body)$('play').focus()}descongela()};
+
+/* ---------- pasta da nuvem ---------- */
+function puxaNuvem(){
+  if(PREVIA)return;if(!C.nuvem.on){NUV=[];return}
+  fetch('/api/nuvem',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    var l=j.itens||[];if(JSON.stringify(l)===JSON.stringify(NUV))return;NUV=l;
+    if(tela==='home'){desenhaHome();conta()}
+    if(tela==='show'&&atual&&(atual.t==='demo'||!achar(lista(),atual.id)))proximo();
+  }).catch(function(){});
+}
+setInterval(function(){if(!pausado&&C.nuvem.on)puxaNuvem()},15000);
+
+/* ---------- música ambiente ---------- */
+var MU={el:null,i:0,parada:false,ext:false,abriu:false,segura:false,erro:''},musica=[];
+function musExt(){return C.musica.fonte==='spotify'||C.musica.fonte==='ytm'}
+function musToca(){return !PREVIA&&C.musica.on&&(musExt()?MU.ext:!!(MU.el&&!MU.el.paused&&!MU.parada))}
+function mudo(x){return PREVIA||!x.som||(musToca()&&C.musica.som==='mudo')}
+function comSom(){return !!(atual&&atual.som&&(atual.t==='video'||atual.t==='youtube')&&!mudo(atual))}
+function musLiga(){
+  if(PREVIA)return;
+  if(MU.el){MU.el.onended=MU.el.onerror=null;MU.el.pause();MU.el.removeAttribute('src');MU.el.load();MU.el=null}
+  clearTimeout(MU.t);MU.erro='';MU.ext=false;MU.parada=false;MU.segura=false;
+  if(!C.musica.on||musExt())return;
+  musica=C.musica.fonte==='radio'?(txt(C.musica.radio)?[{nome:'Rádio online',url:link(C.musica.radio)}]:[]):C.musica.mp3;
+  if(!musica.length)return;MU.i=0;MU.falhas=0;musFaixa(0);
+}
+function musFaixa(d){
+  if(!musica.length)return;MU.i=(MU.i+d+musica.length)%musica.length;
+  var e=MU.el||(MU.el=new Audio()),radio=C.musica.fonte==='radio';
+  e.onended=function(){musFaixa(1)};
+  e.onplaying=function(){MU.falhas=0;MU.erro='';acertaSom()};
+  e.onerror=function(){MU.erro=radio?'A rádio não respondeu. Tentando de novo.':'Não foi possível tocar '+musica[MU.i].nome;clearTimeout(MU.t);MU.t=setTimeout(function(){musFaixa(radio?0:1)},radio||++MU.falhas>=musica.length?15000:500)};
+  e.src=musica[MU.i].url;if(!MU.parada&&!pausado&&!MU.segura){var p=e.play();if(p&&p.catch)p.catch(function(){})}
+}
+/* Spotify e YouTube Music: abre uma vez, quando a propaganda começa. */
+function musAbre(){if(PREVIA||!C.musica.on||!musExt()||MU.abriu||!txt(C.musica[C.musica.fonte])||!A||!A.musicaAbre)return;MU.abriu=true;if(!A.musicaAtiva())A.musicaAbre(C.musica.fonte,C.musica[C.musica.fonte])}
+window.musicaCmd=function(c){
+  if(!C.musica.on)return;
+  if(musExt()){if(!A)return;if(c==='abrir'){MU.abriu=true;A.musicaAbre(C.musica.fonte,C.musica[C.musica.fonte])}else A.musicaTecla(c);return}
+  if(c==='abrir')c='play';
+  if(c==='pause'){MU.parada=true;if(MU.el)MU.el.pause()}
+  else if(c==='play'){MU.parada=false;if(!MU.el)musLiga();else MU.el.play().catch(function(){musFaixa(0)})}
+  else{MU.parada=false;musFaixa(c==='proxima'?1:-1)}
+  acertaSom();
+};
+/* Modo "pausa": vídeo com som segura a música e ela volta depois dele. */
+function musAntes(x){
+  if(PREVIA||!C.musica.on||C.musica.som!=='pausa')return;
+  var som=x.som&&(x.t==='video'||x.t==='youtube');
+  if(som&&!MU.segura&&musToca()){MU.segura=true;if(musExt()){A&&A.musicaTecla('pause');MU.ext=false}else MU.el.pause()}
+  else if(!som&&MU.segura)musSolta();
+}
+function musSolta(){if(!MU.segura)return;MU.segura=false;if(musExt())A&&A.musicaTecla('play');else if(MU.el&&!MU.parada&&!pausado)MU.el.play().catch(function(){})}
+function acertaSom(){
+  if(!atual||!atual.som||PREVIA)return;var m=mudo(atual),v=$('midia').querySelector('video'),y=$('midia').lastChild;
+  if(v&&v.muted!==m)v.muted=m;
+  if(y&&y._yt)try{if(y._yt.isMuted()!==m){if(m)y._yt.mute();else y._yt.unMute()}}catch(e){}
+}
+if(!PREVIA)setInterval(function(){
+  if(!C.musica.on)return;
+  /* Só dá para saber se outro app toca quando a nossa propaganda está sem som. */
+  if(musExt()&&A&&A.musicaAtiva&&!pausado&&!MU.segura&&!comSom()){var t=!!A.musicaAtiva();if(t!==MU.ext){MU.ext=t;acertaSom()}}
+  if(A&&A.musicaEstado)A.musicaEstado(JSON.stringify({tocando:musToca(),nome:musExt()||!musica[MU.i]?'':musica[MU.i].nome,erro:MU.erro}));
+},2000);
+
+/* ---------- versão nova ---------- */
+var tNv=0;
+function nvDepois(){try{localStorage.setItem('nvDepois',String(Date.now()+864e5))}catch(e){}clearTimeout(tNv);irInicio()}
+function nvVe(){
+  if(PREVIA||!C.avisar||tela!=='home'||pausado)return;
+  try{if(Date.now()<+(localStorage.getItem('nvDepois')||0))return}catch(e){}
+  fetch('/api/atualiza',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    if(!j.nova||tela!=='home')return;
+    mostra('novo');$('nvT').textContent='Versão '+j.nova+' disponível';$('nvP').textContent='Baixar e instalar agora? A TV pode pedir para confirmar.';$('nvV').textContent='Instalada: '+j.atual;
+    $('nvS').style.display='';$('nvN').textContent='Depois';$('nvS').focus();clearTimeout(tNv);tNv=setTimeout(nvDepois,40000);
+  }).catch(function(){});
+}
+$('nvN').onclick=nvDepois;
+$('nvS').onclick=function(){protege(function(){
+  clearTimeout(tNv);mostra('novo');$('nvS').style.display='none';$('nvN').textContent='Voltar';$('nvN').focus();
+  fetch('/api/atualiza',{method:'POST'}).catch(function(){});
+  var i=setInterval(function(){if(tela!=='novo'){clearInterval(i);return}
+    fetch('/api/atualiza?so=1',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+      $('nvP').textContent=j.fase==='baixando'?'Baixando: '+j.pct+'%':j.fase==='assinatura'?'Esta TV não aceita a versão nova por cima da atual. No painel do celular, abra Ajustes, Atualização e siga os passos para não perder a galeria.':j.msg||'Preparando...';
+      if(j.fase==='assinatura'||j.fase==='erro')clearInterval(i);
+    }).catch(function(){})},1500);
+})};
+if(!PREVIA){setTimeout(nvVe,6000);setInterval(nvVe,6*36e5)}
 
 /* ---------- conectar e PIN ---------- */
 var visto=null,olha=0;
@@ -440,24 +537,26 @@ function conectar(){
     pega().then(function(j){if(tela==='con'&&visto!==null&&j.seen!==visto){clearInterval(olha);irInicio()}}).catch(function(){})},1500);
 }
 $('fecha').onclick=function(){clearInterval(olha);irInicio()};
-var TG=false,dig='',ocup=false;
+var TG=false,dig='',ocup=false,depois=null;
+/* Modo quiosque: pede o PIN antes de sair da propaganda ou mexer na TV. */
+function protege(f){if(!C.quiosque.on){f();return}pega().then(function(j){TG=!!j.tgSet;if(!j.pinSet){f();return}abrePin(function(){irInicio();if(A&&A.solta)A.solta();f()})}).catch(function(){})}
 function ajustes(){pega().then(function(j){TG=!!j.tgSet;if(j.pinSet)abrePin();else conectar()}).catch(conectar)}
 function pts(){$('pts').innerHTML=[0,1,2,3].map(function(i){return '<i class="'+(i<dig.length?'on':'')+'"></i>'}).join('')}
 $('tec').innerHTML=[['1','2','3'],['4','5','6'],['7','8','9'],['x','0','<']].map(function(l){return '<div class="tc">'+l.map(function(k){return '<button data-k="'+k+'"'+(k==='x'||k==='<'?' class="s"':'')+'>'+(k==='x'?'Voltar':k==='<'?'Apagar':k)+'</button>'}).join('')+'</div>'}).join('');
 [].slice.call(document.querySelectorAll('[data-k]')).forEach(function(b){b.onclick=function(){tecla(b.getAttribute('data-k'))}});
-function abrePin(){mostra('pin');dig='';pts();$('pmsg').textContent='Digite o PIN para continuar';$('esq').style.display=TG?'block':'none';document.querySelector('[data-k="5"]').focus()}
+function abrePin(f){depois=f||null;mostra('pin');dig='';pts();$('pmsg').textContent='Digite o PIN para continuar';$('esq').style.display=TG?'block':'none';document.querySelector('[data-k="5"]').focus()}
 function tecla(k){
   if(ocup)return;if(k==='x'){irInicio();return}
   if(k==='<'){dig=dig.slice(0,-1);pts();return}
   if(dig.length>=4)return;dig+=k;pts();if(dig.length<4)return;ocup=true;
   fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify({pin:dig})}).then(function(r){
-    ocup=false;dig='';if(r.ok){conectar();return}pts();return r.json().then(function(j){$('pmsg').textContent=j.error==='lock'?'Muitas tentativas. Aguarde 30 segundos.':'PIN incorreto'})
+    ocup=false;dig='';if(r.ok){(depois||conectar)();return}pts();return r.json().then(function(j){$('pmsg').textContent=j.error==='lock'?'Muitas tentativas. Aguarde 30 segundos.':'PIN incorreto'})
   }).catch(function(){ocup=false;dig='';pts();$('pmsg').textContent='Não foi possível verificar'});
 }
 $('esq').onclick=function(){$('pmsg').textContent='Enviando...';fetch('/api/forgot',{method:'POST'}).then(function(r){return r.json().then(function(j){$('pmsg').textContent=r.ok?'Novo PIN enviado no seu Telegram':(j.error||'Não foi possível enviar')})}).catch(function(){$('pmsg').textContent='Sem conexão'})};
 
 /* ---------- controle remoto ---------- */
-window.voltar=function(){if(tela==='show'||tela==='pin')irInicio();else if(tela==='con'){clearInterval(olha);irInicio()}};
+window.voltar=function(){if(tela==='novo'){nvDepois();return}if(tela==='show'||tela==='pin')irInicio();else if(tela==='con'){clearInterval(olha);irInicio()}};
 var DIR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 function centro(b){var r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return C.orient==='vd'?[-y,x]:C.orient==='ve'?[y,-x]:[x,y]}
 function anda(d){
@@ -482,9 +581,9 @@ if(PREVIA){
   tela='show';$('show').style.display='block';ajusta();
   addEventListener('message',function(e){
     if(e.source!==parent||e.origin!==location.origin||!e.data||!e.data.cfg)return;
-    var m=e.data,g=JSON.stringify([C.orient,C.ytModo,C.cores,C.noticias]);aplica(JSON.stringify(m.cfg));roda=!!m.roda;
+    var m=e.data;NUV=m.nuvem||[];var g=JSON.stringify([C.orient,C.ytModo,C.cores,C.noticias]);aplica(JSON.stringify(m.cfg));roda=!!m.roda;
     if(roda&&!m.forca&&atual&&achar(lista(),atual.id)){sobrepoe();return}
-    var x=achar(C.galeria,m.sel);if(x&&(!cabe(x,C)||(x.t==='noticia'?!noticiaDe(x):x.t==='youtube'?!x.yt:!x.url)))x=null;
+    var x=achar(todos(C,NUV),m.sel);if(x&&(!cabe(x,C)||(x.t==='noticia'?!noticiaDe(x):x.t==='youtube'?!x.yt:!x.url)))x=null;
     x=x||lista()[0]||{t:'demo',id:0,qr:(C.qrs.filter(qrBom)[0]||{}).id};
     var igual=atual&&atual.id===x.id&&atual.url===x.url&&g===JSON.stringify([C.orient,C.ytModo,C.cores,C.noticias])&&!m.forca;
     if(igual){atual=x;sobrepoe()}else toca(x);
