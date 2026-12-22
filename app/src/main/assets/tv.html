@@ -104,7 +104,7 @@ button:focus{outline:0}
 #novo>div{width:1040px;padding:72px;border-radius:48px;background:#1d1d1f}.v #novo>div{width:940px;padding:56px}
 #novo h1{margin:0;font-size:76px;line-height:1.05;letter-spacing:-2px}#novo p{margin:32px 0 48px;font-size:34px;font-weight:500;line-height:1.45;color:#d2d2d7}
 #novo .bt{height:100px;border-color:#6e6e73;margin-right:24px;font-size:36px}#novo .bt:focus{border-color:#fff}#novo small{display:block;margin-top:36px;font-size:26px;color:#a1a1a8}
-/* conectar e PIN */
+/* conectar */
 #con{background:#000;padding:0 160px;align-items:center;justify-content:space-between}
 .v #con{flex-direction:column;justify-content:center;padding:0 90px}
 #con .l{flex:1;min-width:0;margin-right:120px}.v #con .l{flex:none;margin:0 0 80px}
@@ -114,8 +114,6 @@ button:focus{outline:0}
 #qrc{flex:none;width:600px;padding:48px;border-radius:48px;background:#fff}#qrc svg{display:block;width:100%;height:auto}
 .bt{height:88px;padding:0 48px;border:3px solid #fff;border-radius:24px;font-size:32px;font-weight:600}.bt:focus{background:#fff;color:#000}
 #ver{position:absolute;left:0;right:0;bottom:36px;text-align:center;font-size:20px;color:#98989f}
-#pin{background:#000;flex-direction:column;align-items:center;justify-content:center}
-#pin h1{margin:0;font-size:72px}#pin p{margin:18px 0 0;font-size:32px;color:#d2d2d7;height:44px}
 #pts{display:flex;margin:36px 0}#pts i{width:26px;height:26px;border-radius:50%;border:3px solid #fff;margin:0 14px}#pts i.on{background:#fff}
 .tc{display:flex}.tc button{width:150px;height:104px;margin:8px;border-radius:24px;background:#2c2c2e;font-size:42px;font-weight:600}.tc button.s{font-size:26px}
 .tc button:focus{background:#fff;color:#000}
@@ -128,7 +126,7 @@ button:focus{outline:0}
   <div id="show" class="cheio tela"><div id="midia" class="cheio"></div><div id="sobre" class="cheio"></div><div id="barra"><div></div></div></div>
   <div id="novo" class="cheio tela"><div><h1 class="t" id="nvT"></h1><p id="nvP"></p><button class="bt" id="nvS">Atualizar agora</button><button class="bt" id="nvN">Depois</button><small id="nvV"></small></div></div>
   <div id="con" class="cheio tela"><div class="l"><h1 class="t">Conecte seu celular</h1><p>Com o celular no mesmo Wi-Fi da TV, aponte a câmera para o QR code ou abra este endereço no navegador:</p><div id="url"></div><p class="s">Esta tela fecha sozinha quando o celular conectar.</p><button class="bt" id="fecha">Fechar</button></div><div id="qrc"></div><div id="ver"></div></div>
-  <div id="pin" class="cheio tela"><h1 class="t">Área protegida</h1><p id="pmsg" role="alert">Digite o PIN para continuar</p><div id="pts"></div><div id="tec"></div><button class="bt" id="esq">Esqueci o PIN</button></div>
+
 </div></div>
 <script src="/qrcode.js"></script><script src="/comum.js"></script>
 <script>
@@ -156,7 +154,7 @@ setInterval(function(){var j=$('janela');if(j.clientWidth+'x'+j.clientHeight!==m
 
 function mostra(t){
   if(tela===t)return;tela=t;
-  ['home','show','con','pin','novo'].forEach(function(i){$(i).style.display=i===t||(t==='novo'&&i==='home')?(i==='show'?'block':'flex'):'none'});
+  ['home','show','con','novo'].forEach(function(i){$(i).style.display=i===t||(t==='novo'&&i==='home')?(i==='show'?'block':'flex'):'none'});
 }
 
 /* ---------- relógio e clima ---------- */
@@ -208,7 +206,7 @@ function desenhaHome(){
     var re='<div class="hr"><b data-h></b><span data-d="g"></span></div>',pi='<div class="pill">'+icones()+'</div>',c=wx();
     $('topos').innerHTML=v?'<div class="topo">'+marca+pi+'</div><div class="topo">'+re+c+'</div>':'<div class="topo">'+marca+c+re+pi+'</div>';
     $('bW').onclick=function(){A&&A.wifi()};if($('bB'))$('bB').onclick=function(){A&&A.bluetooth()};
-    $('bC').onclick=ajustes;$('bA').onclick=function(){A&&A.settings()};
+    $('bC').onclick=conectar;$('bA').onclick=function(){A&&A.settings()};
     var des=corOk(C.cores.destaque)?C.cores.destaque:CORES.destaque,tx=lum(des)>.2?'#111113':'#fff';
     var b=$('play');b.style.background=des;b.style.color=tx;b.innerHTML='<svg width="40" height="44" viewBox="0 0 40 44"><path d="M4 3L37 22L4 41Z" fill="'+tx+'"/></svg>Iniciar propaganda';
     var l=lista(),x=null;for(var i=0;i<l.length&&!x;i++)if(l[i].thumb||l[i].t==='youtube')x=l[i];
@@ -218,7 +216,7 @@ function desenhaHome(){
     $('dock').innerHTML=ap.map(function(a,i){
       var u=a.ic==='enviado'?a.img:a.ic&&a.ic!=='original'?'/lib/apps/'+a.ic+'.png':'';
       return '<button class="tile'+(u?' bn':'')+'" data-i="'+i+'" aria-label="'+esc(a.nome)+'"><img alt="" src="'+esc(u||'/api/appicon?pkg='+encodeURIComponent(a.pkg))+'">'+(u?'':'<span>'+esc(a.nome)+'</span>')+'</button>'}).join('');
-    [].slice.call(document.querySelectorAll('.tile')).forEach(function(b){b.onclick=function(){var p=ap[+b.getAttribute('data-i')].pkg,f=function(){A&&A.launch(p)};protege(f)}});
+    [].slice.call(document.querySelectorAll('.tile')).forEach(function(b){b.onclick=function(){var p=ap[+b.getAttribute('data-i')].pkg;A&&A.launch(p)}});
     tique();
   });
 }
@@ -242,7 +240,7 @@ function noticiaDe(x){
   return noticias.length?{t:noticias[0].t,img:noticias[0].img,f:fonteRss(C)}:null;
 }
 function avisaTv(s){if(A&&A.tocando)A.tocando(s)}
-function iniciar(){mostra('show');avisaTv(true);document.activeElement&&document.activeElement.blur();falhas=0;var l=lista();toca(l[0]||{t:'demo',id:0});musAbre()}
+function iniciar(){mostra('show');avisaTv(true);document.activeElement&&document.activeElement.blur();falhas=0;var l=lista(),x=l[0]||{t:'demo',id:0};if(!(C.musica.som==='pausa'&&x.som))musAbre();toca(x)}
 function limpaTimers(){ate=resta=0;clearTimeout(relogio);clearInterval(vigia)}
 function solta(el){
   if(!el)return;
@@ -466,11 +464,11 @@ function musFaixa(d){
   e.onerror=function(){MU.erro=radio?'A rádio não respondeu. Tentando de novo.':'Não foi possível tocar '+musica[MU.i].nome;clearTimeout(MU.t);MU.t=setTimeout(function(){musFaixa(radio?0:1)},radio||++MU.falhas>=musica.length?15000:500)};
   e.src=musica[MU.i].url;if(!MU.parada&&!pausado&&!MU.segura){var p=e.play();if(p&&p.catch)p.catch(function(){})}
 }
-/* Spotify e YouTube Music: abre uma vez, quando a propaganda começa. */
-function musAbre(){if(PREVIA||!C.musica.on||!musExt()||MU.abriu||!txt(C.musica[C.musica.fonte])||!A||!A.musicaAbre)return;MU.abriu=true;if(!A.musicaAtiva())A.musicaAbre(C.musica.fonte,C.musica[C.musica.fonte])}
+/* Spotify e YouTube Music: começa uma vez, em segundo plano. Até ele responder, os vídeos já ficam mudos. */
+function musAbre(){if(PREVIA||!C.musica.on||!musExt()||MU.abriu||!txt(C.musica[C.musica.fonte])||!A||!A.musicaAbre)return;MU.abriu=true;if(!A.musicaAtiva()){MU.ate=Date.now()+25000;A.musicaAbre(C.musica.fonte,C.musica[C.musica.fonte])}MU.ext=true}
 window.musicaCmd=function(c){
   if(!C.musica.on)return;
-  if(musExt()){if(!A)return;if(c==='abrir'){MU.abriu=true;A.musicaAbre(C.musica.fonte,C.musica[C.musica.fonte])}else A.musicaTecla(c);return}
+  if(musExt()){if(!A)return;if(c==='abrir'){MU.abriu=true;MU.ext=true;MU.ate=Date.now()+25000;A.musicaTroca(C.musica.fonte,C.musica[C.musica.fonte])}else A.musicaTecla(c);return}
   if(c==='abrir')c='play';
   if(c==='pause'){MU.parada=true;if(MU.el)MU.el.pause()}
   else if(c==='play'){MU.parada=false;if(!MU.el)musLiga();else MU.el.play().catch(function(){musFaixa(0)})}
@@ -480,7 +478,7 @@ window.musicaCmd=function(c){
 /* Modo "pausa": vídeo com som segura a música e ela volta depois dele. */
 function musAntes(x){
   if(PREVIA||!C.musica.on||C.musica.som!=='pausa')return;
-  var som=x.som&&(x.t==='video'||x.t==='youtube');
+  var som=x.som&&(x.t==='video'||x.t==='youtube');if(!som)musAbre();
   if(som&&!MU.segura&&musToca()){MU.segura=true;if(musExt()){A&&A.musicaTecla('pause');MU.ext=false}else MU.el.pause()}
   else if(!som&&MU.segura)musSolta();
 }
@@ -493,7 +491,7 @@ function acertaSom(){
 if(!PREVIA)setInterval(function(){
   if(!C.musica.on)return;
   /* Só dá para saber se outro app toca quando a nossa propaganda está sem som. */
-  if(musExt()&&A&&A.musicaAtiva&&!pausado&&!MU.segura&&!comSom()){var t=!!A.musicaAtiva();if(t!==MU.ext){MU.ext=t;acertaSom()}}
+  if(musExt()&&A&&A.musicaAtiva&&!pausado&&!MU.segura&&!comSom()){var t=!!A.musicaAtiva();if(t)MU.ate=0;if(t!==MU.ext&&(t||!(Date.now()<MU.ate))){MU.ext=t;acertaSom()}}
   if(A&&A.musicaEstado)A.musicaEstado(JSON.stringify({tocando:musToca(),nome:musExt()||!musica[MU.i]?'':musica[MU.i].nome,erro:MU.erro}));
 },2000);
 
@@ -521,7 +519,7 @@ $('nvS').onclick=function(){
 };
 if(!PREVIA){setTimeout(nvVe,6000);setInterval(nvVe,6*36e5)}
 
-/* ---------- conectar e PIN ---------- */
+/* ---------- conectar ---------- */
 var visto=null,olha=0;
 function pega(){return fetch('/api/status',{cache:'no-store'}).then(function(r){return r.json()})}
 function conectar(){
@@ -537,26 +535,9 @@ function conectar(){
     pega().then(function(j){if(tela==='con'&&visto!==null&&j.seen!==visto){clearInterval(olha);irInicio()}}).catch(function(){})},1500);
 }
 $('fecha').onclick=function(){clearInterval(olha);irInicio()};
-var TG=false,dig='',ocup=false,depois=null;
-/* Modo quiosque: pede o PIN antes de abrir um app da tela inicial. */
-function protege(f){if(!C.quiosque.on){f();return}pega().then(function(j){TG=!!j.tgSet;if(!j.pinSet){f();return}abrePin(function(){irInicio();f()})}).catch(function(){})}
-function ajustes(){pega().then(function(j){TG=!!j.tgSet;if(j.pinSet)abrePin();else conectar()}).catch(conectar)}
-function pts(){$('pts').innerHTML=[0,1,2,3].map(function(i){return '<i class="'+(i<dig.length?'on':'')+'"></i>'}).join('')}
-$('tec').innerHTML=[['1','2','3'],['4','5','6'],['7','8','9'],['x','0','<']].map(function(l){return '<div class="tc">'+l.map(function(k){return '<button data-k="'+k+'"'+(k==='x'||k==='<'?' class="s"':'')+'>'+(k==='x'?'Voltar':k==='<'?'Apagar':k)+'</button>'}).join('')+'</div>'}).join('');
-[].slice.call(document.querySelectorAll('[data-k]')).forEach(function(b){b.onclick=function(){tecla(b.getAttribute('data-k'))}});
-function abrePin(f){depois=f||null;mostra('pin');dig='';pts();$('pmsg').textContent='Digite o PIN para continuar';$('esq').style.display=TG?'block':'none';document.querySelector('[data-k="5"]').focus()}
-function tecla(k){
-  if(ocup)return;if(k==='x'){irInicio();return}
-  if(k==='<'){dig=dig.slice(0,-1);pts();return}
-  if(dig.length>=4)return;dig+=k;pts();if(dig.length<4)return;ocup=true;
-  fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify({pin:dig})}).then(function(r){
-    ocup=false;dig='';if(r.ok){(depois||conectar)();return}pts();return r.json().then(function(j){$('pmsg').textContent=j.error==='lock'?'Muitas tentativas. Aguarde 30 segundos.':'PIN incorreto'})
-  }).catch(function(){ocup=false;dig='';pts();$('pmsg').textContent='Não foi possível verificar'});
-}
-$('esq').onclick=function(){$('pmsg').textContent='Enviando...';fetch('/api/forgot',{method:'POST'}).then(function(r){return r.json().then(function(j){$('pmsg').textContent=r.ok?'Novo PIN enviado no seu Telegram':(j.error||'Não foi possível enviar')})}).catch(function(){$('pmsg').textContent='Sem conexão'})};
 
 /* ---------- controle remoto ---------- */
-window.voltar=function(){if(tela==='novo'){nvDepois();return}if(tela==='show'||tela==='pin')irInicio();else if(tela==='con'){clearInterval(olha);irInicio()}};
+window.voltar=function(){if(tela==='novo'){nvDepois();return}if(tela==='show')irInicio();else if(tela==='con'){clearInterval(olha);irInicio()}};
 var DIR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 function centro(b){var r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return C.orient==='vd'?[-y,x]:C.orient==='ve'?[y,-x]:[x,y]}
 function anda(d){
@@ -572,7 +553,6 @@ if(!PREVIA)addEventListener('keydown',function(e){
   if(DIR[e.key]){e.preventDefault();if(tela==='show'){if(e.key==='ArrowRight')controle('proximo');else if(e.key==='ArrowLeft')controle('anterior');else barra('x');return}anda(DIR[e.key]);return}
   if(e.key==='Enter'||e.keyCode===13||e.keyCode===23||(e.key===' '&&tela==='show')){e.preventDefault();if(tela==='show'){controle('alterna');return}var a=document.activeElement;if(a&&a.tagName==='BUTTON'&&a.offsetParent!==null)a.click();return}
   if(e.key==='Escape'||e.key==='GoBack'||e.key==='BrowserBack'){e.preventDefault();voltar();return}
-  if(tela==='pin'){if(/^\d$/.test(e.key))tecla(e.key);else if(e.key==='Backspace')tecla('<')}
 });
 
 /* ---------- prévia dentro do painel ---------- */

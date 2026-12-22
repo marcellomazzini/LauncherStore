@@ -12,7 +12,10 @@ Feito a partir da [Tela de Boas-Vindas](https://github.com/marcellomazzini/Launc
 3. Abra o **TV Indoor**. Aparecem um QR code e um endereço, como `192.168.0.10:8090`.
 4. Com o celular no mesmo Wi-Fi, aponte a câmera ou digite o endereço no navegador. A tela da TV fecha sozinha.
 5. Monte a galeria. Tudo é salvo sozinho.
-6. Em **Ajustes**, crie um PIN e, se quiser, use o TV Indoor como launcher padrão para abrir junto com a TV.
+6. Em **Ajustes**, se quiser, use o TV Indoor como launcher padrão para abrir junto com a TV.
+
+## Quem pode mexer
+O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da TV pode mudar tudo. Deixe a TV em uma rede separada da rede dos clientes.
 
 ## O que dá para fazer
 - **Galeria:** fotos, vídeos, YouTube e páginas de notícia misturados, com ordem, mostrar/ocultar, tempo por foto, som por vídeo e transição. Sem limite de quantidade: o limite é o espaço da TV.
@@ -23,7 +26,6 @@ Feito a partir da [Tela de Boas-Vindas](https://github.com/marcellomazzini/Launc
 - **Música ambiente:** rádio online, arquivos MP3, Spotify ou YouTube Music. Vídeos com som ficam mudos enquanto a música toca.
 - **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
 - **Outras TVs:** copie a montagem para as TVs do mesmo Wi-Fi.
-- **Modo quiosque:** os apps da tela inicial só abrem com o PIN. Wi-Fi, Bluetooth e configurações ficam livres.
 - **Cópia de segurança** e **atualização** pelo painel.
 
 ## Pasta na nuvem (Google Drive)
@@ -34,7 +36,13 @@ Feito a partir da [Tela de Boas-Vindas](https://github.com/marcellomazzini/Launc
 A TV verifica a pasta no intervalo escolhido e segue a ordem do nome dos arquivos. A chave fica só na TV e não volta para o painel. Sem internet, a TV continua com o que já baixou.
 
 ## Música em comércio
-O Spotify não permite uso em lojas, bares e restaurantes. Tocar música em público também pode exigir pagamento ao ECAD. Para Spotify e YouTube Music, o app deles precisa estar instalado na TV.
+O Spotify não permite uso em lojas, bares e restaurantes. Tocar música em público também pode exigir pagamento ao ECAD. 
+
+O Spotify e o YouTube Music precisam estar instalados na TV, com a conta aberta. Eles tocam em segundo plano. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Ajustes > Música ambiente > Permitir na TV**. Se a TV não tiver essa opção:
+
+```
+adb shell appops set br.tvindoor.app SYSTEM_ALERT_WINDOW allow
+```
 
 ## Controle remoto durante a propaganda
 | Tecla | Ação |
@@ -50,14 +58,6 @@ Uma barra com os botões aparece por 3 segundos. No YouTube as teclas funcionam,
 - A tela se ajusta sozinha a HD, Full HD e 4K. Em TVs que rodam o Android em 4K, as fotos são enviadas em até 3840 pixels.
 - Vídeos: prefira MP4 (H.264) em até 1080p. Outros formatos dependem da TV; o que não tocar é pulado.
 - YouTube: TV horizontal aceita só vídeos normais; vertical, só Shorts. O YouTube não permite nada por cima do player, então em tela cheia os itens somem até o vídeo acabar. Título, logo ou anúncios do YouTube podem aparecer. Para tela limpa, envie o arquivo do vídeo.
-
-## Recuperar o PIN pelo Telegram (opcional)
-1. No Telegram, fale com **@BotFather**, mande `/newbot` e copie o token.
-2. Abra o seu bot e mande "oi".
-3. Fale com **@userinfobot** para ver o seu Chat ID.
-4. No painel: **Ajustes > PIN > Recuperar o PIN pelo Telegram**. Cole os dois e toque em **Salvar e testar**.
-
-Sem Telegram, a saída é limpar os dados do app nas configurações do Android, o que apaga também a galeria.
 
 ## Gerar o APK
 Cada envio para o ramo `main` gera o APK no GitHub Actions e atualiza a página Releases.

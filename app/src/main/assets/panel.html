@@ -45,7 +45,7 @@ label .f,.f{display:block;width:100%;height:48px;margin-top:6px;padding:0 12px;b
 input[type=color]{width:56px;height:44px;flex:none;padding:4px;border:1px solid #a1a1a8;border-radius:12px;background:#fff}
 #nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid #dcdce0;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}#nav .b{font-size:13px;line-height:1.2;padding:0 2px}
 #env{position:fixed;left:16px;right:16px;bottom:92px;z-index:7;max-width:528px;margin:0 auto;background:#111113;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;font-weight:600;display:none}#env div{height:6px;border-radius:3px;background:#48484a;margin-top:8px;overflow:hidden}#env i{display:block;height:100%;width:0;background:#fff}
-#tran{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;background:#f2f2f4;padding:60px 16px;display:none}#tran .c{max-width:420px;margin:0 auto}
+
 #nova{display:none;background:#fff4d6;color:#5c3b00;padding:12px 16px;font-size:14px;font-weight:600;text-align:center}#nova a{color:inherit}
 .mn{display:flex;align-items:center;width:100%;min-height:66px;padding:8px 18px;border:0;border-top:1px solid #dcdce0;background:#fff;text-align:left;font-weight:600}.mn:first-child{border-top:0}.mn span{flex:1;min-width:0;line-height:1.35}.mn small{display:block;font-size:14px;font-weight:500;color:#55555c}.mn svg{width:20px;height:20px;color:#6e6e73;flex:none}
 .av{font-size:14px;line-height:1.45;font-weight:500;color:#5c3b00;background:#fff4d6;border-radius:12px;padding:12px 14px}
@@ -72,24 +72,23 @@ ol{margin:0;padding-left:20px;font-size:14px;line-height:1.5;color:#55555c}code{
 </main><div id="lado"><button class="b" id="rodar">Rodar galeria</button></div></div>
 <div id="nav"><div class="g g4"><button class="b on" data-aba="1">Galeria</button><button class="b" data-aba="2">Itens</button><button class="b" data-aba="3">Notícias e QR</button><button class="b" data-aba="4">Ajustes</button></div></div>
 <div id="env" role="status"><span></span><div><i></i></div></div>
-<div id="tran"><div class="c"><h2>Área protegida</h2><label>PIN de 4 números<input class="f" id="lp" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="b p" id="le">Entrar</button><button class="b" id="lf" style="display:none">Esqueci o PIN (enviar pelo Telegram)</button><div class="er" id="lm" role="alert"></div></div></div>
+
 <input type="file" id="arq" style="display:none"><a id="bx" style="display:none"></a>
 <script src="/qrcode.js"></script><script src="/comum.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[].slice.call(document.querySelectorAll(s));
-let C=padrao({}),APPS=[],sel=0,roda=false,ST={},ESP=null,TOK='',aviso={},yt=null,bib=0,ultId=Date.now(),carregado=false,NOT=null,CLI=null;
-try{TOK=sessionStorage.getItem('tok')||''}catch(e){}
+let C=padrao({}),APPS=[],sel=0,roda=false,ST={},ESP=null,aviso={},yt=null,bib=0,ultId=Date.now(),carregado=false,NOT=null,CLI=null;
 const novoId=()=>++ultId;
 const V=()=>ehV(C);
-function api(u,o){o=o||{};o.headers=Object.assign({},o.headers||{},TOK?{'X-Token':TOK}:{});return fetch(u,o).then(r=>{if(r.status===401){tranca();throw new Error('pin')}return r})}
+function api(u,o){return fetch(u,o)}
 const envia=(u,b)=>api(u,{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(b||{})});
 /* ---------- salvar sozinho ---------- */
 let tS=0,salvando=false,denovo=false;
 function mudou(forca){previa(forca);clearTimeout(tS);tS=setTimeout(salva,500)}
 async function salva(){
   if(!carregado)return;if(salvando){denovo=true;return}salvando=true;
-  try{const r=await envia('/api/config',C);if(!r.ok)throw 0;sit(true)}catch(e){sit(false);if(e.message!=='pin')setTimeout(salva,4000)}
+  try{const r=await envia('/api/config',C);if(!r.ok)throw 0;sit(true)}catch(e){sit(false);setTimeout(salva,4000)}
   salvando=false;if(denovo){denovo=false;salva()}
 }
 function sit(ok){$('#sit').className=ok?'':'off';$('#sit').textContent=ok?'TV conectada':'Sem conexão com a TV'}
@@ -188,8 +187,8 @@ function pag3(){
   $('#s3').innerHTML=h;
 }
 /* ---------- 4. ajustes ---------- */
-let aj='',NV=null,MS={},SOM=null,TVS=null,CP=null,UP=null,marca={},partes={galeria:true,itens:true,qrs:true,noticias:true,nuvem:false},pins={},chaveAberta=false;
-const TIT={inicio:'Tela inicial e apps',musica:'Música ambiente',nuvem:'Pasta na nuvem',tvs:'Outras TVs',quiosque:'Modo quiosque',pin:'PIN',padrao:'Launcher padrão',copia:'Cópia de segurança',atual:'Atualização'};
+let aj='',NV=null,MS={},SOM=null,TVS=null,CP=null,UP=null,marca={},partes={galeria:true,itens:true,qrs:true,noticias:true,nuvem:false},chaveAberta=false;
+const TIT={inicio:'Tela inicial e apps',musica:'Música ambiente',nuvem:'Pasta na nuvem',tvs:'Outras TVs',padrao:'Launcher padrão',copia:'Cópia de segurança',atual:'Atualização'};
 const LIGA=(on,a)=>bt(on?'Ligado':'Desligado',a,on?'on':'','aria-pressed="'+!!on+'" style="width:110px;flex:none"');
 const topoAj=(t,d,on,a)=>'<div class="li" style="justify-content:space-between"><h2>'+t+'<br><span class="d" style="font-weight:500">'+d+'</span></h2>'+LIGA(on,a)+'</div>';
 const ck=(on,a,n,d)=>'<button type="button" class="ck'+(on?' on':'')+'" data-a="'+a+'" aria-pressed="'+!!on+'"><i>'+S('M4 10.500l4 4L16 6')+'</i><span>'+esc(n)+(d?'<small>'+esc(d)+'</small>':'')+'</span></button>';
@@ -199,8 +198,6 @@ function resumo(k){
   if(k==='musica')return C.musica.on?({spotify:'Spotify',ytm:'YouTube Music',radio:'Rádio online',mp3:'Minhas músicas'})[C.musica.fonte]:'Desligada';
   if(k==='nuvem')return !C.nuvem.on?'Desligada':NV&&NV.fase==='erro'?'Precisa de atenção':NV?quandoTxt(NV.quando):'Google Drive';
   if(k==='tvs')return txt(C.tvNome)?'Esta: '+C.tvNome:'Copiar para TVs do mesmo Wi-Fi';
-  if(k==='quiosque')return C.quiosque.on?(ST.pinSet?'Ligado':'Precisa de um PIN'):'Desligado';
-  if(k==='pin')return ST.pinSet?'Ativo':'Sem PIN';
   if(k==='copia')return 'Galeria e ajustes em um arquivo';
   if(k==='atual')return UP&&UP.nova?'Versão '+UP.nova+' disponível':'Versão '+(ST.v||'');
   return 'Abrir junto com a TV';
@@ -219,8 +216,8 @@ const PG={
     let h='<div class="c">'+topoAj('Música ambiente','Toca por cima da propaganda',m.on,'m.on')+seg(2,[['radio','Rádio online'],['mp3','Minhas músicas'],['spotify','Spotify'],['ytm','YouTube Music']],m.fonte,'m.fonte');
     if(m.fonte==='radio')h+=cx('Link da rádio (MP3 ou AAC)',m.radio,'musica.radio','https://','inputmode="url" autocapitalize="off"');
     if(m.fonte==='mp3'){h+=m.mp3.map((x,i)=>'<div class="e li"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:600">'+esc(x.nome)+'</span>'+mover('mp',i,m.mp3.length)+bi(X,'mp.tira:'+i,'Remover '+esc(x.nome))+'</div>').join('')+bt('+ Enviar músicas','m.envia','p')+'<div class="d">Tocam em ordem e repetem, mesmo sem internet.</div>'}
-    if(ext)h+=cx('Link da playlist',m[m.fonte],'musica.'+m.fonte,m.fonte==='spotify'?'https://open.spotify.com/playlist/...':'https://music.youtube.com/playlist?list=...','inputmode="url" autocapitalize="off"')+'<div class="d">O app precisa estar instalado e com a conta aberta na TV. Ele abre quando a propaganda começa e a TV volta sozinha. Se não voltar, aperte Início no controle.</div><div class="av">'+(m.fonte==='spotify'?'O Spotify não permite uso em lojas, bares e restaurantes. Para comércio, prefira rádio online ou músicas com licença.':'Confira se a sua conta permite tocar em comércio.')+'</div>';
-    h+='<div class="g g3">'+bt('Anterior','m.cmd:anterior')+bt(MS.tocando?'Pausar':'Tocar','m.cmd:'+(MS.tocando?'pause':'play'),'p','id="mtp"')+bt('Próxima','m.cmd:proxima')+'</div>'+(ext?bt('Abrir a playlist na TV','m.cmd:abrir'):'')+'<div class="d" id="mst" role="status">'+musSt()+'</div></div>';
+    if(ext)h+=cx('Link da playlist',m[m.fonte],'musica.'+m.fonte,m.fonte==='spotify'?'https://open.spotify.com/playlist/...':'https://music.youtube.com/playlist?list=...','inputmode="url" autocapitalize="off"')+'<div class="d">Toca em segundo plano, sem aparecer na TV. O app precisa estar instalado e com a conta aberta.</div><div id="cbs">'+cobreSt()+'</div><div class="av">'+(m.fonte==='spotify'?'O Spotify não permite uso em lojas, bares e restaurantes. Para comércio, prefira rádio online ou músicas com licença.':'Confira se a sua conta permite tocar em comércio.')+'</div>';
+    h+='<div class="g g3">'+bt('Anterior','m.cmd:anterior')+bt(MS.tocando?'Pausar':'Tocar','m.cmd:'+(MS.tocando?'pause':'play'),'p','id="mtp"')+bt('Próxima','m.cmd:proxima')+'</div>'+(ext?bt('Trocar para esta playlist','m.cmd:abrir','',MS.cobre===false?'disabled':''):'')+'<div class="d" id="mst" role="status">'+musSt()+'</div></div>';
     h+='<div class="c">'+tit('Vídeos com som','Enquanto a música toca')+seg(2,[['mudo','Ficam mudos'],['pausa','Pausam a música']],m.som,'m.som')+'<div class="d">Quando a música para, o som dos vídeos volta sozinho.</div></div>';
     return h+'<div class="c">'+tit('Caixa Bluetooth','<span id="cxb">'+caixa()+'</span>')+bt('Abrir o Bluetooth na TV','def:bluetooth')+'</div>'},
   nuvem(){const n=C.nuvem,tem=NV&&NV.chave;
@@ -231,21 +228,19 @@ const PG={
     return h+'<div class="c">'+tit('O que mostrar')+seg(2,[['so','Só a pasta'],['juntos','Galeria e pasta']],n.modo,'c.modo')+'<div class="d">A ordem segue o nome do arquivo: 01, 02, 03. Apagou da pasta, sai da TV.</div><label>Tempo de cada foto (segundos)<input class="f" type="number" inputmode="numeric" min="1" max="600" data-e3="nuvem.seg" value="'+esc(n.seg)+'"></label><label>QR code nos itens da pasta<select class="f" data-nn="nuvem.qr">'+op(0,'Nenhum',n.qr)+C.qrs.filter(qrBom).map(q=>op(q.id,q.t,n.qr)).join('')+'</select></label></div>'},
   tvs(){const l=TVS||[],n=l.filter(x=>marca[x.ip]).length;
     let h='<div class="c">'+cx('Nome desta TV',C.tvNome,'tvNome','Ex.: TV do balcão')+'<div class="d">Ajuda a reconhecer cada TV na lista.</div></div><div class="c">'+tit('Copiar para','TVs com o app aberto neste Wi-Fi');
-    h+=TVS===null?'<div class="d" role="status">Procurando…</div>':l.length?l.map(x=>ck(marca[x.ip],'t.marca:'+x.ip,x.nome||'TV '+x.ip,x.ip+', '+(x.orient==='h'?'horizontal':'vertical')+((x.orient==='h')!==(C.orient==='h')?'. Posição diferente desta':''))+(x.pin&&marca[x.ip]?'<input class="f" style="margin-top:8px" inputmode="numeric" maxlength="4" data-pi="'+x.ip+'" value="'+esc(pins[x.ip]||'')+'" placeholder="PIN desta TV" aria-label="PIN de '+esc(x.nome||x.ip)+'">':'')).join(''):'<div class="d">Nenhuma outra TV encontrada. Abra o TV Indoor nela, no mesmo Wi-Fi. Redes de visitante costumam bloquear essa busca.</div>';
+    h+=TVS===null?'<div class="d" role="status">Procurando…</div>':l.length?l.map(x=>ck(marca[x.ip],'t.marca:'+x.ip,x.nome||'TV '+x.ip,x.ip+', '+(x.orient==='h'?'horizontal':'vertical')+((x.orient==='h')!==(C.orient==='h')?'. Posição diferente desta':''))).join(''):'<div class="d">Nenhuma outra TV encontrada. Abra o TV Indoor nela, no mesmo Wi-Fi. Redes de visitante costumam bloquear essa busca.</div>';
     h+=bt('Procurar de novo','t.procura')+'</div><div class="c">'+tit('O que copiar')+[['galeria','Galeria','Fotos, vídeos e ordem'],['itens','Itens, logotipo e cores','Com as posições'],['qrs','QR codes','Todos'],['noticias','Notícias','Fonte e notícias manuais'],['nuvem','Pasta na nuvem','Link e chave']].map(p=>ck(partes[p[0]],'t.parte:'+p[0],p[1],p[2])).join('');
-    return h+'<div class="av">Substitui o que já existe nas TVs marcadas. Posição da TV, apps e PIN de cada uma não mudam.</div>'+bt(n?'Copiar para '+n+(n===1?' TV':' TVs'):'Escolha uma TV','t.copia','p',n&&Object.values(partes).some(Boolean)?'':'disabled')+'<div id="cps" role="status">'+copSt()+'</div></div>'},
-  quiosque(){const q=C.quiosque;
-    return '<div class="c">'+topoAj('Modo quiosque','Apps da tela inicial só abrem com o PIN',q.on,'k.on')+(ST.pinSet?'':'<div class="av">Crie um PIN primeiro. Sem ele, os apps continuam abrindo.</div>'+bt('Criar PIN','aj:pin'))+'<div class="d">Wi-Fi, Bluetooth e configurações da TV abrem sem PIN. Use com o TV Indoor como launcher padrão, para o botão Início voltar para ele.</div></div>'},
-  pin(){let h='<div class="c">'+tit('PIN',ST.pinSet?'Ativo: só quem tem o PIN muda as configurações':'Sem PIN: qualquer pessoa no mesmo Wi-Fi pode mexer')+'<label>'+(ST.pinSet?'Novo PIN':'Criar PIN')+' (4 números)<input class="f" id="pn" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 números"></label><div class="g '+(ST.pinSet?'g2':'')+'">'+bt('Salvar PIN','pin.salva','p')+(ST.pinSet?bt('Remover PIN','pin.tira','r'):'')+'</div><div class="er" id="pm" role="alert"></div>'+
-  '<details><summary style="font-weight:600;padding:8px 0;cursor:pointer">Recuperar o PIN pelo Telegram</summary><div class="d">Se esquecer o PIN, a TV cria um novo e envia para o seu Telegram. O passo a passo está no README do projeto.</div><label>Token do bot<input class="f" id="tk" autocomplete="off" placeholder="'+(ST.tgCfg?'Salvo. Cole outro para trocar':'Cole o token do @BotFather')+'"></label><label style="margin-top:12px">Seu Chat ID<input class="f" id="tc" inputmode="numeric" autocomplete="off" placeholder="'+(ST.tgCfg?'Salvo':'Número que o @userinfobot mostra')+'"></label><div style="margin-top:12px">'+bt('Salvar e testar','tg')+'</div><div class="d" id="tm" role="status" style="margin-top:8px"></div></details></div>';return h},
+    return h+'<div class="av">Substitui o que já existe nas TVs marcadas. A posição e os apps de cada uma não mudam.</div>'+bt(n?'Copiar para '+n+(n===1?' TV':' TVs'):'Escolha uma TV','t.copia','p',n&&Object.values(partes).some(Boolean)?'':'disabled')+'<div id="cps" role="status">'+copSt()+'</div></div>'},
   padrao(){return '<div class="c">'+tit('Launcher padrão','Abre no lugar da tela original da TV')+bt('Usar este como padrão','def:set')+bt('Voltar ao launcher de fábrica','def:factory')+'<div class="d">A escolha aparece na TV. Confirme com o controle remoto.</div></div>'},
-  copia(){return '<div class="c">'+tit('Salvar cópia','Galeria, itens, QR codes e ajustes')+bt('Salvar cópia neste aparelho','b.baixa','p')+'<div class="d">Não inclui o PIN, a chave do Google nem as fotos da pasta na nuvem.</div></div><div class="c">'+tit('Restaurar cópia','Substitui tudo o que está nesta TV')+bt('Escolher arquivo','b.volta')+'</div>'},
+  copia(){return '<div class="c">'+tit('Salvar cópia','Galeria, itens, QR codes e ajustes')+bt('Salvar cópia neste aparelho','b.baixa','p')+'<div class="d">Não inclui a chave do Google nem as fotos da pasta na nuvem.</div></div><div class="c">'+tit('Restaurar cópia','Substitui tudo o que está nesta TV')+bt('Escolher arquivo','b.volta')+'</div>'},
   atual(){const u=UP||{};
     let h='<div class="c">'+(u.nova?tit('Versão '+esc(u.nova)+' disponível','Instalada: '+esc(u.atual))+bt('Atualizar agora','u.instala','p',u.fase==='baixando'||u.fase==='instalando'?'disabled':''):tit(UP?'Você tem a versão mais nova':'Verificando…','Instalada: '+esc(ST.v||'')))+'<div id="ups" role="status">'+atuSt()+'</div>'+bt('Verificar agora','u.ver')+'</div>';
     if(u.fase==='assinatura')h+='<div class="c">'+tit('Como instalar sem perder nada','A TV não aceita instalar por cima, porque cada versão sai com outra assinatura')+'<ol><li>Salve a cópia de segurança no botão abaixo.</li><li>Na TV, desinstale o TV Indoor.</li><li>'+esc(u.msg)+' Abra e instale.</li><li>Conecte o celular de novo e, em Cópia de segurança, restaure o arquivo.</li></ol>'+bt('Salvar cópia neste aparelho','b.baixa','p')+'</div>';
     return h+'<div class="c">'+topoAj('Avisar na TV','Quando sair versão nova',C.avisar,'u.avisar')+'</div>'}
 };
-const musSt=()=>!C.musica.on?'Desligada':MS.erro?esc(MS.erro):MS.tocando?'Tocando'+(MS.nome?': '+esc(MS.nome):''):'Parada';
+/* Trocar de playlist exige abrir o app por alguns segundos: só com a permissão de cobrir a tela ninguém vê. */
+const cobreSt=()=>MS.cobre!==false?'':'<div class="av"><b>Falta uma permissão na TV.</b> Para escolher a playlist sem o player aparecer, o TV Indoor precisa cobrir a tela por alguns segundos. Sem ela, só continua o que tocou por último.</div>'+bt('Permitir na TV','def:cobrir')+'<details><summary style="font-weight:600;padding:8px 0;cursor:pointer">A TV não mostrou essa opção</summary><div class="d">Algumas TVs escondem essa tela. Pelo computador, com ADB, rode: <code>adb shell appops set br.tvindoor.app SYSTEM_ALERT_WINDOW allow</code></div></details>';
+const musSt=()=>!C.musica.on?'Desligada':MS.erro||(!MS.tocando&&MS.aviso)?esc(MS.erro||MS.aviso):MS.tocando?'Tocando'+(MS.nome?': '+esc(MS.nome):''):'Parada';
 const caixa=()=>!SOM?'Verificando…':SOM.btNome?'Conectada: '+esc(SOM.btNome):SOM.bt==='sem'?'Esta TV não tem Bluetooth':SOM.bt==='desligado'?'Bluetooth desligado':'Nenhuma caixa conectada';
 function nuvSt(){const n=NV;if(!n)return '<div class="d">Verificando…</div>';if(!C.nuvem.on)return '<div class="d">Desligada</div>';
   if(n.fase==='lendo')return '<div class="d">Lendo a pasta…</div>';if(n.fase==='baixando')return '<div class="d">Baixando '+n.feitos+' de '+n.total+'…</div>';
@@ -264,7 +259,7 @@ async function vivo(){
   if(!carregado||!$('#a4'))return;
   try{
     if(C.nuvem.on||aj==='nuvem'){const a=NV&&JSON.stringify(NV.itens),c=NV&&NV.chave;NV=await pj('/api/nuvem');if(a!==JSON.stringify(NV.itens)){previa();pag1()}if(aj==='nuvem'){if(c!==NV.chave)pag4();else troca1('#nvs',nuvSt())}}
-    if(aj==='musica'){const t=MS.tocando;MS=await pj('/api/musica');SOM=await pj('/api/som');troca1('#mst',musSt());troca1('#cxb',caixa());if(t!==MS.tocando&&$('#mtp')){$('#mtp').textContent=MS.tocando?'Pausar':'Tocar';$('#mtp').dataset.a='m.cmd:'+(MS.tocando?'pause':'play')}}
+    if(aj==='musica'){const t=MS.tocando,cb=MS.cobre;MS=await pj('/api/musica');SOM=await pj('/api/som');if(cb!==MS.cobre){if($('#cbs'))$('#cbs').innerHTML=cobreSt();const b=$('[data-a="m.cmd:abrir"]');if(b)b.disabled=MS.cobre===false}troca1('#mst',musSt());troca1('#cxb',caixa());if(t!==MS.tocando&&$('#mtp')){$('#mtp').textContent=MS.tocando?'Pausar':'Tocar';$('#mtp').dataset.a='m.cmd:'+(MS.tocando?'pause':'play')}}
     if(aj==='tvs'){CP=await pj('/api/copiar');troca1('#cps',copSt())}
     if(aj==='atual'&&UP&&UP.fase!=='parado'){const f=UP.fase;UP=await pj('/api/atualiza?so=1');if(f!==UP.fase)pag4();else troca1('#ups',atuSt())}
     $$('[data-r]').forEach(e=>{const r=resumo(e.dataset.r);if(e.textContent!==r)e.textContent=r});
@@ -273,12 +268,12 @@ async function vivo(){
 setInterval(vivo,3000);
 async function procura(){TVS=null;pag4();try{TVS=await pj('/api/tvs')}catch(e){TVS=[]}if(aj==='tvs')pag4()}
 async function abreAj(k){aj=k;chaveAberta=false;pag4();scrollTo(0,0);
-  if(k==='tvs')procura();if(k==='quiosque')try{await estadoTv();if(aj===k)pag4()}catch(e){}
+  if(k==='tvs')procura();
   if(k==='atual')try{UP=await pj('/api/atualiza');if(aj===k)pag4()}catch(e){}
   vivo()}
 async function addMus(l){const erros=[];for(let i=0;i<l.length;i++){const t='Enviando música '+(i+1)+' de '+l.length+'…';barra(t,0);try{const ext=(/\.([a-z0-9]+)$/i.exec(l[i].name)||[0,'mp3'])[1].toLowerCase();C.musica.mp3.push({id:novoId(),nome:nomeDe(l[i]),url:await sobe(l[i],'mus',ext,t)});pag4();mudou()}catch(e){erros.push(l[i].name+': '+e.message)}}if(erros.length)throw new Error(erros.join('\n'))}
 async function voltaCopia(l){if(!confirm('Substituir tudo o que está nesta TV por esta cópia?'))return;barra('Restaurando…',0);
-  await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST','/api/copia');if(TOK)x.setRequestHeader('X-Token',TOK);x.setRequestHeader('Content-Type','application/octet-stream');x.upload.onprogress=e=>barra('Restaurando…',e.loaded/e.total);x.onerror=()=>no(new Error('O envio foi interrompido.'));x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===200)ok();else no(new Error(j.error||'Não foi possível restaurar.'))};x.send(l[0])});
+  await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST','/api/copia');x.setRequestHeader('Content-Type','application/octet-stream');x.upload.onprogress=e=>barra('Restaurando…',e.loaded/e.total);x.onerror=()=>no(new Error('O envio foi interrompido.'));x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===200)ok();else no(new Error(j.error||'Não foi possível restaurar.'))};x.send(l[0])});
   carregado=false;clearTimeout(tS);await abre();alert('Cópia restaurada.')}
 function tudo(){pag1();pag2();pag3();pag4()}
 const estados=()=>$$('[data-e]').forEach(e=>{e.textContent=estado(e.dataset.e)});
@@ -297,9 +292,9 @@ function capa(file){return new Promise(fim=>{
 function barra(t,p){const e=$('#env');e.style.display=t?'block':'none';if(t){e.firstChild.textContent=t;e.querySelector('i').style.width=Math.round((p||0)*100)+'%'}}
 function sobe(b,slot,ext,t){return new Promise((ok,no)=>{
   if(ESP&&b.size>ESP.livre-2e8){no(new Error('A TV está sem espaço para este arquivo ('+tam(b.size)+').'));return}
-  const x=new XMLHttpRequest();x.open('POST','/api/upload?slot='+slot+'&ext='+ext);if(TOK)x.setRequestHeader('X-Token',TOK);x.setRequestHeader('Content-Type','application/octet-stream');
+  const x=new XMLHttpRequest();x.open('POST','/api/upload?slot='+slot+'&ext='+ext);x.setRequestHeader('Content-Type','application/octet-stream');
   x.upload.onprogress=e=>{if(t)barra(t,e.loaded/e.total)};x.onerror=()=>no(new Error('O envio foi interrompido. Confira o Wi-Fi e tente de novo.'));
-  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===401){tranca();no(new Error('Digite o PIN e tente de novo.'))}else if(j.url)ok(j.url);else no(new Error(j.error||'Não foi possível enviar.'))};x.send(b)})}
+  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(j.url)ok(j.url);else no(new Error(j.error||'Não foi possível enviar.'))};x.send(b)})}
 let aoEscolher=null;
 function escolhe(acc,varios,f){const a=$('#arq');a.value='';a.accept=acc;a.multiple=!!varios;aoEscolher=f;a.click()}
 $('#arq').onchange=async e=>{const l=[].slice.call(e.target.files),f=aoEscolher;if(!l.length||!f)return;
@@ -339,7 +334,7 @@ const AC={
   'q.img':i=>{const q=C.qrs[i];if(q.img){q.img='';pag3();return}umaImg(800,'image/png','qr',u=>{q.img=u});return 2},'q.todas':i=>{C.galeria.forEach(x=>{x.qr=C.qrs[i].id});pag1();estados()},
   'a.add':()=>{(C.apps=C.apps||[]).push({id:novoId(),pkg:'',nome:'',ic:'original'});pag4()},'a.tira':i=>{C.apps.splice(i,1);pag4()},'a.sobe':i=>{troca(C.apps,i,-1);pag4()},'a.desce':i=>{troca(C.apps,i,1);pag4()},
   'a.bib':i=>{bib=bib===C.apps[i].id?0:C.apps[i].id;pag4();return 2},'a.ic':v=>{const k=v.indexOf('.');C.apps[+v.slice(0,k)].ic=v.slice(k+1);bib=0;pag4()},'a.env':i=>{umaImg(800,'image/png','app',u=>{C.apps[i].ic='enviado';C.apps[i].img=u;bib=0});return 2},
-  'pin.salva':()=>{pin($('#pn').value);return 2},'pin.tira':()=>{if(confirm('Remover o PIN? Qualquer pessoa no mesmo Wi-Fi poderá mexer no painel.'))pin('');return 2},
+  
   aj:k=>{abreAj(k||'');return 2},
   'm.on':()=>{C.musica.on=!C.musica.on;pag4()},'m.fonte':v=>{C.musica.fonte=v;pag4()},'m.som':v=>{C.musica.som=v;pag4()},'m.cmd':v=>{envia('/api/musica',{cmd:v}).then(()=>setTimeout(vivo,900)).catch(()=>{});return 2},'m.envia':()=>{escolhe('audio/*,.mp3,.m4a',true,addMus);return 2},
   'mp.tira':i=>{C.musica.mp3.splice(i,1);pag4()},'mp.sobe':i=>{troca(C.musica.mp3,i,-1);pag4()},'mp.desce':i=>{troca(C.musica.mp3,i,1);pag4()},
@@ -347,12 +342,11 @@ const AC={
   'c.chave':()=>{const k=txt($('#ck').value);if(!k)return 2;envia('/api/nuvem/chave',{chave:k}).then(async()=>{chaveAberta=false;NV=await pj('/api/nuvem');pag4();if(C.nuvem.on&&txt(C.nuvem.link))AC['c.agora']()}).catch(()=>{});return 2},
   'c.agora':()=>{if(!C.nuvem.on){alert('Ligue a pasta na nuvem primeiro.');return 2}envia('/api/nuvem').then(()=>setTimeout(vivo,500)).catch(()=>{});return 2},
   't.procura':()=>{procura();return 2},'t.marca':ip=>{marca[ip]=!marca[ip];pag4();return 2},'t.parte':k=>{partes[k]=!partes[k];pag4();return 2},
-  't.copia':()=>{const l=TVS.filter(x=>marca[x.ip]),f=l.filter(x=>x.pin&&!/^\d{4}$/.test(pins[x.ip]||''));if(f.length){alert('Digite o PIN de: '+f.map(x=>x.nome||x.ip).join(', '));return 2}if(!confirm('Substituir o conteúdo de '+l.map(x=>x.nome||x.ip).join(', ')+'?'))return 2;
-    envia('/api/copiar',{tvs:l.map(x=>({ip:x.ip,nome:x.nome||x.ip,pin:pins[x.ip]||''})),partes}).then(async r=>{if(!r.ok)alert((await r.json()).error);vivo()}).catch(()=>{});return 2},
-  'k.on':()=>{if(!C.quiosque.on&&!ST.pinSet){alert('Crie um PIN antes de ligar o modo quiosque.');abreAj('pin');return 2}C.quiosque.on=!C.quiosque.on;pag4()},
+  't.copia':()=>{const l=TVS.filter(x=>marca[x.ip]);if(!confirm('Substituir o conteúdo de '+l.map(x=>x.nome||x.ip).join(', ')+'?'))return 2;
+    envia('/api/copiar',{tvs:l.map(x=>({ip:x.ip,nome:x.nome||x.ip})),partes}).then(async r=>{if(!r.ok)alert((await r.json()).error);vivo()}).catch(()=>{});return 2},
   'u.ver':()=>{pj('/api/atualiza?forca=1').then(j=>{UP=j;pag4()}).catch(()=>{});return 2},'u.avisar':()=>{C.avisar=!C.avisar;pag4()},'u.instala':()=>{UP.fase='baixando';UP.pct=0;pag4();envia('/api/atualiza').catch(()=>{});return 2},
-  'b.baixa':()=>{const a=$('#bx');a.href='/api/copia'+(TOK?'?token='+encodeURIComponent(TOK):'');a.download='';a.click();return 2},'b.volta':()=>{escolhe('.zip,application/zip',false,voltaCopia);return 2},
-  tg:()=>{telegram();return 2},def:v=>{envia('/api/default?do='+v).catch(()=>{});if(v!=='bluetooth')alert(v==='set'?'Olhe para a TV e confirme a escolha com o controle remoto.':'Na TV, escolha o launcher original com o controle remoto.');return 2}
+  'b.baixa':()=>{const a=$('#bx');a.href='/api/copia';a.download='';a.click();return 2},'b.volta':()=>{escolhe('.zip,application/zip',false,voltaCopia);return 2},
+  def:v=>{envia('/api/default?do='+v).catch(()=>{});if(v==='set'||v==='factory')alert(v==='set'?'Olhe para a TV e confirme a escolha com o controle remoto.':'Na TV, escolha o launcher original com o controle remoto.');return 2}
 };
 function tempo(i,d){const x=C.galeria[i];x.seg=Math.max(1,Math.min(600,(+x.seg||0)+d));$('[data-s="'+i+'"]').value=x.seg}
 addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){const s=b.dataset.a,k=s.indexOf(':'),n=k<0?s:s.slice(0,k),v=k<0?'':s.slice(k+1);const foco=s;
@@ -362,7 +356,6 @@ const grava=(p,v)=>{const k=p.split('.'),u=k.pop();k.reduce((o,x)=>o[x],C)[u]=v}
 let tQ=0,tC=0,tN=0;
 addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(t.id==='ytl'){yt.l=t.value;return}
-  if(d.pi){pins[d.pi]=t.value;return}
   if(d.e3){grava(d.e3,Math.max(1,Math.min(600,Math.round(+t.value)||10)));mudou();return}
   if(d.p){grava(d.p,t.value);estados();
     if(/^qrs\./.test(d.p)){const i=+d.p.split('.')[1];clearTimeout(tQ);tQ=setTimeout(()=>{const s=$('[data-qs="'+i+'"]'),q=C.qrs[i];if(s&&q&&!q.img)s.innerHTML=qrTexto(q)?qrSvg(qrTexto(q)):'';pag1()},400)}
@@ -385,17 +378,7 @@ addEventListener('change',e=>{const t=e.target,d=t.dataset;
 });
 const limpo=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9+]/g,'');
 function daBib(x){const n=limpo(x.name).replace(/(androidtv|fortv|tv)$/,'');const l=LIB.find(l=>{const m=limpo(l[0]);return limpo(x.name)===m||n===m||n===m.replace(/tv$/,'')});return l?l[1]:'original'}
-/* ---------- PIN, Telegram, rede ---------- */
-async function pin(p){
-  if(p&&!/^\d{4}$/.test(p)){$('#pm').textContent='Use 4 números.';return}
-  try{const r=await envia('/api/pin',{pin:p});if(!r.ok)throw 0;if(p){const j=await(await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify({pin:p})})).json();guarda(j.token)}else guarda('');await estadoTv();pag4();$('#pm').textContent='';alert(p?'PIN salvo.':'PIN removido.')}catch(e){if($('#pm'))$('#pm').textContent='Não foi possível salvar.'}
-}
-function guarda(t){TOK=t||'';try{sessionStorage.setItem('tok',TOK)}catch(e){}}
-async function telegram(){const m=$('#tm');m.textContent='Testando…';try{await envia('/api/tg',{token:txt($('#tk').value),chat:txt($('#tc').value)});const r=await envia('/api/tgtest');const j=await r.json();m.textContent=r.ok?'Mensagem de teste enviada. Confira no Telegram.':j.error;ST.tgCfg=true}catch(e){m.textContent='Não foi possível testar.'}}
-function tranca(){$('#lf').style.display=ST.tgSet?'block':'none';$('#tran').style.display='block';$('#lp').value='';$('#lp').focus()}
-async function entra(){const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify({pin:$('#lp').value})}).catch(()=>null);if(!r){$('#lm').textContent='Sem conexão com a TV.';return}const j=await r.json();if(!r.ok){$('#lm').textContent=j.error==='lock'?'Muitas tentativas. Aguarde 30 segundos.':'PIN incorreto.';$('#lp').value='';return}guarda(j.token);$('#tran').style.display='none';$('#lm').textContent='';if(carregado)salva();else abre()}
-$('#le').onclick=entra;$('#lp').oninput=e=>{if(e.target.value.length===4)entra()};
-$('#lf').onclick=async()=>{const r=await fetch('/api/forgot',{method:'POST'}).catch(()=>null),j=r?await r.json():{};$('#lm').textContent=r&&r.ok?'PIN novo enviado no seu Telegram.':(j.error||'Não foi possível enviar.')};
+/* ---------- rede ---------- */
 async function estadoTv(){ST=Object.assign(ST,await(await fetch('/api/status',{cache:'no-store'})).json())}
 async function espaco(){try{ESP=await(await api('/api/espaco')).json();if(!document.activeElement.matches('#s1 input'))pag1()}catch(e){}}
 async function climaSt(){if(!txt(C.cidade))return;try{CLI=await(await fetch('/api/clima',{cache:'no-store'})).json();estados()}catch(e){}}
@@ -409,7 +392,7 @@ async function abre(){
     APPS=(await(await api('/api/apps')).json()).sort((a,b)=>a.name.localeCompare(b.name));
     const novo=!C.apps;if(novo)C.apps=APPS.map(x=>({x,ic:daBib(x)})).filter(o=>o.ic!=='original').slice(0,6).map(o=>({id:novoId(),pkg:o.x.pkg,nome:o.x.name,ic:o.ic}));
     carregado=true;sit(true);tudo();previa(true);if(novo)salva();espaco();climaSt();noticia();novidade();vivo()
-  }catch(e){if(e.message!=='pin'){sit(false);setTimeout(abre,3000)}}
+  }catch(e){sit(false);setTimeout(abre,3000)}
 }
 abre();
 setInterval(()=>{if(carregado)fetch('/api/version',{cache:'no-store'}).then(()=>sit(true)).catch(()=>sit(false))},10000);

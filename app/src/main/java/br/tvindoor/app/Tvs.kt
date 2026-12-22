@@ -33,7 +33,7 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
         for (ip in alvos) pool.execute {
             try {
                 Socket().use { it.connect(InetSocketAddress(ip, porta), 500) }
-                val j = pede(ip, "GET", "/api/quem", "", null)
+                val j = pede(ip, "GET", "/api/quem", null)
                 if (j.optString("app") == "tvindoor") achadas.add(j.put("ip", ip))
             } catch (e: Exception) { }
         }
@@ -47,10 +47,9 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
 
     private class Recusa(m: String) : Exception(m)
 
-    private fun conecta(ip: String, metodo: String, path: String, tok: String): HttpURLConnection {
+    private fun conecta(ip: String, metodo: String, path: String): HttpURLConnection {
         val c = URL("http://$ip:$porta$path").openConnection() as HttpURLConnection
         c.connectTimeout = 4000; c.readTimeout = 60000; c.requestMethod = metodo
-        if (tok.isNotEmpty()) c.setRequestProperty("X-Token", tok)
         return c
     }
 
@@ -59,13 +58,13 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
         val t = try { (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: "" } catch (e: Exception) { "" }
         if (code !in 200..299) {
             val e = try { JSONObject(t).optString("error") } catch (x: Exception) { "" }
-            throw Recusa(when (e) { "pin" -> "PIN incorreto."; "lock" -> "Muitas tentativas de PIN. Aguarde 30 segundos."; "" -> "A TV respondeu com erro $code."; else -> e })
+            throw Recusa(when (e) { "" -> "A TV respondeu com erro $code."; else -> e })
         }
         return JSONObject(t.ifEmpty { "{}" })
     }
 
-    private fun pede(ip: String, metodo: String, path: String, tok: String, corpo: JSONObject?): JSONObject {
-        val c = conecta(ip, metodo, path, tok)
+    private fun pede(ip: String, metodo: String, path: String, corpo: JSONObject?): JSONObject {
+        val c = conecta(ip, metodo, path)
         if (corpo != null) {
             c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -76,7 +75,7 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
 
     fun estado(): JSONObject = copia
 
-    /** alvos: [{ip, nome, pin}]  partes: {galeria, itens, qrs, noticias, nuvem} */
+    /** alvos: [{ip, nome}]  partes: {galeria, itens, qrs, noticias, nuvem} */
     fun copia(alvos: JSONArray, partes: JSONObject): String? {
         for (i in 0 until alvos.length()) {
             val ip = alvos.getJSONObject(i).optString("ip")
@@ -91,7 +90,7 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
                     val nome = a.optString("nome").ifEmpty { a.optString("ip") }
                     val base = { f: Int, t: Int -> JSONObject().put("fase", "copiando").put("tv", nome).put("feitos", f).put("total", t).put("resultado", JSONArray(res.toString())) }
                     copia = base(0, 0)
-                    val erro = try { uma(a.getString("ip"), a.optString("pin"), partes) { f, t -> copia = base(f, t) }; "" }
+                    val erro = try { uma(a.getString("ip"), partes) { f, t -> copia = base(f, t) }; "" }
                         catch (e: Recusa) { e.message ?: "Erro" } catch (e: Exception) { "A conexão com esta TV caiu." }
                     res.put(JSONObject().put("ip", a.getString("ip")).put("nome", nome).put("erro", erro))
                 }
@@ -111,14 +110,9 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
         }
     }
 
-    private fun uma(ip: String, pin: String, partes: JSONObject, passo: (Int, Int) -> Unit) {
-        var tok = ""
-        if (pede(ip, "GET", "/api/quem", "", null).optBoolean("pin")) {
-            if (pin.isEmpty()) throw Recusa("Esta TV pede PIN.")
-            tok = pede(ip, "POST", "/api/login", "", JSONObject().put("pin", pin)).optString("token")
-        }
+    private fun uma(ip: String, partes: JSONObject, passo: (Int, Int) -> Unit) {
         val meu = JSONObject(cfg().toString())
-        val dela = pede(ip, "GET", "/api/config", tok, null)
+        val dela = pede(ip, "GET", "/api/config", null)
         val leva = JSONObject()
         val campos = ArrayList<String>()
         if (partes.optBoolean("galeria")) campos += listOf("galeria", "trans", "ytModo")
@@ -142,9 +136,9 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
         for (n in nomes) {
             val f = File(media, File(n).name)
             if (f.exists()) {
-                val tem = pede(ip, "GET", "/api/tem?nome=${f.name}&tam=${f.length()}", tok, null).optBoolean("tem")
+                val tem = pede(ip, "GET", "/api/tem?nome=${f.name}&tam=${f.length()}", null).optBoolean("tem")
                 if (!tem) {
-                    val c = conecta(ip, "POST", "/api/upload?slot=" + f.name.substringBefore('-') + "&ext=" + f.extension + "&nome=" + f.name, tok)
+                    val c = conecta(ip, "POST", "/api/upload?slot=" + f.name.substringBefore('-') + "&ext=" + f.extension + "&nome=" + f.name)
                     c.doOutput = true
                     c.setRequestProperty("Content-Type", "application/octet-stream")
                     c.setFixedLengthStreamingMode(f.length())
@@ -158,7 +152,7 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
         }
         val pronto = JSONObject(texto)
         for (k in pronto.keys()) dela.put(k, pronto.get(k))
-        pede(ip, "POST", "/api/config", tok, dela)
-        if (partes.optBoolean("nuvem") && chave().isNotEmpty()) pede(ip, "POST", "/api/nuvem/chave", tok, JSONObject().put("chave", chave()))
+        pede(ip, "POST", "/api/config", dela)
+        if (partes.optBoolean("nuvem") && chave().isNotEmpty()) pede(ip, "POST", "/api/nuvem/chave", JSONObject().put("chave", chave()))
     }
 }

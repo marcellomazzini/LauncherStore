@@ -76,7 +76,7 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() {
-        super.onResume(); web.onResume(); immersive(); web.requestFocus()
+        super.onResume(); naFrente = true; web.onResume(); immersive(); web.requestFocus()
         web.evaluateJavascript("if(window.aoVoltar)aoVoltar()", null)
     }
 
@@ -87,7 +87,9 @@ class MainActivity : Activity() {
         web.evaluateJavascript("if(window.irInicio)irInicio()", null)
     }
     override fun onDestroy() { if (inst === this) inst = null; super.onDestroy() }
+    @Volatile var naFrente = false
     override fun onPause() {
+        naFrente = false
         web.evaluateJavascript("if(window.aoSair)aoSair()", null)
         web.onPause(); super.onPause()
     }
@@ -140,6 +142,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun tocando(sim: Boolean) { tocando = sim }
         @JavascriptInterface fun musicaAbre(fonte: String, link: String) { runOnUiThread { Musica.abre(this@MainActivity, fonte, link) } }
+        @JavascriptInterface fun musicaTroca(fonte: String, link: String) { runOnUiThread { Musica.troca(this@MainActivity, fonte, link) } }
         @JavascriptInterface fun musicaTecla(cmd: String) { Musica.tecla(this@MainActivity, cmd) }
         @JavascriptInterface fun musicaAtiva(): Boolean = Musica.ativa(this@MainActivity)
         @JavascriptInterface fun musicaEstado(s: String) { Server.inst?.musicaEstado(s) }

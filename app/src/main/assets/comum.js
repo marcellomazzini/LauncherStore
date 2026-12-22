@@ -17,7 +17,7 @@ function padrao(c){
   c.noticias=Object.assign({modo:'rss',rss:'',rssNome:'',rssLink:'',manuais:[]},c.noticias||{});
   c.nuvem=Object.assign({on:false,link:'',cada:10,modo:'juntos',seg:10,qr:0},c.nuvem||{});
   c.musica=Object.assign({on:false,fonte:'radio',spotify:'',ytm:'',radio:'',mp3:[],som:'mudo'},c.musica||{});
-  c.quiosque=Object.assign({on:false},c.quiosque||{});
+  delete c.quiosque;
   if(c.tvNome===undefined)c.tvNome='';if(c.avisar===undefined)c.avisar=true;
   var it={logo:'tl',relogio:'tc',clima:'tr',noticias:'bl',qr:'bc',insta:'br'},o=c.itens||{};c.itens={};
   for(var n in it)c.itens[n]=Object.assign({on:true,pos:it[n]},o[n]||{});

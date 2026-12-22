@@ -10,7 +10,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-/** Cópia de segurança em um .zip: ajustes e arquivos da galeria. Não inclui PIN, chaves nem a pasta da nuvem. */
+/** Cópia de segurança em um .zip: ajustes e arquivos da galeria. Não inclui a chave do Google nem a pasta da nuvem. */
 object Copia {
     fun grava(cfg: String, media: File, saida: OutputStream) {
         ZipOutputStream(saida.buffered(65536)).use { z ->

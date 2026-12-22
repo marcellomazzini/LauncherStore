@@ -18,16 +18,14 @@ import java.io.FileInputStream
 class Server(private val ctx: Context) : NanoHTTPD(8090) {
     private val media = File(ctx.filesDir, "media").also { it.mkdirs() }
     private val cfgFile = File(ctx.filesDir, "config.json")
-    private val pinFile = File(ctx.filesDir, "pin.txt")
-    private val tgFile = File(ctx.filesDir, "tg.json")
     private val online = Online(ctx)
     private val nuvem = Nuvem(ctx, media) { cfg() }
     private val tvs = Tvs(media, { cfg() }, { nuvem.chave() })
     @Volatile private var musica = "{}"
-    private var lastForgot = 0L
 
     init {
         inst = this
+        File(ctx.filesDir, "pin.txt").delete(); File(ctx.filesDir, "tg.json").delete() // versões antigas tinham PIN
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
             .scheduleWithFixedDelay({ try { nuvem.tique() } catch (e: Throwable) { } }, 20, 60, java.util.concurrent.TimeUnit.SECONDS)
     }
@@ -37,27 +35,10 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     fun musicaEstado(s: String) { musica = s }
 
     @Volatile private var seen = 0
-    private val tokens = HashSet<String>()
-    private var fails = 0
-    private var lockUntil = 0L
-
-    private fun hash(p: String): String = java.security.MessageDigest.getInstance("SHA-256")
-        .digest(("ws:$p").toByteArray()).joinToString("") { "%02x".format(it) }
-
-    private fun pinSet() = pinFile.exists() && pinFile.readText().isNotBlank()
-
-    // A própria TV (127.0.0.1) não precisa de PIN aqui; o PIN dela é pedido na tela.
-    private fun authed(s: IHTTPSession): Boolean {
-        if (!pinSet()) return true
-        val ip = s.remoteIpAddress ?: ""
-        if (ip == "127.0.0.1" || ip == "::1" || ip == "0:0:0:0:0:0:0:1") return true
-        val t = s.headers["x-token"] ?: s.parms["token"].takeIf { s.uri == "/api/copia" } ?: return false
-        return synchronized(tokens) { tokens.contains(t) }
+    private fun mesmaOrigem(s: IHTTPSession): Boolean {
+        val o = s.headers["origin"] ?: return true
+        return o.substringAfter("://") == s.headers["host"]
     }
-
-    private fun denied(): Response = newFixedLengthResponse(
-        Response.Status.UNAUTHORIZED, "application/json; charset=utf-8", "{\"error\":\"pin\"}")
-        .apply { closeConnection(true) } // o corpo do pedido não foi lido: não reaproveita a conexão
 
     private fun body(s: IHTTPSession): JSONObject {
         val f = HashMap<String, String>()
@@ -65,74 +46,10 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         return JSONObject(f["postData"] ?: "{}")
     }
 
-    private fun login(s: IHTTPSession): Response {
-        val now = System.currentTimeMillis()
-        if (now < lockUntil) return newFixedLengthResponse(
-            Response.Status.FORBIDDEN, "application/json; charset=utf-8", "{\"error\":\"lock\"}")
-        val pin = body(s).optString("pin")
-        if (!pinSet() || hash(pin) == pinFile.readText().trim()) {
-            fails = 0
-            val t = java.util.UUID.randomUUID().toString()
-            synchronized(tokens) { tokens.add(t) }
-            return json(JSONObject().put("token", t).toString())
-        }
-        fails++
-        if (fails >= 5) { fails = 0; lockUntil = now + 30_000 }
-        return denied()
-    }
-
-    private fun tgJson(): JSONObject = try { JSONObject(tgFile.readText()) } catch (e: Exception) { JSONObject() }
-    private fun tgCfg(): Boolean { val j = tgJson(); return j.optString("token").isNotEmpty() && j.optString("chat").isNotEmpty() }
-    private fun tgSet() = tgCfg()
-
-    private fun saveTg(s: IHTTPSession): Response {
-        val b = body(s)
-        val cur = tgJson()
-        for (k in listOf("token", "chat")) {
-            val v = b.optString(k).trim()
-            if (b.has(k) && v.isNotEmpty()) cur.put(k, v)
-        }
-        tgFile.writeText(cur.toString())
-        return json("{\"ok\":true}")
-    }
-
-    private fun sendTg(text: String): String? {
-        if (!tgCfg()) return "Telegram não configurado."
-        return try {
-            val j = tgJson()
-            val u = java.net.URL("https://api.telegram.org/bot" + j.getString("token") + "/sendMessage")
-            val c = u.openConnection() as java.net.HttpURLConnection
-            c.connectTimeout = 8000; c.readTimeout = 8000; c.requestMethod = "POST"; c.doOutput = true
-            c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            c.outputStream.use { it.write(JSONObject().put("chat_id", j.getString("chat")).put("text", text).toString().toByteArray(Charsets.UTF_8)) }
-            if (c.responseCode in 200..299) null else "O Telegram recusou (confira token e chat ID)."
-        } catch (e: Exception) { "Sem internet ou Telegram inacessível." }
-    }
-
-    private fun tgResult(err: String?): Response =
+    private fun resultado(err: String?): Response =
         if (err == null) json("{\"ok\":true}")
         else newFixedLengthResponse(Response.Status.BAD_REQUEST, "application/json; charset=utf-8",
             JSONObject().put("error", err).toString())
-
-    // Esqueci o PIN: gera um PIN novo e manda só pelo Telegram (o antigo nunca fica legível).
-    private fun forgot(): Response {
-        val now = System.currentTimeMillis()
-        if (!pinSet() || !tgSet()) return tgResult("Telegram não configurado.")
-        if (now - lastForgot < 60_000) return tgResult("Aguarde 1 minuto para pedir de novo.")
-        lastForgot = now
-        val pin = "%04d".format(java.security.SecureRandom().nextInt(10000))
-        val err = sendTg("Lembrete da senha da TV Indoor é: " + pin)
-        if (err == null) { pinFile.writeText(hash(pin)); synchronized(tokens) { tokens.clear() } }
-        return tgResult(err)
-    }
-
-    private fun setPin(s: IHTTPSession): Response {
-        val pin = body(s).optString("pin")
-        if (pin.isEmpty()) { pinFile.delete(); synchronized(tokens) { tokens.clear() } }
-        else if (Regex("\\d{4}").matches(pin)) pinFile.writeText(hash(pin))
-        else return newFixedLengthResponse(Response.Status.BAD_REQUEST, "application/json", "{\"error\":\"4 numeros\"}")
-        return json("{\"ok\":true}")
-    }
 
     private fun page(name: String): Response = newFixedLengthResponse(
         Response.Status.OK, "text/html; charset=utf-8",
@@ -174,6 +91,9 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         val uri = session.uri
         return try {
             when {
+                // Um site aberto no celular não pode mandar comandos para a TV: só a própria página do painel.
+                session.method == Method.POST && !mesmaOrigem(session) ->
+                    newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "403").apply { closeConnection(true) }
                 uri == "/tv" -> page("tv.html")
                 uri == "/" || uri == "/panel" -> {
                     val ip = session.remoteIpAddress ?: ""
@@ -181,33 +101,24 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     page("panel.html")
                 }
                 uri == "/api/status" ->
-                    json(JSONObject().put("pinSet", pinSet()).put("tgSet", tgSet()).put("tgCfg", tgCfg()).put("seen", seen)
-                    .put("px", ctx.resources.displayMetrics.let { maxOf(it.widthPixels, it.heightPixels) }).put("auth", authed(session)).toString())
-                uri == "/api/login" && session.method == Method.POST -> login(session)
-                uri == "/api/forgot" && session.method == Method.POST -> forgot()
-                uri == "/api/tg" && session.method == Method.POST ->
-                    if (authed(session)) saveTg(session) else denied()
-                uri == "/api/tgtest" && session.method == Method.POST ->
-                    if (authed(session)) tgResult(sendTg("Teste da TV Indoor: o Telegram está funcionando.")) else denied()
-                uri == "/api/pin" && session.method == Method.POST ->
-                    if (authed(session)) setPin(session) else denied()
+                    json(JSONObject().put("seen", seen)
+                    .put("px", ctx.resources.displayMetrics.let { maxOf(it.widthPixels, it.heightPixels) }).toString())
                 uri == "/api/config" && session.method == Method.GET ->
-                    if (authed(session)) json(if (cfgFile.exists()) cfgFile.readText() else "{}") else denied()
+                    json(if (cfgFile.exists()) cfgFile.readText() else "{}")
                 uri == "/api/config" && session.method == Method.POST ->
-                    if (authed(session)) saveConfig(session) else denied()
+                    saveConfig(session)
                 uri == "/api/upload" && session.method == Method.POST ->
-                    if (authed(session)) upload(session) else denied()
+                    upload(session)
                 uri == "/qrcode.js" -> script("qrcode.js")
                 uri == "/comum.js" -> script("comum.js")
                 uri.startsWith("/lib/") -> libAsset(uri.removePrefix("/lib/"))
                 uri.startsWith("/fonts/") -> asset("fonts/" + uri.removePrefix("/fonts/"), "font/woff2")
                 uri == "/api/clima" -> json(online.clima(cfg().optString("cidade")).toString())
                 uri == "/api/noticias" -> json(online.rss(rssUrls()).toString())
-                uri == "/api/espaco" -> if (authed(session)) json(JSONObject()
-                    .put("livre", ctx.filesDir.usableSpace).put("total", ctx.filesDir.totalSpace).toString()) else denied()
+                uri == "/api/espaco" -> json(JSONObject()
+                    .put("livre", ctx.filesDir.usableSpace).put("total", ctx.filesDir.totalSpace).toString())
                 uri == "/api/quem" -> json(JSONObject().put("app", "tvindoor").put("nome", cfg().optString("tvNome"))
-                    .put("orient", cfg().optString("orient", "h")).put("pin", pinSet()).put("v", appVersion()).toString())
-                uri in PROTEGIDAS && !authed(session) -> denied()
+                    .put("orient", cfg().optString("orient", "h")).put("v", appVersion()).toString())
                 uri == "/api/tem" -> json(JSONObject().put("tem", (session.parms["nome"] ?: "").let {
                     NOME.matches(it) && File(media, it).length() == session.parms["tam"]?.toLongOrNull() && File(media, it).exists() }).toString())
                 uri == "/api/nuvem" && session.method == Method.GET -> json(nuvem.estado().toString())
@@ -215,13 +126,13 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/nuvem/chave" && session.method == Method.POST -> { nuvem.salvaChave(body(session).optString("chave")); OK() }
                 uri == "/api/tvs" -> json(tvs.procura().toString())
                 uri == "/api/copiar" && session.method == Method.GET -> json(tvs.estado().toString())
-                uri == "/api/copiar" -> { val b = body(session); tgResult(tvs.copia(b.getJSONArray("tvs"), b.getJSONObject("partes"))) }
+                uri == "/api/copiar" -> { val b = body(session); resultado(tvs.copia(b.getJSONArray("tvs"), b.getJSONObject("partes"))) }
                 uri == "/api/atualiza" && session.method == Method.GET ->
                     json((if (session.parms["so"] == "1") Atualiza.estado(ctx) else Atualiza.verifica(ctx, session.parms["forca"] == "1")).toString())
                 uri == "/api/atualiza" -> { session.parseBody(HashMap()); Atualiza.instala(ctx); OK() }
                 uri == "/api/copia" && session.method == Method.GET -> baixaCopia()
                 uri == "/api/copia" -> restaura(session)
-                uri == "/api/musica" && session.method == Method.GET -> json(musica)
+                uri == "/api/musica" && session.method == Method.GET -> json(Musica.estado(ctx, musica))
                 uri == "/api/musica" -> {
                     val c = body(session).optString("cmd")
                     if (c in listOf("play", "pause", "proxima", "anterior", "abrir")) MainActivity.inst?.js("if(window.musicaCmd)musicaCmd('$c')")
@@ -229,17 +140,17 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 }
                 uri == "/api/som" -> json(Status.json(ctx))
                 uri == "/api/version" -> json(JSONObject().put("v", appVersion()).toString())
-                uri == "/api/default" && session.method == Method.POST && !authed(session) -> denied()
                 uri == "/api/default" && session.method == Method.POST -> {
                     session.parseBody(HashMap())
                     when (session.parms["do"]) {
                         "set" -> Actions.setDefault(ctx)
                         "factory" -> Actions.factory(ctx)
                         "bluetooth" -> Actions.bluetooth(MainActivity.inst ?: ctx)
+                        "cobrir" -> Musica.permite(MainActivity.inst ?: ctx)
                     }
                     json("{\"ok\":true}")
                 }
-                uri == "/api/apps" -> if (authed(session)) json(apps().toString()) else denied()
+                uri == "/api/apps" -> json(apps().toString())
                 uri == "/api/appicon" -> appIcon(session.parms["pkg"] ?: "")
                 uri.startsWith("/media/") -> file(uri.removePrefix("/media/"), session.headers["range"])
                 else -> notFound()
@@ -270,8 +181,6 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     private fun OK() = json("{\"ok\":true}")
 
     private val NOME = Regex("[a-z0-9]{1,12}-\\d{10,16}-\\d{3}\\.[a-z0-9]{1,5}")
-    private val PROTEGIDAS = setOf("/api/tem", "/api/nuvem", "/api/nuvem/chave", "/api/tvs", "/api/copiar", "/api/atualiza",
-        "/api/copia", "/api/musica", "/api/som")
 
     private fun baixaCopia(): Response {
         val texto = if (cfgFile.exists()) cfgFile.readText() else "{}"
