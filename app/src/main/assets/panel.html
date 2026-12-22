@@ -52,9 +52,12 @@ input[type=color]{width:56px;height:44px;flex:none;padding:4px;border:1px solid 
 .ck{display:flex;align-items:center;width:100%;min-height:52px;padding:6px 12px;border:1px solid #a1a1a8;border-radius:12px;background:#fff;font-size:15px;font-weight:600;text-align:left}.ck i{flex:none;width:26px;height:26px;border:2px solid #8e8e93;border-radius:8px;margin-right:12px;color:transparent;display:flex}.ck.on i{background:#111113;border-color:#111113;color:#fff}.ck i svg{width:22px;height:22px}.ck span{line-height:1.35}.ck small{display:block;font-size:13px;font-weight:500;color:#55555c}
 ol{margin:0;padding-left:20px;font-size:14px;line-height:1.5;color:#55555c}code{font-size:13px;word-break:break-all;background:#f2f2f4;padding:2px 5px;border-radius:5px}
 .tm{display:flex;align-items:center;width:100%;padding:12px;border:2px solid #dcdce0;border-radius:14px;background:#fff;text-align:left;font-weight:600}.tm.on{border-color:#111113}.tm svg{flex:none;width:112px;height:84px;margin-right:14px}.tm small{display:block;font-size:14px;font-weight:500;color:#55555c}.tm em{display:block;font-style:normal;font-size:13px;color:#187a35;margin-top:2px}
+.st{display:inline-block;width:10px;height:10px;border-radius:5px;background:#a1a1a8;margin-right:8px;flex:none}.st.on{background:#34c759}.st.v{background:#e0322b}
+#ag{display:none;margin-top:10px}#ag .b{background:#2c2c2e;color:#fff;border-color:#48484a;min-height:44px}
+#junto{display:none;margin:10px -16px -12px;background:#fff4d6;color:#5c3b00;padding:12px 16px;font-size:14px;font-weight:600;text-align:center;line-height:1.4}#junto .g{max-width:520px;margin:10px auto 0}#junto.r{background:#fde3e1;color:#7a1712}
 #pe{text-align:center;font-size:12px;color:#55555c;padding:4px 0 12px}#pe a{color:inherit}
 @media(min-width:1000px){
- #nav{display:none}#cab{position:static;padding:16px 32px}#tvb{display:none}
+ #junto{position:fixed;left:0;right:0;top:0;z-index:8;margin:0}#nav{display:none}#cab{position:static;padding:16px 32px}#tvb{display:none}
  .des{display:flex;align-items:flex-start;padding:24px 32px}
  main{max-width:none;margin:0;padding:0;flex:1;display:grid;grid-gap:20px;grid-template-columns:repeat(2,minmax(300px,1fr));align-items:start}
  .aba,.aba.on{display:block}.aba>.hh{display:block;font-size:26px;margin-bottom:12px}
@@ -64,7 +67,7 @@ ol{margin:0;padding-left:20px;font-size:14px;line-height:1.5;color:#55555c}code{
 @media(min-width:1700px){main{grid-template-columns:repeat(4,minmax(290px,1fr))}#lado{width:30%}}
 </style></head><body>
 <div id="nova"></div>
-<div id="cab"><div class="li"><h1>Painel TV Indoor</h1><span id="sit" role="status">TV conectada</span></div><div id="tvb"></div></div>
+<div id="cab"><div class="li"><h1>Painel TV Indoor</h1><span id="sit" role="status">TV conectada</span></div><div id="ag"></div><div id="tvb"></div><div id="junto" role="status"></div></div>
 <div class="des"><main>
 <section class="aba on" id="a1"><div class="hh">Galeria</div><div id="s1"></div></section>
 <section class="aba" id="a5"><div class="hh">Temas</div><div id="s5"></div></section>
@@ -86,14 +89,35 @@ const V=()=>ehV(C);
 function api(u,o){return fetch(u,o)}
 const envia=(u,b)=>api(u,{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(b||{})});
 /* ---------- salvar sozinho ---------- */
-let tS=0,salvando=false,denovo=false;
-function mudou(forca){previa(forca);clearTimeout(tS);tS=setTimeout(salva,500)}
+let tS=0,salvando=false,denovo=false,REV='',pend=false,briga=false,mexi=false;
+const EU=Math.random().toString(36).slice(2)+Date.now().toString(36);
+function mudou(forca){pend=true;mexi=true;previa(forca);clearTimeout(tS);tS=setTimeout(salva,500)}
 async function salva(){
-  if(!carregado)return;if(salvando){denovo=true;return}salvando=true;
-  try{const r=await envia('/api/config',C);if(!r.ok)throw 0;sit(true)}catch(e){sit(false);setTimeout(salva,4000)}
+  if(!carregado||briga)return;if(salvando){denovo=true;return}salvando=true;
+  try{const r=await api('/api/config',{method:'POST',headers:Object.assign({'Content-Type':'application/json; charset=utf-8'},REV?{'X-Rev':REV}:{}),body:JSON.stringify(C)});
+    if(r.status===409){salvando=denovo=false;briga=true;junto();return}
+    if(!r.ok)throw 0;REV=(await r.json()).rev||'';if(!denovo)pend=false;sit(true)}catch(e){sit(false);setTimeout(salva,4000)}
   salvando=false;if(denovo){denovo=false;salva()}
 }
 function sit(ok){$('#sit').className=ok?'':'off';$('#sit').textContent=ok?'TV conectada':'Sem conexão com a TV'}
+/* ---------- duas pessoas no mesmo painel ---------- */
+let OUT=[],novaFora=false,via='wifi';
+const quem=v=>v===via?'Outra pessoa':v==='agencia'?'A agência':'Alguém no Wi-Fi da loja';
+function junto(){
+  const e=$('#junto');let h='',r=false;
+  if(briga){r=true;h='Outra pessoa salvou uma mudança enquanto você editava. Qual versão fica na TV?<div class="g g2">'+bt('Usar a dela','jt.dela')+bt('Manter a minha','jt.minha')+'</div>'}
+  else if(novaFora)h='Outra pessoa mudou esta TV.<div class="g">'+bt('Carregar a versão nova','jt.dela')+'</div>';
+  else if(OUT.length){const m=OUT.find(o=>o.mexendo)||OUT[0];h=quem(m.via)+(m.mexendo?' está editando esta TV agora. Espere terminar para não desfazer o trabalho.':' também está com este painel aberto.');r=m.mexendo}
+  e.className=r?'r':'';e.style.display=h?'block':'none';if(e.innerHTML!==h)e.innerHTML=h;
+}
+async function recarrega(){const r=await api('/api/config',{cache:'no-store'});if(!r.ok)return;const t=await r.text();if(pend&&!briga&&!novaFora)return;REV=r.headers.get('X-Rev')||'';C=padrao(JSON.parse(t));ids();pend=briga=novaFora=false;tudo();previa(true);junto()}
+async function presenca(){
+  if(!carregado||document.hidden)return;
+  try{const m=mexi;mexi=false;const j=await(await envia('/api/presenca',{id:EU,mexeu:m})).json();OUT=j.outros||[];if(via!==j.via){via=j.via;agTopo()}
+    if(REV&&j.rev!==REV&&!pend&&!salvando&&!briga){if(digita())novaFora=true;else await recarrega()}
+    junto()}catch(e){}
+}
+setInterval(presenca,4000);
 /* ---------- prévia ---------- */
 const TV=document.createElement('div');TV.id='tv';TV.innerHTML='<iframe title="Prévia da TV" src="/tv?previa=1" tabindex="-1"></iframe>';
 function lugarTv(){const d=matchMedia('(min-width:1000px)').matches,p=d?$('#lado'):$('#tvb');if(TV.parentNode!==p)p.insertBefore(TV,p.firstChild)}
@@ -225,8 +249,8 @@ function pag3(){
   $('#s3').innerHTML=h;
 }
 /* ---------- 4. ajustes ---------- */
-let aj='',NV=null,MS={},SOM=null,TVS=null,CP=null,UP=null,marca={},partes={galeria:true,itens:true,qrs:true,noticias:true,nuvem:false,auto:false},chaveYt=false,chaveIg=false,linkLive='',avLive='',chaveAberta=false;
-const TIT={inicio:'Tela inicial e apps',musica:'Música ambiente',auto:'Conteúdos automáticos',nuvem:'Pasta na nuvem',tvs:'Outras TVs',padrao:'Launcher padrão',copia:'Cópia de segurança',atual:'Atualização'};
+let aj='',NV=null,MS={},SOM=null,TVS=null,CP=null,UP=null,marca={},partes={galeria:true,itens:true,qrs:true,noticias:true,nuvem:false,auto:false},AG=null,AE=null,agN=null,agM={},agB='',agE='',agL='',agR='',chaveYt=false,chaveIg=false,linkLive='',avLive='',chaveAberta=false;
+const TIT={inicio:'Tela inicial e apps',musica:'Música ambiente',auto:'Conteúdos automáticos',nuvem:'Pasta na nuvem',tvs:'Outras TVs',agencia:'Agência',padrao:'Launcher padrão',copia:'Cópia de segurança',atual:'Atualização'};
 const LIGA=(on,a)=>bt(on?'Ligado':'Desligado',a,on?'on':'','aria-pressed="'+!!on+'" style="width:110px;flex:none"');
 const topoAj=(t,d,on,a)=>'<div class="li" style="justify-content:space-between"><h2>'+t+'<br><span class="d" style="font-weight:500">'+d+'</span></h2>'+LIGA(on,a)+'</div>';
 const ck=(on,a,n,d)=>'<button type="button" class="ck'+(on?' on':'')+'" data-a="'+a+'" aria-pressed="'+!!on+'"><i>'+S('M4 10.500l4 4L16 6')+'</i><span>'+esc(n)+(d?'<small>'+esc(d)+'</small>':'')+'</span></button>';
@@ -237,6 +261,7 @@ function resumo(k){
   if(k==='nuvem')return !C.nuvem.on?'Desligada':NV&&NV.fase==='erro'?'Precisa de atenção':NV?quandoTxt(NV.quando):'Google Drive';
   if(k==='tvs')return txt(C.tvNome)?'Esta: '+C.tvNome:'Copiar para TVs do mesmo Wi-Fi';
   if(k==='auto'){const l=[];if(C.itens.dolar.on||C.dolar.info)l.push('Dólar');if(C.live.on)l.push(LV&&LV.id?'Ao vivo agora':'Live');if(C.posts.on)l.push('Instagram');return l.join(', ')||'Dólar, live do YouTube e Instagram'}
+  if(k==='agencia')return AG&&AG.via==='agencia'&&AG.tvs.length?AG.tvs.length+(AG.tvs.length===1?' TV na lista':' TVs na lista'):'Gerenciar TVs de vários locais';
   if(k==='copia')return 'Galeria e ajustes em um arquivo';
   if(k==='atual')return UP&&UP.nova?'Versão '+UP.nova+' disponível':'Versão '+(ST.v||'');
   return 'Abrir junto com a TV';
@@ -289,6 +314,23 @@ const PG={
     h+='<div class="d">O que mostrar</div>'+seg(3,[['ambos','Fotos e vídeos'],['fotos','Fotos'],['videos','Vídeos']],s.tipo,'p.tipo')+'<div class="d">Quantos posts</div>'+seg(3,[[5,'5'],[10,'10'],[20,'20']],s.qtd,'p.qtd')+ck(s.galeria,'p.gal','Mostrar na galeria','Depois dos seus itens. Para o banner ou o rodapé, use a aba Temas')+ck(s.legenda,'p.leg','Mostrar a legenda','Ao lado da foto, na galeria');
     h+='<label>Tempo de cada foto (segundos)<input class="f" type="number" inputmode="numeric" min="1" max="600" data-e3="posts.seg" value="'+esc(s.seg)+'"></label>'+bt('Buscar posts agora','p.agora','p')+'<div id="pst" role="status">'+posSt()+'</div><div class="d">A TV confere a cada 15 minutos. Post apagado sai da TV. Vídeos tocam sem som.</div></div>';
     return h},
+  agencia(){const a=AG;if(!a)return '<div class="c"><div class="d">Verificando…</div></div>';
+    const guia='<details'+(a.ip?'':' open')+'><summary style="font-weight:600;padding:8px 0;cursor:pointer">Como preparar uma TV</summary><ol><li>Na TV, instale o Tailscale pela loja de apps e entre com a conta da agência.</li><li>No celular ou computador da agência, instale o Tailscale com a mesma conta.</li><li>Volte aqui: o endereço da TV aparece nesta página.</li><li>Abra esse endereço no navegador da agência, de qualquer lugar.</li></ol><div class="d">Para a TV não sair da rede, desative no site do Tailscale a expiração da chave dela (Disable key expiry). O plano grátis do Tailscale não vale para uso comercial.</div></details>';
+    if(a.via!=='agencia')return '<div class="c">'+tit('Gerenciar de fora','O mesmo painel, de qualquer lugar, pelo Tailscale')+(a.ip?'<div class="d">Endereço desta TV para a agência:</div><div style="font-size:20px;font-weight:700;word-break:break-all;user-select:text;-webkit-user-select:text">http://'+esc(a.ip)+':8090</div><div class="d">A lista de TVs só aparece quando o painel é aberto por esse endereço. Assim, a loja não vê os outros clientes.</div>':'<div class="av">O Tailscale não está ligado nesta TV.</div>')+guia+'</div>';
+    const est=id=>id===a.id?{nome:C.tvNome,v:ST.v,orient:C.orient,vivo:LV&&LV.id,on:true}:AE&&AE.find(x=>x.id===id),b=limpo(agB);
+    const l=a.tvs.map(t=>Object.assign({},t,{e:est(t.id)})).filter(t=>!b||limpo([t.nome,t.e&&t.e.nome,t.cliente,t.cidade].join(' ')).includes(b)).sort((x,y)=>(x.cliente||'~').localeCompare(y.cliente||'~')||(x.cidade||'').localeCompare(y.cidade||'')),n=a.tvs.filter(t=>agM[t.id]).length;
+    let h='<div class="c">'+tit('Minhas TVs',AE?(1+AE.length)+' de '+Math.max(a.tvs.length,1)+' ligadas':'Verificando quais estão ligadas…');
+    if(a.tvs.length>4)h+='<input class="f" style="margin-top:12px" id="agb" type="search" placeholder="Buscar por nome, cliente ou cidade" aria-label="Buscar TV" value="'+esc(agB)+'">';
+    let cli=null;l.forEach(t=>{const c=txt(t.cliente)||'Sem cliente',e=t.e;if(c!==cli){cli=c;h+='<div class="li" style="justify-content:space-between;margin-top:18px"><b style="font-size:15px">'+esc(c)+'</b>'+bt('Marcar todas','ag.cli:'+t.id,'','style="width:auto;padding:0 14px;min-height:44px"')+'</div>'}
+      h+='<div class="e">'+ck(agM[t.id],'ag.marca:'+t.id,(e&&e.nome)||t.nome||t.ip,[t.cidade,e&&e.orient&&e.orient!=='h'?'vertical':'',t.id===a.id?'esta TV':''].filter(Boolean).join(' · '))+'<div class="li"><span style="flex:1;font-size:14px;font-weight:600"><i class="st'+(e?e.vivo?' v':' on':'')+'"></i>'+(e?(e.vivo?'Ao vivo':'Ligada')+', versão '+esc(e.v||''):AE?'Desligada ou sem internet':'Verificando…')+'</span>'+(t.id===a.id?'':'<a class="b" style="width:auto;min-height:44px;padding:0 18px;display:flex;align-items:center;text-decoration:none;color:inherit" href="http://'+esc(t.ip)+':8090/">Abrir</a>')+bi(S('M4 16l1-4 8-8 3 3-8 8zM11 6l3 3'),'ag.edita:'+t.id,'Editar '+esc(t.nome||t.ip))+'</div>'+
+       (agN&&agN.id===t.id?'<label>Cliente<input class="f" id="agc" value="'+esc(t.cliente)+'"></label><label>Cidade ou local<input class="f" id="agl" value="'+esc(t.cidade)+'"></label><div class="g g2">'+bt('Salvar','ag.salva:'+t.id,'p')+bt('Tirar da lista','ag.tira:'+t.id,'r')+'</div>':'')+'</div>'});
+    if(b&&!l.length)h+='<div class="d">Nenhuma TV encontrada.</div>';
+    if(!a.tvs.some(t=>t.id===a.id))h+=bt('Adicionar esta TV','ag.esta','p');
+    h+=agN&&!agN.id?'<div class="e on"><label>Endereço da TV no Tailscale<input class="f" id="agi" inputmode="decimal" placeholder="100." value="'+esc(agN.ip||'')+'"></label><label>Cliente<input class="f" id="agc" value="'+esc(agN.cliente||'')+'"></label><label>Cidade ou local<input class="f" id="agl" value="'+esc(agN.cidade||'')+'"></label>'+bt('Adicionar','ag.poe','p')+'</div>':bt('+ Adicionar TV','ag.nova');
+    h+='<div class="er" role="alert">'+esc(agE)+'</div><div class="d">A lista fica guardada em todas as TVs. O nome de cada uma muda no painel dela, em Outras TVs.</div>'+guia+'</div>';
+    h+='<div class="c">'+tit('Enviar para as marcadas','Copia o que está nesta TV')+[['galeria','Galeria e tema','Fotos, vídeos, ordem e telas divididas'],['itens','Itens, logotipo e cores','Com as posições'],['qrs','QR codes','Todos'],['noticias','Notícias','Fonte e notícias manuais'],['nuvem','Pasta na nuvem','Link e chave'],['auto','Conteúdos automáticos','Live, Instagram, dólar e chaves']].map(p=>ck(partes[p[0]],'t.parte:'+p[0],p[1],p[2])).join('')+'<div class="av">Substitui o que já existe nas TVs marcadas. Entre clientes diferentes, desmarque logotipo, QR codes, notícias e chaves.</div>'+bt(n?'Enviar para '+n+(n===1?' TV':' TVs'):'Marque uma TV','ag.envia','p',n&&Object.values(partes).some(Boolean)?'':'disabled')+'<div id="cps" role="status">'+copSt()+'</div></div>';
+    h+='<div class="c">'+tit('Live nas marcadas','YouTube, em qualquer local')+'<label>Link da live<input class="f" id="agv" type="url" autocapitalize="off" value="'+esc(agL)+'" placeholder="Em branco, procura no canal desta TV"></label><div class="g g2">'+bt('Entrar ao vivo','ag.live:entrar','p',n?'':'disabled')+bt('Encerrar','ag.live:sair','',n?'':'disabled')+'</div><div class="d" role="status">'+esc(agR)+'</div></div>';
+    return h+'<div class="c">'+tit('Quem pode mexer nesta TV','O Tailscale continua funcionando nos dois casos')+seg(2,[['todos','Wi-Fi e agência'],['agencia','Só a agência']],a.acesso,'ag.acesso')+'<div class="d">'+(a.acesso==='agencia'?'Quem abrir o painel pelo Wi-Fi da loja vê um aviso para falar com a agência.':'Quem estiver no Wi-Fi da loja também pode mudar esta TV.')+'</div><details><summary style="font-weight:600;padding:8px 0;cursor:pointer">Se a agência perder o acesso</summary><div class="d">Na TV, abra a engrenagem e aperte no controle: cima, cima, baixo, baixo, esquerda, direita. O painel volta a abrir pelo Wi-Fi.</div></details></div>'},
   copia(){return '<div class="c">'+tit('Salvar cópia','Galeria, itens, QR codes e ajustes')+bt('Salvar cópia neste aparelho','b.baixa','p')+'<div class="d">Não inclui as chaves do Google e do Instagram, as fotos da pasta na nuvem nem os posts.</div></div><div class="c">'+tit('Restaurar cópia','Substitui tudo o que está nesta TV')+bt('Escolher arquivo','b.volta')+'</div>'},
   atual(){const u=UP||{};
     let h='<div class="c">'+(u.nova?tit('Versão '+esc(u.nova)+' disponível','Instalada: '+esc(u.atual))+bt('Atualizar agora','u.instala','p',u.fase==='baixando'||u.fase==='instalando'?'disabled':''):tit(UP?'Você tem a versão mais nova':'Verificando…','Instalada: '+esc(ST.v||'')))+'<div id="ups" role="status">'+atuSt()+'</div>'+bt('Verificar agora','u.ver')+'</div>';
@@ -326,21 +368,27 @@ async function vivo(){
     if(aj==='musica'){const t=MS.tocando,cb=MS.cobre;MS=await pj('/api/musica');SOM=await pj('/api/som');if(cb!==MS.cobre){if($('#cbs'))$('#cbs').innerHTML=cobreSt();$$('[data-tq]').forEach(b=>b.disabled=MS.cobre===false)}$$('[data-ta]').forEach(e=>{e.textContent=MS.tocando&&MS.id===+e.dataset.ta?'Tocando agora':''});troca1('#mst',musSt());troca1('#cxb',caixa());if(t!==MS.tocando&&$('#mtp')){$('#mtp').textContent=MS.tocando?'Pausar':'Tocar';$('#mtp').dataset.a='m.cmd:'+(MS.tocando?'pause':'play')}}
     if(C.posts.on||aj==='auto'){const a=PO&&JSON.stringify(PO.itens),c=PO&&PO.chave+PO.conta;PO=await pj('/api/posts');if(a!==JSON.stringify(PO.itens)){previa();pag1();pag5()}if(aj==='auto'){if(c!==PO.chave+PO.conta&&!digita())pag4();else troca1('#pst',posSt())}}
     if(C.live.on||aj==='auto'){const c=LV&&LV.chave;LV=await pj('/api/live');if(aj==='auto'){if(c!==LV.chave&&!digita())pag4();else troca1('#lst',livSt())}}
+    if(aj==='agencia'&&CP&&CP.fase!=='parado'){CP=await pj('/api/copiar');troca1('#cps',copSt())}
     if(aj==='tvs'){CP=await pj('/api/copiar');troca1('#cps',copSt())}
     if(aj==='atual'&&UP&&UP.fase!=='parado'){const f=UP.fase;UP=await pj('/api/atualiza?so=1');if(f!==UP.fase)pag4();else troca1('#ups',atuSt())}
     $$('[data-r]').forEach(e=>{const r=resumo(e.dataset.r);if(e.textContent!==r)e.textContent=r});
   }catch(e){}
 }
 setInterval(vivo,3000);
+const limpa2=()=>{agE='';agR=''};
+function agTopo(){pj('/api/agencia').then(j=>{AG=j;const e=$('#ag'),on=j.via==='agencia';e.style.display=on?'block':'none';e.innerHTML=on?bt('Minhas TVs'+(j.tvs.length?' ('+j.tvs.length+')':''),'ir.ag'):'';if(aj==='agencia')pag4()}).catch(()=>{})}
+async function agVe(){try{AG=await pj('/api/agencia');if(aj==='agencia'&&!digita())pag4();if(AG.via==='agencia'){AE=await pj('/api/agencia?estado=1');AG=await pj('/api/agencia');if(aj==='agencia'&&!digita())pag4()}}catch(e){}}
+async function agFaz(o){limpa2();try{const r=await envia('/api/agencia',o),j=await r.json();if(!r.ok){agE=j.error;pag4();return null}agN=null;agTopo();agVe();return j}catch(e){agE='Sem conexão com a TV.';pag4();return null}}
+setInterval(()=>{if(aj==='agencia'&&!document.hidden&&AG&&AG.via==='agencia')agVe()},20000);
 async function procura(){TVS=null;pag4();try{TVS=await pj('/api/tvs')}catch(e){TVS=[]}if(aj==='tvs')pag4()}
 async function abreAj(k){aj=k;chaveAberta=false;pag4();scrollTo(0,0);
-  if(k==='tvs')procura();
+  if(k==='tvs')procura();if(k==='agencia'){limpa2();agN=null;agVe()}
   if(k==='atual')try{UP=await pj('/api/atualiza');if(aj===k)pag4()}catch(e){}
   vivo()}
 async function addMus(l){const erros=[];for(let i=0;i<l.length;i++){const t='Enviando música '+(i+1)+' de '+l.length+'…';barra(t,0);try{const ext=(/\.([a-z0-9]+)$/i.exec(l[i].name)||[0,'mp3'])[1].toLowerCase();C.musica.mp3.push({id:novoId(),nome:nomeDe(l[i]),url:await sobe(l[i],'mus',ext,t)});pag4();mudou()}catch(e){erros.push(l[i].name+': '+e.message)}}if(erros.length)throw new Error(erros.join('\n'))}
 async function voltaCopia(l){if(!confirm('Substituir tudo o que está nesta TV por esta cópia?'))return;barra('Restaurando…',0);
   await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST','/api/copia');x.setRequestHeader('Content-Type','application/octet-stream');x.upload.onprogress=e=>barra('Restaurando…',e.loaded/e.total);x.onerror=()=>no(new Error('O envio foi interrompido.'));x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===200)ok();else no(new Error(j.error||'Não foi possível restaurar.'))};x.send(l[0])});
-  carregado=false;clearTimeout(tS);await abre();alert('Cópia restaurada.')}
+  carregado=false;pend=briga=novaFora=false;clearTimeout(tS);await abre();alert('Cópia restaurada.')}
 function tudo(){pag1();pag5();pag2();pag3();pag4()}
 const estados=()=>$$('[data-e]').forEach(e=>{e.textContent=estado(e.dataset.e)});
 /* ---------- imagens e envio ---------- */
@@ -389,6 +437,16 @@ const dq=v=>{const p=String(v).split('.');return [C.div.q[p[0]].itens,+p[1],p[0]
 const dv=(k,f)=>v=>{f(v);pag5();return 1};
 const AC={
   tema:v=>{C.tema=v;roda=false;tudo();return 1},ir:v=>{$('[data-aba="'+v+'"]').click();return 2},
+  'jt.dela':()=>{novaFora=true;recarrega();return 2},'jt.minha':()=>{briga=false;REV='';junto();salva();return 2},
+  'ir.ag':()=>{$('[data-aba="4"]').click();abreAj('agencia');return 2},
+  'ag.marca':i=>{agM[i]=!agM[i];pag4();return 2},'ag.cli':i=>{const c=txt(AG.tvs.find(t=>t.id===i).cliente),l=AG.tvs.filter(t=>txt(t.cliente)===c),v=!l.every(t=>agM[t.id]);l.forEach(t=>{agM[t.id]=v});pag4();return 2},
+  'ag.nova':()=>{limpa2();agN={};pag4();$('#agi').focus();return 2},'ag.edita':i=>{limpa2();agN=agN&&agN.id===i?null:{id:i};pag4();return 2},
+  'ag.poe':()=>{agN={ip:$('#agi').value,cliente:$('#agc').value,cidade:$('#agl').value};agFaz(Object.assign({acao:'poe'},agN));return 2},'ag.esta':()=>{agFaz({acao:'poe',ip:AG.ip}).then(j=>{if(j)agN={id:AG.id}});return 2},
+  'ag.salva':i=>{agFaz({acao:'edita',id:i,cliente:$('#agc').value,cidade:$('#agl').value});return 2},'ag.tira':i=>{if(confirm('Tirar esta TV da lista? Ela continua funcionando.')){delete agM[i];agFaz({acao:'tira',id:i})}return 2},
+  'ag.envia':()=>{const l=AG.tvs.filter(t=>agM[t.id]&&t.id!==AG.id);if(!l.length){alert('Marque outra TV além desta.');return 2}if(!confirm('Substituir o conteúdo de '+l.length+(l.length===1?' TV':' TVs')+'?\n'+l.map(t=>(t.cliente?t.cliente+': ':'')+(t.nome||t.ip)).join('\n')))return 2;
+    envia('/api/copiar',{tvs:l.map(t=>({ip:t.ip,nome:(t.cliente?t.cliente+', ':'')+(t.nome||t.ip)})),partes}).then(async r=>{if(!r.ok)alert((await r.json()).error);CP={fase:'copiando',tv:'',feitos:0,total:0};vivo()}).catch(()=>{});return 2},
+  'ag.live':c=>{agL=txt($('#agv').value);agFaz({acao:'live',cmd:c,link:agL,ids:AG.tvs.filter(t=>agM[t.id]).map(t=>t.id)}).then(j=>{agR=j?(c==='entrar'?'Entraram ao vivo: ':'Encerradas: ')+j.n+' de '+j.de+(j.n<j.de?'. As outras não responderam.':''):agE;agE='';pag4()});return 2},
+  'ag.acesso':v=>{if(v==='agencia'&&!confirm('Bloquear o painel no Wi-Fi da loja? Só a agência poderá mudar esta TV.'))return 2;agFaz({acao:'acesso',so:v==='agencia'});return 2},
   'ir.auto':()=>{$('[data-aba="4"]').click();abreAj('auto');return 2},
   'd.lado':dv(0,v=>{C.div.lado=v}),'d.larg':dv(0,v=>{C.div.larg=v}),'d.alt':dv(0,v=>{C.div.alt=v}),'d.canto':dv(0,v=>{C.div.canto=v}),
   'd.liga':dv(0,k=>{if(k==='rod')C.div.rod=!C.div.rod;else C.div.lado=C.div.lado==='nao'?'dir':'nao'}),
@@ -444,6 +502,7 @@ const grava=(p,v)=>{const k=p.split('.'),u=k.pop();k.reduce((o,x)=>o[x],C)[u]=v}
 let tQ=0,tC=0,tN=0;
 addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(t.id==='ytl'){yt.l=t.value;return}
+  if(t.id==='agb'){agB=t.value;pag4();const e=$('#agb');if(e){e.focus();e.setSelectionRange(agB.length,agB.length)}return}
   if(d.e3){grava(d.e3,Math.max(1,Math.min(600,Math.round(+t.value)||10)));mudou();return}
   if(d.p){grava(d.p,t.value);estados();
     if(/^qrs\./.test(d.p)){const i=+d.p.split('.')[1];clearTimeout(tQ);tQ=setTimeout(()=>{const s=$('[data-qs="'+i+'"]'),q=C.qrs[i];if(s&&q&&!q.img)s.innerHTML=qrTexto(q)?qrSvg(qrTexto(q)):'';pag1()},400)}
@@ -474,12 +533,12 @@ async function noticia(){NOT=null;if(C.noticias.modo==='manual'||!C.noticias.rss
 function botaoRoda(){$('#rodar').textContent=roda?'Parar':'Rodar galeria'}
 $('#rodar').onclick=()=>{roda=!roda;botaoRoda();previa(true)};
 async function novidade(){try{ST.v=(await(await fetch('/api/version')).json()).v;UP=await pj('/api/atualiza');if(UP.nova){$('#nova').style.display='block';$('#nova').textContent='Há uma versão nova do app ('+UP.nova+'). Veja em Ajustes, Atualização.'}}catch(e){}if(!aj)pag4()}
+function ids(){[].concat(C.galeria,C.qrs,C.noticias.manuais,C.apps||[],C.div.q.lado.itens,C.div.q.rod.itens,C.musica.mp3,C.musica.listas.spotify,C.musica.listas.ytm).forEach(x=>{if(x.id>ultId)ultId=x.id})}
 async function abre(){
-  try{await estadoTv();const t=await(await api('/api/config',{cache:'no-store'})).json();C=padrao(t);
-    [].concat(C.galeria,C.qrs,C.noticias.manuais,C.apps||[],C.div.q.lado.itens,C.div.q.rod.itens,C.musica.mp3,C.musica.listas.spotify,C.musica.listas.ytm).forEach(x=>{if(x.id>ultId)ultId=x.id});
+  try{await estadoTv();const rc=await api('/api/config',{cache:'no-store'}),t=await rc.json();REV=rc.headers.get('X-Rev')||'';C=padrao(t);ids();
     APPS=(await(await api('/api/apps')).json()).sort((a,b)=>a.name.localeCompare(b.name));
     const novo=!C.apps;if(novo)C.apps=APPS.map(x=>({x,ic:daBib(x)})).filter(o=>o.ic!=='original').slice(0,6).map(o=>({id:novoId(),pkg:o.x.pkg,nome:o.x.name,ic:o.ic}));
-    carregado=true;sit(true);tudo();previa(true);if(novo)salva();espaco();climaSt();dolarSt();noticia();novidade();vivo()
+    carregado=true;sit(true);tudo();previa(true);if(novo)salva();espaco();climaSt();dolarSt();noticia();novidade();vivo();presenca().then(agTopo)
   }catch(e){sit(false);setTimeout(abre,3000)}
 }
 abre();

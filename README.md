@@ -30,6 +30,15 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Outras TVs:** copie a montagem para as TVs do mesmo Wi-Fi.
 - **Cópia de segurança** e **atualização** pelo painel.
 
+## Agência: gerenciar de fora do Wi-Fi
+O painel é o mesmo no Wi-Fi da loja e de fora. De fora, use o [Tailscale](https://tailscale.com), uma rede privada entre os aparelhos. **Nunca abra a porta 8090 no roteador:** o painel não tem senha.
+
+1. Instale o Tailscale na TV e no aparelho da agência, com a mesma conta.
+2. Em **Ajustes > Agência**, veja o endereço da TV (começa com `100.`) e abra no navegador da agência.
+3. Em **Minhas TVs**, adicione as outras. A lista fica guardada em todas e só aparece para quem chega pelo Tailscale.
+
+Dali dá para abrir cada TV, enviar a mesma montagem para várias, entrar ao vivo e bloquear o painel no Wi-Fi da loja. Se duas pessoas abrirem a mesma TV, o painel avisa e pergunta antes de uma passar por cima da outra.
+
 ## Pasta na nuvem (Google Drive)
 1. Crie uma pasta e compartilhe como **Qualquer pessoa com o link**. Não coloque nada particular nela.
 2. Em console.cloud.google.com, crie um projeto, ative a **Google Drive API** e crie uma chave de API restrita a ela.

@@ -74,6 +74,7 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
     }
 
     fun estado(): JSONObject = copia
+    fun fala(ip: String, metodo: String, path: String, corpo: JSONObject?): JSONObject = pede(ip, metodo, path, corpo)
 
     /** Manda o mesmo comando para todas as TVs do Wi-Fi. Devolve quantas aceitaram. */
     fun avisa(path: String, corpo: JSONObject): Int {
@@ -85,7 +86,7 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
     fun copia(alvos: JSONArray, partes: JSONObject): String? {
         for (i in 0 until alvos.length()) {
             val ip = alvos.getJSONObject(i).optString("ip")
-            if (!Regex("\\d{1,3}(\\.\\d{1,3}){3}").matches(ip) || !InetAddress.getByName(ip).isSiteLocalAddress) return "Endereço inválido."
+            if (!Regex("\\d{1,3}(\\.\\d{1,3}){3}").matches(ip) || !(InetAddress.getByName(ip).isSiteLocalAddress || Agencia.ehTs(ip))) return "Endereço inválido."
         }
         synchronized(this) { if (copiando) return "Já existe uma cópia em andamento."; copiando = true }
         Thread {

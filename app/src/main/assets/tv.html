@@ -154,7 +154,7 @@ button:focus{outline:0}
   <div id="show" class="cheio tela"><div id="pri"><div id="pin"><div id="midia" class="cheio"></div><div id="sobre" class="cheio"></div><div id="barra"><div></div></div></div></div><div id="q-lado" class="qd"></div><div id="q-rod" class="qd"></div></div>
   <div id="vivo" class="cheio tela" style="background:#000"></div>
   <div id="novo" class="cheio tela"><div><h1 class="t" id="nvT"></h1><p id="nvP"></p><button class="bt" id="nvS">Atualizar agora</button><button class="bt" id="nvN">Depois</button><small id="nvV"></small></div></div>
-  <div id="con" class="cheio tela"><div class="l"><h1 class="t">Conecte seu celular</h1><p>Com o celular no mesmo Wi-Fi da TV, aponte a câmera para o QR code ou abra este endereço no navegador:</p><div id="url"></div><p class="s">Esta tela fecha sozinha quando o celular conectar.</p><button class="bt" id="fecha">Fechar</button></div><div id="qrc"></div><div id="ver"></div></div>
+  <div id="con" class="cheio tela"><div class="l"><h1 class="t">Conecte seu celular</h1><p>Com o celular no mesmo Wi-Fi da TV, aponte a câmera para o QR code ou abra este endereço no navegador:</p><div id="url"></div><p class="s" id="cs">Esta tela fecha sozinha quando o celular conectar.</p><button class="bt" id="fecha">Fechar</button></div><div id="qrc"></div><div id="ver"></div></div>
 
 </div></div>
 <script src="/qrcode.js"></script><script src="/comum.js"></script>
@@ -755,7 +755,9 @@ $('nvS').onclick=function(){
 if(!PREVIA){setTimeout(nvVe,6000);setInterval(nvVe,6*36e5)}
 
 /* ---------- conectar ---------- */
-var visto=null,olha=0;
+var visto=null,olha=0,segredo='';
+/* Emergência: cima, cima, baixo, baixo, esquerda, direita libera o painel no Wi-Fi se a agência perder o acesso. */
+function teclaSegredo(k){segredo=(segredo+k).slice(-6);if(segredo!=='UUDDLR')return;segredo='';fetch('/api/agencia',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:'{"acao":"liberar"}'}).then(function(){$('cs').textContent='Pronto: o painel abre pelo Wi-Fi.'}).catch(function(){})}
 function pega(){return fetch('/api/status',{cache:'no-store'}).then(function(r){return r.json()})}
 function conectar(){
   parar();mostra('con');
@@ -763,6 +765,7 @@ function conectar(){
   $('url').textContent=ip?u.replace('http://',''):'Conecte a TV ao Wi-Fi';
   $('qrc').style.display=ip?'block':'none';$('qrc').innerHTML=qrSvg(u+'/');
   fetch('/api/version').then(function(r){return r.json()}).then(function(j){$('ver').textContent='TV Indoor '+(j.v||'')+'  ·  Clima: MET Norway (CC BY 4.0)  ·  Cidades: © OpenStreetMap'}).catch(function(){});
+  segredo='';fetch('/api/quem').then(function(r){return r.json()}).then(function(j){$('cs').textContent=j.trava?'Esta TV é gerenciada pela agência. O painel não abre pelo Wi-Fi.':'Esta tela fecha sozinha quando o celular conectar.'}).catch(function(){});
   $('fecha').focus();clearInterval(olha);visto=null;
   pega().then(function(j){visto=j.seen});
   olha=setInterval(function(){if(tela!=='con'){clearInterval(olha);return}
@@ -785,7 +788,7 @@ function anda(d){
 if(!PREVIA)addEventListener('keydown',function(e){
   var M={MediaPlayPause:'alterna',MediaPlay:'play',MediaPause:'pause',MediaTrackNext:'proximo',MediaTrackPrevious:'anterior',MediaStop:'voltar'}[e.key];if(M&&(tela==='show'||tela==='vivo')){e.preventDefault();controle(M);return}
   if(tela==='home'){falta=Math.max(3,+C.espera||10);conta()}
-  if(DIR[e.key]){e.preventDefault();if(tela==='show'){if(e.key==='ArrowRight')controle('proximo');else if(e.key==='ArrowLeft')controle('anterior');else barra('x');return}anda(DIR[e.key]);return}
+  if(DIR[e.key]){e.preventDefault();if(tela==='con')teclaSegredo(e.key.charAt(5));if(tela==='show'){if(e.key==='ArrowRight')controle('proximo');else if(e.key==='ArrowLeft')controle('anterior');else barra('x');return}anda(DIR[e.key]);return}
   if(e.key==='Enter'||e.keyCode===13||e.keyCode===23||(e.key===' '&&tela==='show')){e.preventDefault();if(tela==='show'){controle('alterna');return}var a=document.activeElement;if(a&&a.tagName==='BUTTON'&&a.offsetParent!==null)a.click();return}
   if(e.key==='Escape'||e.key==='GoBack'||e.key==='BrowserBack'){e.preventDefault();voltar();return}
 });

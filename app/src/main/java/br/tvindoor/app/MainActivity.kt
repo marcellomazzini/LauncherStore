@@ -136,8 +136,9 @@ class MainActivity : Activity() {
         fun ip(): String = try {
             NetworkInterface.getNetworkInterfaces().toList()
                 .flatMap { it.inetAddresses.toList() }
-                .firstOrNull { !it.isLoopbackAddress && it is Inet4Address }
-                ?.hostAddress ?: ""
+                .filter { !it.isLoopbackAddress && it is Inet4Address }
+                .sortedByDescending { it.isSiteLocalAddress && !Agencia.ehTs(it.hostAddress) } // o QR code usa o Wi-Fi, não o Tailscale
+                .firstOrNull()?.hostAddress ?: ""
         } catch (e: Exception) { "" }
 
         @JavascriptInterface fun tocando(sim: Boolean) { tocando = sim }

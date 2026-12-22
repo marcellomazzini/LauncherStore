@@ -26,6 +26,8 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         if (parte == "nuvem") listOf("/api/nuvem/chave" to nuvem.chave())
         else listOf("/api/live/chave" to live.chavePropria().ifEmpty { nuvem.chave() }, "/api/posts/chave" to posts.chave())
     }
+    private val agencia = Agencia(ctx, tvs)
+    private val presenca = Presenca()
     @Volatile private var musica = "{}"
 
     init {
@@ -34,7 +36,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
             .scheduleWithFixedDelay({ try { nuvem.tique() } catch (e: Throwable) { } }, 20, 60, java.util.concurrent.TimeUnit.SECONDS)
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
-            .scheduleWithFixedDelay({ try { posts.tique(); live.tique() } catch (e: Throwable) { } }, 15, 60, java.util.concurrent.TimeUnit.SECONDS)
+            .scheduleWithFixedDelay({ try { posts.tique(); live.tique() } catch (e: Throwable) { }; try { agencia.tique() } catch (e: Throwable) { } }, 15, 60, java.util.concurrent.TimeUnit.SECONDS)
     }
 
     companion object { @Volatile var inst: Server? = null }
@@ -42,6 +44,59 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     fun musicaEstado(s: String) { musica = s }
 
     @Volatile private var seen = 0
+    private fun daTv(s: IHTTPSession) = (s.remoteIpAddress ?: "").removePrefix("::ffff:") in setOf("127.0.0.1", "::1", "0:0:0:0:0:0:0:1")
+    private fun via(s: IHTTPSession) = if (Agencia.ehTs(s.remoteIpAddress)) "agencia" else "wifi"
+    private fun barrado(s: IHTTPSession) = agencia.acesso() == "agencia" && !daTv(s) && via(s) != "agencia" && s.uri != "/api/quem" && !s.uri.startsWith("/fonts/")
+
+    private fun aviso(s: IHTTPSession): Response = if (s.uri == "/" || s.uri == "/panel")
+        newFixedLengthResponse(Response.Status.FORBIDDEN, "text/html; charset=utf-8", "<!doctype html><html lang=pt-BR><meta name=viewport content='width=device-width'><title>TV Indoor</title><body style='font:18px/1.5 system-ui,sans-serif;margin:0;padding:64px 24px;background:#111113;color:#fff;text-align:center'><h1 style='font-size:26px'>Esta TV é gerenciada pela agência</h1><p>Para mudar o que aparece aqui, fale com a sua agência.</p>")
+        else newFixedLengthResponse(Response.Status.FORBIDDEN, "application/json; charset=utf-8", "{\"error\":\"Esta TV só aceita mudanças da agência.\"}").apply { closeConnection(true) }
+
+    private fun rev(): String = if (cfgFile.exists()) java.util.zip.CRC32().apply { update(cfgFile.readBytes()) }.value.toString(16) else "0"
+
+    private fun daAgencia(s: IHTTPSession): Response {
+        val ag = via(s) == "agencia"
+        if (s.method == Method.GET) {
+            if (s.parms["estado"] == "1") return if (ag) json(agencia.estado().toString()) else denied()
+            val o = JSONObject().put("id", agencia.id).put("ip", Agencia.meuTs()).put("via", via(s)).put("acesso", agencia.acesso())
+            if (ag) { val l = agencia.lista(); o.put("v", l.optLong("v")).put("tvs", l.getJSONArray("tvs")) }
+            return json(o.toString())
+        }
+        val b = body(s)
+        // A saída de emergência fica no controle remoto da própria TV.
+        if (daTv(s) && b.optString("acao") == "liberar") { agencia.mudaAcesso(false); return OK() }
+        if (!ag) return resultado("Abra o painel pelo endereço do Tailscale.")
+        when (b.optString("acao")) {
+            "lista" -> agencia.recebe(b.getJSONObject("lista"))
+            "poe" -> return resultado(agencia.poe(b.optString("ip"), b.optString("cliente"), b.optString("cidade"), cfg().optString("tvNome")))
+            "edita" -> agencia.edita(b.optString("id"), b.optString("cliente"), b.optString("cidade"))
+            "tira" -> agencia.tira(b.optString("id"))
+            "acesso" -> agencia.mudaAcesso(b.optBoolean("so"))
+            "live" -> {
+                val ids = HashSet<String>()
+                b.getJSONArray("ids").let { a -> for (i in 0 until a.length()) ids.add(a.getString(i)) }
+                val entra = b.optString("cmd") == "entrar"
+                val aqui = agencia.id in ids
+                var link = b.optString("link")
+                if (entra && link.isNotBlank() && !aqui) {
+                    if (!Regex("(?:[?&]v=|youtu\\.be/|/live/|/embed/|/shorts/)[A-Za-z0-9_-]{11}").containsMatchIn(link)) return resultado("Cole o link de uma live do YouTube.")
+                } else if (entra) {
+                    // Procura a live por esta TV e manda o vídeo certo para as outras.
+                    val antes = live.atual()
+                    live.entra(link)?.let { return resultado(it) }
+                    link = "https://youtu.be/" + live.atual()
+                    if (!aqui && antes.isEmpty()) live.encerra()
+                } else if (aqui) live.encerra()
+                val n = agencia.live(ids, JSONObject().put("cmd", if (entra) "entrar" else "sair").put("link", if (entra) link else "")) + (if (aqui) 1 else 0)
+                return json(JSONObject().put("ok", true).put("n", n).put("de", ids.size).toString())
+            }
+            else -> return notFound()
+        }
+        return OK()
+    }
+
+    private fun denied(): Response = newFixedLengthResponse(Response.Status.FORBIDDEN, "application/json; charset=utf-8", "{\"error\":\"Abra pelo Tailscale.\"}").apply { closeConnection(true) }
+
     private fun mesmaOrigem(s: IHTTPSession): Boolean {
         val o = s.headers["origin"] ?: return true
         return o.substringAfter("://") == s.headers["host"]
@@ -101,6 +156,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 // Um site aberto no celular não pode mandar comandos para a TV: só a própria página do painel.
                 session.method == Method.POST && !mesmaOrigem(session) ->
                     newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "403").apply { closeConnection(true) }
+                barrado(session) -> aviso(session)
                 uri == "/tv" -> page("tv.html")
                 uri == "/" || uri == "/panel" -> {
                     val ip = session.remoteIpAddress ?: ""
@@ -111,7 +167,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     json(JSONObject().put("seen", seen)
                     .put("px", ctx.resources.displayMetrics.let { maxOf(it.widthPixels, it.heightPixels) }).toString())
                 uri == "/api/config" && session.method == Method.GET ->
-                    json(if (cfgFile.exists()) cfgFile.readText() else "{}")
+                    synchronized(this) { json(if (cfgFile.exists()) cfgFile.readText() else "{}").apply { addHeader("X-Rev", rev()) } }
                 uri == "/api/config" && session.method == Method.POST ->
                     saveConfig(session)
                 uri == "/api/upload" && session.method == Method.POST ->
@@ -125,7 +181,14 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/espaco" -> json(JSONObject()
                     .put("livre", ctx.filesDir.usableSpace).put("total", ctx.filesDir.totalSpace).toString())
                 uri == "/api/quem" -> json(JSONObject().put("app", "tvindoor").put("nome", cfg().optString("tvNome"))
-                    .put("orient", cfg().optString("orient", "h")).put("v", appVersion()).toString())
+                    .put("orient", cfg().optString("orient", "h")).put("v", appVersion()).put("id", agencia.id).put("vivo", live.atual().isNotEmpty())
+                    .put("trava", agencia.acesso() == "agencia").toString())
+                uri == "/api/agencia" -> daAgencia(session)
+                uri == "/api/presenca" && session.method == Method.POST -> {
+                    val b = body(session)
+                    val o = presenca.bate(b.optString("id").take(40), via(session), b.optBoolean("mexeu"))
+                    json(JSONObject().put("outros", o).put("rev", rev()).put("via", via(session)).toString())
+                }
                 uri == "/api/tem" -> json(JSONObject().put("tem", (session.parms["nome"] ?: "").let {
                     NOME.matches(it) && File(media, it).length() == session.parms["tam"]?.toLongOrNull() && File(media, it).exists() }).toString())
                 uri == "/api/nuvem" && session.method == Method.GET -> json(nuvem.estado().toString())
@@ -177,8 +240,13 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     private fun saveConfig(s: IHTTPSession): Response {
         val f = HashMap<String, String>()
         s.parseBody(f)
-        grava(f["postData"] ?: "{}")
-        return OK()
+        synchronized(this) {
+            // O painel manda a versão em que se baseou. Se outra pessoa salvou no meio, ele pergunta antes de passar por cima.
+            val r = s.headers["x-rev"]
+            if (r != null && r != rev()) return newFixedLengthResponse(Response.Status.CONFLICT, "application/json; charset=utf-8", "{\"error\":\"rev\"}")
+            grava(f["postData"] ?: "{}")
+            return json(JSONObject().put("ok", true).put("rev", rev()).toString())
+        }
     }
 
     private fun grava(text: String) {
