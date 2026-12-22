@@ -166,7 +166,8 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     page("panel.html")
                 }
                 uri == "/api/status" ->
-                    json(JSONObject().put("pinSet", pinSet()).put("tgSet", tgSet()).put("tgCfg", tgCfg()).put("seen", seen).put("auth", authed(session)).toString())
+                    json(JSONObject().put("pinSet", pinSet()).put("tgSet", tgSet()).put("tgCfg", tgCfg()).put("seen", seen)
+                    .put("px", ctx.resources.displayMetrics.let { maxOf(it.widthPixels, it.heightPixels) }).put("auth", authed(session)).toString())
                 uri == "/api/login" && session.method == Method.POST -> login(session)
                 uri == "/api/forgot" && session.method == Method.POST -> forgot()
                 uri == "/api/tg" && session.method == Method.POST ->

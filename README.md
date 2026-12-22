@@ -21,9 +21,18 @@ Feito a partir da [Tela de Boas-Vindas](https://github.com/marcellomazzini/Launc
 - **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Cada foto ou vídeo escolhe o seu.
 - **Tela inicial** com até 6 apps, Wi-Fi e Bluetooth reais.
 
-No controle: **Voltar** sai da propaganda e a **seta para a direita** pula para o próximo item.
+## Controle remoto durante a propaganda
+| Tecla | Ação |
+|---|---|
+| Seta esquerda ou Anterior | Item anterior |
+| Seta direita ou Próximo | Próximo item |
+| OK ou Play/Pause | Pausa e continua de onde parou |
+| Voltar ou Stop | Volta para a tela inicial |
+
+Uma barra com os botões aparece por 3 segundos. No YouTube as teclas funcionam, mas sem a barra.
 
 ## Formatos
+- A tela se ajusta sozinha a HD, Full HD e 4K. Em TVs que rodam o Android em 4K, as fotos são enviadas em até 3840 pixels.
 - Vídeos: prefira MP4 (H.264) em até 1080p. Outros formatos dependem da TV; o que não tocar é pulado.
 - YouTube: TV horizontal aceita só vídeos normais; vertical, só Shorts. O YouTube não permite nada por cima do player, então em tela cheia os itens somem até o vídeo acabar. Título, logo ou anúncios do YouTube podem aparecer. Para tela limpa, envie o arquivo do vídeo.
 

@@ -225,7 +225,7 @@ const umaImg=(max,tipo,slot,f)=>escolhe('image/*',false,async l=>{barra('Enviand
 const nomeDe=f=>f.name.replace(/\.[^.]+$/,'').slice(0,60)||'Arquivo';
 const qr0=()=>0;
 async function addFotos(l){let erros=[];for(let i=0;i<l.length;i++){const t='Enviando foto '+(i+1)+' de '+l.length+'…';barra(t,0);
-  try{const r=await reduz(l[i],2560,'image/jpeg',.88),m=await reduz(l[i],480,'image/jpeg',.8);const url=await sobe(r.b,'foto','jpg',t),thumb=await sobe(m.b,'mini','jpg');
+  try{const r=await reduz(l[i],(ST.px||0)>2560?3840:2560,'image/jpeg',.88),m=await reduz(l[i],480,'image/jpeg',.8);const url=await sobe(r.b,'foto','jpg',t),thumb=await sobe(m.b,'mini','jpg');
     const x={id:novoId(),t:'foto',nome:nomeDe(l[i]),url,thumb,w:r.w,h:r.h,seg:10,vis:true,qr:0};C.galeria.push(x);sel=x.id;pag1();mudou()}catch(e){erros.push(l[i].name+': '+e.message)}}
   if(erros.length)throw new Error(erros.join('\n'))}
 async function addVideos(l){let erros=[];for(let i=0;i<l.length;i++){const t='Enviando vídeo '+(i+1)+' de '+l.length+' ('+tam(l[i].size)+')…';barra(t,0);

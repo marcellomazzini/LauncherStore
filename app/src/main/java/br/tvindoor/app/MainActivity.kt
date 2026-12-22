@@ -3,6 +3,7 @@ package br.tvindoor.app
 import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -44,6 +45,14 @@ class MainActivity : Activity() {
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        // A página ocupa exatamente a tela, em HD, Full HD ou 4K, sem zoom nem fonte aumentada pelo sistema.
+        web.settings.useWideViewPort = true
+        web.settings.loadWithOverviewMode = false
+        web.settings.textZoom = 100
+        web.settings.setSupportZoom(false)
+        web.overScrollMode = View.OVER_SCROLL_NEVER
+        web.isVerticalScrollBarEnabled = false
+        web.isHorizontalScrollBarEnabled = false
         web.settings.mediaPlaybackRequiresUserGesture = false
         web.addJavascriptInterface(Bridge(), "Android")
         web.webViewClient = object : WebViewClient() {
@@ -82,6 +91,27 @@ class MainActivity : Activity() {
         web.onPause(); super.onPause()
     }
 
+    @Volatile private var tocando = false
+
+    /** Durante a propaganda, as teclas do controle comandam a galeria (mesmo se o YouTube pegar o foco). */
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        val c = if (!tocando) null else when (e.keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_REWIND -> "anterior"
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> "proximo"
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER,
+            KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> "alterna"
+            KeyEvent.KEYCODE_MEDIA_PLAY -> "play"
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> "pause"
+            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_MEDIA_STOP -> "voltar"
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> "x"
+            else -> null
+        }
+        if (c == null) return super.dispatchKeyEvent(e)
+        if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0)
+            web.evaluateJavascript("if(window.controle)controle('$c')", null)
+        return true
+    }
+
     @Deprecated("Launcher: voltar fecha a propaganda ou o menu")
     override fun onBackPressed() {
         web.evaluateJavascript("if(window.voltar)voltar()", null)
@@ -105,6 +135,7 @@ class MainActivity : Activity() {
                 ?.hostAddress ?: ""
         } catch (e: Exception) { "" }
 
+        @JavascriptInterface fun tocando(sim: Boolean) { tocando = sim }
         @JavascriptInterface fun status(): String = Status.json(this@MainActivity)
         @JavascriptInterface fun bluetooth() {
             runOnUiThread {
