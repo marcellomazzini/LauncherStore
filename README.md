@@ -38,6 +38,8 @@ A TV verifica a pasta no intervalo escolhido e segue a ordem do nome dos arquivo
 ## Música em comércio
 O Spotify não permite uso em lojas, bares e restaurantes. Tocar música em público também pode exigir pagamento ao ECAD. 
 
+As músicas e as playlists tocam na ordem do painel. No fim da última, volta para a primeira; se houver só uma, ela recomeça. Para a TV perceber o fim da playlist, desligue a repetição e a reprodução automática no Spotify ou no YouTube Music. A troca acontece depois de cerca de 30 segundos de silêncio.
+
 O Spotify e o YouTube Music precisam estar instalados na TV, com a conta aberta. Eles tocam em segundo plano. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Ajustes > Música ambiente > Permitir na TV**. Se a TV não tiver essa opção:
 
 ```

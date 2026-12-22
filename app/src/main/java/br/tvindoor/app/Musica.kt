@@ -100,7 +100,7 @@ object Musica {
         val u = endereco(fonte, link)
         if (p == null) { aviso = "Instale o ${nome(fonte)} nesta TV."; return }
         if (u == null) { aviso = "O link não é de uma playlist."; return }
-        if (!podeCobrir(a)) { aviso = "Permita cobrir a tela para trocar de playlist."; return }
+        if (!podeCobrir(a)) { aviso = "Permita cobrir a tela para trocar de playlist."; if (!ativa(a)) tecla(a, "play"); return }
         cobre(a) { coberta ->
             if (!coberta || n != vez) { descobre(); return@cobre }
             try {

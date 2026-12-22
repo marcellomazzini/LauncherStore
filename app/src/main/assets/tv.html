@@ -406,7 +406,7 @@ setInterval(function(){if(atual&&!pausado&&manchetes().length>1){nv++;sobrepoe()
 function aplica(t){
   bruto=t;var antes=C;C=padrao(JSON.parse(t||'{}'));vazio=t==='{}'||!t;
   ajusta();
-  if(PREVIA||JSON.stringify(antes.musica)!==JSON.stringify(C.musica))musLiga();
+  if(PREVIA||JSON.stringify(antes.musica)!==JSON.stringify(C.musica))musLiga(antes.musica);
   if(!PREVIA&&JSON.stringify(antes.nuvem)!==JSON.stringify(C.nuvem))puxaNuvem();
   if(antes.cidade!==C.cidade){clima={};puxaClima()}
   if(JSON.stringify([antes.noticias.rss,antes.noticias.rssLink,antes.noticias.modo])!==JSON.stringify([C.noticias.rss,C.noticias.rssLink,C.noticias.modo]))puxaNoticias();
@@ -445,15 +445,27 @@ setInterval(function(){if(!pausado&&C.nuvem.on)puxaNuvem()},15000);
 /* ---------- música ambiente ---------- */
 var MU={el:null,i:0,parada:false,ext:false,abriu:false,segura:false,erro:''},musica=[];
 function musExt(){return C.musica.fonte==='spotify'||C.musica.fonte==='ytm'}
-function musToca(){return !PREVIA&&C.musica.on&&(musExt()?MU.ext:!!(MU.el&&!MU.el.paused&&!MU.parada))}
+function musToca(){return !PREVIA&&C.musica.on&&(musExt()?MU.ext&&!MU.parada:!!(MU.el&&!MU.el.paused&&!MU.parada))}
 function mudo(x){return PREVIA||!x.som||(musToca()&&C.musica.som==='mudo')}
 function comSom(){return !!(atual&&atual.som&&(atual.t==='video'||atual.t==='youtube')&&!mudo(atual))}
-function musLiga(){
+/* antes: configuração anterior. Mudar a ordem, o nome ou outra opção não interrompe o que está tocando. */
+function musLiga(antes){
   if(PREVIA)return;
+  var m=C.musica,igual=antes&&antes.on&&m.on&&antes.fonte===m.fonte;
+  if(igual&&musExt()&&MU.abriu){
+    var l=playlists(C);if(l.some(function(x){return x.link===MU.link})||!l.length)return;
+    if(tela==='show')musPl(0);return;
+  }
+  if(igual&&m.fonte==='mp3'&&MU.el&&musica[MU.i]){
+    var u=musica[MU.i].url,k=-1;m.mp3.forEach(function(x,i){if(x.url===u)k=i});if(k>=0){musica=m.mp3;MU.i=k;return}
+  }
+  if(igual&&m.fonte==='radio'&&MU.el&&antes.radio===m.radio)return;
+  if(antes&&MU.abriu&&MU.ext&&A)A.musicaTecla('pause');
   if(MU.el){MU.el.onended=MU.el.onerror=null;MU.el.pause();MU.el.removeAttribute('src');MU.el.load();MU.el=null}
-  clearTimeout(MU.t);MU.erro='';MU.ext=false;MU.parada=false;MU.segura=false;
-  if(!C.musica.on||musExt())return;
-  musica=C.musica.fonte==='radio'?(txt(C.musica.radio)?[{nome:'Rádio online',url:link(C.musica.radio)}]:[]):C.musica.mp3;
+  clearTimeout(MU.t);MU.erro='';MU.ext=false;MU.parada=false;MU.segura=false;MU.abriu=false;
+  if(!m.on)return;
+  if(musExt()){if(tela==='show'&&!comSom())musAbre();return}
+  musica=m.fonte==='radio'?(txt(m.radio)?[{nome:'Rádio online',url:link(m.radio)}]:[]):m.mp3;
   if(!musica.length)return;MU.i=0;MU.falhas=0;musFaixa(0);
 }
 function musFaixa(d){
@@ -464,12 +476,52 @@ function musFaixa(d){
   e.onerror=function(){MU.erro=radio?'A rádio não respondeu. Tentando de novo.':'Não foi possível tocar '+musica[MU.i].nome;clearTimeout(MU.t);MU.t=setTimeout(function(){musFaixa(radio?0:1)},radio||++MU.falhas>=musica.length?15000:500)};
   e.src=musica[MU.i].url;if(!MU.parada&&!pausado&&!MU.segura){var p=e.play();if(p&&p.catch)p.catch(function(){})}
 }
-/* Spotify e YouTube Music: começa uma vez, em segundo plano. Até ele responder, os vídeos já ficam mudos. */
-function musAbre(){if(PREVIA||!C.musica.on||!musExt()||MU.abriu||!txt(C.musica[C.musica.fonte])||!A||!A.musicaAbre)return;MU.abriu=true;if(!A.musicaAtiva()){MU.ate=Date.now()+25000;A.musicaAbre(C.musica.fonte,C.musica[C.musica.fonte])}MU.ext=true}
+/* Spotify e YouTube Music: começa uma vez, em segundo plano, na última playlist que tocou.
+   Até ele responder, os vídeos já ficam mudos. */
+function musAbre(){
+  if(PREVIA||!C.musica.on||!musExt()||MU.abriu||!A||!A.musicaAbre)return;
+  var l=playlists(C),u='',k=0;if(!l.length)return;
+  try{u=localStorage.getItem('musLink')||''}catch(e){}
+  l.forEach(function(x,i){if(x.link===u)k=i});
+  MU.abriu=true;MU.tent=0;musMarca(l[k],k);
+  if(!A.musicaAtiva())A.musicaAbre(C.musica.fonte,l[k].link);
+}
+function musMarca(x,k){MU.i=k;MU.link=x.link;MU.nome=x.nome;MU.ext=true;MU.parada=false;MU.ate=Date.now()+25000;MU.desde=0;MU.cala=0;try{localStorage.setItem('musLink',x.link)}catch(e){}}
+/* d: 1 = a seguinte da lista (ou a mesma, se só há uma); 0 = a primeira; {i} = uma escolhida. */
+function musPl(d){
+  var l=playlists(C),k=0;if(!l.length||!A||!A.musicaTroca)return;
+  if(d===1){k=-1;l.forEach(function(x,i){if(x.link===MU.link)k=i});k=(k+1)%l.length}
+  else if(d)k=d.i;
+  if(!l[k])return;MU.abriu=true;musMarca(l[k],k);acertaSom();A.musicaTroca(C.musica.fonte,l[k].link);
+}
+/* O outro app não avisa que a playlist acabou: 30 s de silêncio depois de ter tocado contam como fim.
+   Se nem começou (sem internet, link ruim), espera cada vez mais, para não ficar abrindo o app à toa. */
+function musVigia(){
+  if(!A||!A.musicaAtiva)return;
+  if(pausado||MU.segura){MU.cala=0;return}
+  if(comSom())return; /* o som do nosso vídeo confundiria a medição */
+  var n=Date.now(),t=!!A.musicaAtiva();
+  if(t){MU.ate=0;MU.cala=0;if(!MU.desde)MU.desde=n;if(n-MU.desde>60000)MU.tent=0;if(MU.parada&&n-MU.parou>10000)MU.parada=false}
+  /* No intervalo entre duas playlists os vídeos continuam mudos. */
+  var fim=!t&&MU.desde&&(MU.cala||n)-MU.desde>60000&&!MU.parada&&tela==='show';
+  if(t!==MU.ext&&(t||!(n<MU.ate||fim))){MU.ext=t;acertaSom()}
+  if(t||n<MU.ate||MU.parada||!MU.abriu||tela!=='show')return;
+  if(!MU.cala){MU.cala=n;return}
+  var tocou=MU.desde&&MU.cala-MU.desde>60000;
+  if(n-MU.cala<(tocou?30000:[60000,120000,300000,600000][Math.min(3,MU.tent||0)]))return;
+  if(!tocou)MU.tent=(MU.tent||0)+1;musPl(1);
+}
 window.musicaCmd=function(c){
   if(!C.musica.on)return;
-  if(musExt()){if(!A)return;if(c==='abrir'){MU.abriu=true;MU.ext=true;MU.ate=Date.now()+25000;A.musicaTroca(C.musica.fonte,C.musica[C.musica.fonte])}else A.musicaTecla(c);return}
-  if(c==='abrir')c='play';
+  var q=/^tocar:(\d+)$/.exec(c);
+  if(musExt()){
+    if(!A)return;
+    if(q){var id=+q[1];playlists(C).forEach(function(x,i){if(x.id===id){MU.tent=0;musPl({i:i})}});return}
+    if(c==='play'&&!MU.abriu){musAbre();return}
+    if(c==='pause'){MU.parada=true;MU.parou=Date.now()}else{MU.parada=false;MU.cala=0}
+    A.musicaTecla(c);return;
+  }
+  if(q){musica.forEach(function(x,i){if(x.id===+q[1]){MU.parada=false;MU.i=i;musFaixa(0)}});return}
   if(c==='pause'){MU.parada=true;if(MU.el)MU.el.pause()}
   else if(c==='play'){MU.parada=false;if(!MU.el)musLiga();else MU.el.play().catch(function(){musFaixa(0)})}
   else{MU.parada=false;musFaixa(c==='proxima'?1:-1)}
@@ -488,11 +540,11 @@ function acertaSom(){
   if(v&&v.muted!==m)v.muted=m;
   if(y&&y._yt)try{if(y._yt.isMuted()!==m){if(m)y._yt.mute();else y._yt.unMute()}}catch(e){}
 }
+function musAgora(){var x=musExt()?(MU.abriu?playlists(C).filter(function(p){return p.link===MU.link})[0]:null):musica[MU.i];return x&&x.id||0}
 if(!PREVIA)setInterval(function(){
   if(!C.musica.on)return;
-  /* Só dá para saber se outro app toca quando a nossa propaganda está sem som. */
-  if(musExt()&&A&&A.musicaAtiva&&!pausado&&!MU.segura&&!comSom()){var t=!!A.musicaAtiva();if(t)MU.ate=0;if(t!==MU.ext&&(t||!(Date.now()<MU.ate))){MU.ext=t;acertaSom()}}
-  if(A&&A.musicaEstado)A.musicaEstado(JSON.stringify({tocando:musToca(),nome:musExt()||!musica[MU.i]?'':musica[MU.i].nome,erro:MU.erro}));
+  if(musExt())musVigia();
+  if(A&&A.musicaEstado)A.musicaEstado(JSON.stringify({tocando:musToca(),nome:musExt()?MU.nome||'':musica[MU.i]?musica[MU.i].nome:'',id:musAgora(),erro:MU.erro}));
 },2000);
 
 /* ---------- versão nova ---------- */

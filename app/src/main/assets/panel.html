@@ -215,9 +215,11 @@ const PG={
   musica(){const m=C.musica,ext=m.fonte==='spotify'||m.fonte==='ytm';
     let h='<div class="c">'+topoAj('Música ambiente','Toca por cima da propaganda',m.on,'m.on')+seg(2,[['radio','Rádio online'],['mp3','Minhas músicas'],['spotify','Spotify'],['ytm','YouTube Music']],m.fonte,'m.fonte');
     if(m.fonte==='radio')h+=cx('Link da rádio (MP3 ou AAC)',m.radio,'musica.radio','https://','inputmode="url" autocapitalize="off"');
-    if(m.fonte==='mp3'){h+=m.mp3.map((x,i)=>'<div class="e li"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:600">'+esc(x.nome)+'</span>'+mover('mp',i,m.mp3.length)+bi(X,'mp.tira:'+i,'Remover '+esc(x.nome))+'</div>').join('')+bt('+ Enviar músicas','m.envia','p')+'<div class="d">Tocam em ordem e repetem, mesmo sem internet.</div>'}
-    if(ext)h+=cx('Link da playlist',m[m.fonte],'musica.'+m.fonte,m.fonte==='spotify'?'https://open.spotify.com/playlist/...':'https://music.youtube.com/playlist?list=...','inputmode="url" autocapitalize="off"')+'<div class="d">Toca em segundo plano, sem aparecer na TV. O app precisa estar instalado e com a conta aberta.</div><div id="cbs">'+cobreSt()+'</div><div class="av">'+(m.fonte==='spotify'?'O Spotify não permite uso em lojas, bares e restaurantes. Para comércio, prefira rádio online ou músicas com licença.':'Confira se a sua conta permite tocar em comércio.')+'</div>';
-    h+='<div class="g g3">'+bt('Anterior','m.cmd:anterior')+bt(MS.tocando?'Pausar':'Tocar','m.cmd:'+(MS.tocando?'pause':'play'),'p','id="mtp"')+bt('Próxima','m.cmd:proxima')+'</div>'+(ext?bt('Trocar para esta playlist','m.cmd:abrir','',MS.cobre===false?'disabled':''):'')+'<div class="d" id="mst" role="status">'+musSt()+'</div></div>';
+    if(m.fonte==='mp3'){h+=m.mp3.map((x,i)=>'<div class="e"><div class="li"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:600">'+esc(x.nome)+tocaAgora(x.id)+'</span>'+mover('mp',i,m.mp3.length)+bi(X,'mp.tira:'+i,'Remover '+esc(x.nome))+'</div></div>').join('')+bt('+ Enviar músicas (MP3)','m.envia','p')+'<div class="d">'+(m.mp3.length>1?'Tocam nesta ordem. Depois da última, volta para a primeira.':m.mp3.length?'Com uma música só, ela repete.':'Envie quantas quiser. Tocam mesmo sem internet.')+'</div>'}
+    if(ext){const l=m.listas[m.fonte];
+      h+=l.map((x,i)=>'<div class="e"><div class="li"><span style="flex:1;font-size:15px;font-weight:600">Playlist '+(i+1)+tocaAgora(x.id)+'</span>'+mover('pl',i,l.length)+bi(X,'pl.tira:'+i,'Remover playlist '+(i+1))+'</div>'+cx('Nome (opcional)',x.nome,'musica.listas.'+m.fonte+'.'+i+'.nome','Ex.: Manhã')+cx('Link da playlist',x.link,'musica.listas.'+m.fonte+'.'+i+'.link',m.fonte==='spotify'?'https://open.spotify.com/playlist/...':'https://music.youtube.com/playlist?list=...','inputmode="url" autocapitalize="off"')+bt('Tocar esta agora','m.cmd:tocar:'+x.id,'','data-tq'+(MS.cobre===false?' disabled':''))+'</div>').join('')+bt('+ Adicionar playlist','pl.add','p');
+      h+='<div class="d">'+(l.length>1?'Tocam nesta ordem. Quando uma termina, começa a próxima, e depois da última volta para a primeira.':'Quando termina, começa de novo. Com mais de uma, passa para a próxima.')+'</div><div class="av">No '+(m.fonte==='spotify'?'Spotify':'YouTube Music')+' da TV, desligue a repetição e a reprodução automática. Com elas ligadas, a playlist nunca termina e a próxima não começa.</div><div class="d">Toca em segundo plano, sem aparecer na TV. O app precisa estar instalado e com a conta aberta.</div><div id="cbs">'+cobreSt()+'</div><div class="av">'+(m.fonte==='spotify'?'O Spotify não permite uso em lojas, bares e restaurantes. Para comércio, prefira rádio online ou músicas com licença.':'Confira se a sua conta permite tocar em comércio.')+'</div>'}
+    h+='<div class="g g3">'+bt('Anterior','m.cmd:anterior')+bt(MS.tocando?'Pausar':'Tocar','m.cmd:'+(MS.tocando?'pause':'play'),'p','id="mtp"')+bt('Próxima','m.cmd:proxima')+'</div><div class="d" id="mst" role="status">'+musSt()+'</div></div>';
     h+='<div class="c">'+tit('Vídeos com som','Enquanto a música toca')+seg(2,[['mudo','Ficam mudos'],['pausa','Pausam a música']],m.som,'m.som')+'<div class="d">Quando a música para, o som dos vídeos volta sozinho.</div></div>';
     return h+'<div class="c">'+tit('Caixa Bluetooth','<span id="cxb">'+caixa()+'</span>')+bt('Abrir o Bluetooth na TV','def:bluetooth')+'</div>'},
   nuvem(){const n=C.nuvem,tem=NV&&NV.chave;
@@ -240,6 +242,7 @@ const PG={
 };
 /* Trocar de playlist exige abrir o app por alguns segundos: só com a permissão de cobrir a tela ninguém vê. */
 const cobreSt=()=>MS.cobre!==false?'':'<div class="av"><b>Falta uma permissão na TV.</b> Para escolher a playlist sem o player aparecer, o TV Indoor precisa cobrir a tela por alguns segundos. Sem ela, só continua o que tocou por último.</div>'+bt('Permitir na TV','def:cobrir')+'<details><summary style="font-weight:600;padding:8px 0;cursor:pointer">A TV não mostrou essa opção</summary><div class="d">Algumas TVs escondem essa tela. Pelo computador, com ADB, rode: <code>adb shell appops set br.tvindoor.app SYSTEM_ALERT_WINDOW allow</code></div></details>';
+const tocaAgora=id=>'<small data-ta="'+id+'" style="display:block;font-size:13px;color:#187a35">'+(MS.tocando&&MS.id===id?'Tocando agora':'')+'</small>';
 const musSt=()=>!C.musica.on?'Desligada':MS.erro||(!MS.tocando&&MS.aviso)?esc(MS.erro||MS.aviso):MS.tocando?'Tocando'+(MS.nome?': '+esc(MS.nome):''):'Parada';
 const caixa=()=>!SOM?'Verificando…':SOM.btNome?'Conectada: '+esc(SOM.btNome):SOM.bt==='sem'?'Esta TV não tem Bluetooth':SOM.bt==='desligado'?'Bluetooth desligado':'Nenhuma caixa conectada';
 function nuvSt(){const n=NV;if(!n)return '<div class="d">Verificando…</div>';if(!C.nuvem.on)return '<div class="d">Desligada</div>';
@@ -259,7 +262,7 @@ async function vivo(){
   if(!carregado||!$('#a4'))return;
   try{
     if(C.nuvem.on||aj==='nuvem'){const a=NV&&JSON.stringify(NV.itens),c=NV&&NV.chave;NV=await pj('/api/nuvem');if(a!==JSON.stringify(NV.itens)){previa();pag1()}if(aj==='nuvem'){if(c!==NV.chave)pag4();else troca1('#nvs',nuvSt())}}
-    if(aj==='musica'){const t=MS.tocando,cb=MS.cobre;MS=await pj('/api/musica');SOM=await pj('/api/som');if(cb!==MS.cobre){if($('#cbs'))$('#cbs').innerHTML=cobreSt();const b=$('[data-a="m.cmd:abrir"]');if(b)b.disabled=MS.cobre===false}troca1('#mst',musSt());troca1('#cxb',caixa());if(t!==MS.tocando&&$('#mtp')){$('#mtp').textContent=MS.tocando?'Pausar':'Tocar';$('#mtp').dataset.a='m.cmd:'+(MS.tocando?'pause':'play')}}
+    if(aj==='musica'){const t=MS.tocando,cb=MS.cobre;MS=await pj('/api/musica');SOM=await pj('/api/som');if(cb!==MS.cobre){if($('#cbs'))$('#cbs').innerHTML=cobreSt();$$('[data-tq]').forEach(b=>b.disabled=MS.cobre===false)}$$('[data-ta]').forEach(e=>{e.textContent=MS.tocando&&MS.id===+e.dataset.ta?'Tocando agora':''});troca1('#mst',musSt());troca1('#cxb',caixa());if(t!==MS.tocando&&$('#mtp')){$('#mtp').textContent=MS.tocando?'Pausar':'Tocar';$('#mtp').dataset.a='m.cmd:'+(MS.tocando?'pause':'play')}}
     if(aj==='tvs'){CP=await pj('/api/copiar');troca1('#cps',copSt())}
     if(aj==='atual'&&UP&&UP.fase!=='parado'){const f=UP.fase;UP=await pj('/api/atualiza?so=1');if(f!==UP.fase)pag4();else troca1('#ups',atuSt())}
     $$('[data-r]').forEach(e=>{const r=resumo(e.dataset.r);if(e.textContent!==r)e.textContent=r});
@@ -337,6 +340,7 @@ const AC={
   
   aj:k=>{abreAj(k||'');return 2},
   'm.on':()=>{C.musica.on=!C.musica.on;pag4()},'m.fonte':v=>{C.musica.fonte=v;pag4()},'m.som':v=>{C.musica.som=v;pag4()},'m.cmd':v=>{envia('/api/musica',{cmd:v}).then(()=>setTimeout(vivo,900)).catch(()=>{});return 2},'m.envia':()=>{escolhe('audio/*,.mp3,.m4a',true,addMus);return 2},
+  'pl.add':()=>{C.musica.listas[C.musica.fonte].push({id:novoId(),nome:'',link:''});pag4()},'pl.tira':i=>{C.musica.listas[C.musica.fonte].splice(i,1);pag4()},'pl.sobe':i=>{troca(C.musica.listas[C.musica.fonte],i,-1);pag4()},'pl.desce':i=>{troca(C.musica.listas[C.musica.fonte],i,1);pag4()},
   'mp.tira':i=>{C.musica.mp3.splice(i,1);pag4()},'mp.sobe':i=>{troca(C.musica.mp3,i,-1);pag4()},'mp.desce':i=>{troca(C.musica.mp3,i,1);pag4()},
   'c.on':()=>{C.nuvem.on=!C.nuvem.on;pag4();pag1();if(C.nuvem.on)setTimeout(()=>AC['c.agora'](),1200)},'c.modo':v=>{C.nuvem.modo=v;pag4();pag1()},'c.troca':()=>{chaveAberta=true;pag4();return 2},
   'c.chave':()=>{const k=txt($('#ck').value);if(!k)return 2;envia('/api/nuvem/chave',{chave:k}).then(async()=>{chaveAberta=false;NV=await pj('/api/nuvem');pag4();if(C.nuvem.on&&txt(C.nuvem.link))AC['c.agora']()}).catch(()=>{});return 2},
@@ -388,7 +392,7 @@ $('#rodar').onclick=()=>{roda=!roda;botaoRoda();previa(true)};
 async function novidade(){try{ST.v=(await(await fetch('/api/version')).json()).v;UP=await pj('/api/atualiza');if(UP.nova){$('#nova').style.display='block';$('#nova').textContent='Há uma versão nova do app ('+UP.nova+'). Veja em Ajustes, Atualização.'}}catch(e){}if(!aj)pag4()}
 async function abre(){
   try{await estadoTv();const t=await(await api('/api/config',{cache:'no-store'})).json();C=padrao(t);
-    [].concat(C.galeria,C.qrs,C.noticias.manuais,C.apps||[],C.musica.mp3).forEach(x=>{if(x.id>ultId)ultId=x.id});
+    [].concat(C.galeria,C.qrs,C.noticias.manuais,C.apps||[],C.musica.mp3,C.musica.listas.spotify,C.musica.listas.ytm).forEach(x=>{if(x.id>ultId)ultId=x.id});
     APPS=(await(await api('/api/apps')).json()).sort((a,b)=>a.name.localeCompare(b.name));
     const novo=!C.apps;if(novo)C.apps=APPS.map(x=>({x,ic:daBib(x)})).filter(o=>o.ic!=='original').slice(0,6).map(o=>({id:novoId(),pkg:o.x.pkg,nome:o.x.name,ic:o.ic}));
     carregado=true;sit(true);tudo();previa(true);if(novo)salva();espaco();climaSt();noticia();novidade();vivo()

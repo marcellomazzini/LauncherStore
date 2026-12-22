@@ -135,7 +135,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/musica" && session.method == Method.GET -> json(Musica.estado(ctx, musica))
                 uri == "/api/musica" -> {
                     val c = body(session).optString("cmd")
-                    if (c in listOf("play", "pause", "proxima", "anterior", "abrir")) MainActivity.inst?.js("if(window.musicaCmd)musicaCmd('$c')")
+                    if (c in listOf("play", "pause", "proxima", "anterior") || Regex("tocar:\\d{1,16}").matches(c)) MainActivity.inst?.js("if(window.musicaCmd)musicaCmd('$c')")
                     OK()
                 }
                 uri == "/api/som" -> json(Status.json(ctx))

@@ -16,7 +16,10 @@ function padrao(c){
   c.cores=Object.assign({},CORES,c.cores||{});
   c.noticias=Object.assign({modo:'rss',rss:'',rssNome:'',rssLink:'',manuais:[]},c.noticias||{});
   c.nuvem=Object.assign({on:false,link:'',cada:10,modo:'juntos',seg:10,qr:0},c.nuvem||{});
-  c.musica=Object.assign({on:false,fonte:'radio',spotify:'',ytm:'',radio:'',mp3:[],som:'mudo'},c.musica||{});
+  c.musica=Object.assign({on:false,fonte:'radio',radio:'',mp3:[],som:'mudo'},c.musica||{});
+  /* Até a 1.3 havia um link só por serviço. */
+  var ml=c.musica.listas=Object.assign({spotify:[],ytm:[]},c.musica.listas||{});
+  ['spotify','ytm'].forEach(function(f,i){var l=c.musica[f];if(typeof l==='string'&&l&&!ml[f].length)ml[f].push({id:i+1,nome:'',link:l});delete c.musica[f]});
   delete c.quiosque;
   if(c.tvNome===undefined)c.tvNome='';if(c.avisar===undefined)c.avisar=true;
   var it={logo:'tl',relogio:'tc',clima:'tr',noticias:'bl',qr:'bc',insta:'br'},o=c.itens||{};c.itens={};
@@ -51,3 +54,6 @@ function todos(c,nuv){
   var l=(nuv||[]).map(function(x){return Object.assign({vis:true,som:false,qr:n.qr,seg:n.seg},x)});
   return n.modo==='so'&&l.length?l:c.galeria.concat(l);
 }
+/* Playlists que dá para abrir, na ordem do painel. */
+function playlistBoa(f,l){return f==='spotify'?/(playlist|album|artist)[/:][A-Za-z0-9]+/.test(l||''):/[?&]list=[A-Za-z0-9_-]+/.test(l||'')}
+function playlists(c){var f=c.musica.fonte;return (c.musica.listas[f]||[]).map(function(x,i){return {id:x.id,link:x.link,nome:x.nome||'Playlist '+(i+1)}}).filter(function(x){return playlistBoa(f,x.link)})}
