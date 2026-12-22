@@ -115,7 +115,7 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
         val dela = pede(ip, "GET", "/api/config", null)
         val leva = JSONObject()
         val campos = ArrayList<String>()
-        if (partes.optBoolean("galeria")) campos += listOf("galeria", "trans", "ytModo")
+        if (partes.optBoolean("galeria")) campos += listOf("galeria", "trans", "ytModo", "tema", "div")
         if (partes.optBoolean("itens")) campos += listOf("itens", "cores", "logo", "nome", "cidade", "insta", "posModo")
         if (partes.optBoolean("qrs")) campos += "qrs"
         if (partes.optBoolean("noticias")) campos += "noticias"

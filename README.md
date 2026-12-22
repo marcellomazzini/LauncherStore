@@ -19,6 +19,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 
 ## O que dá para fazer
 - **Galeria:** fotos, vídeos, YouTube e páginas de notícia misturados, com ordem, mostrar/ocultar, tempo por foto, som por vídeo e transição. Sem limite de quantidade: o limite é o espaço da TV.
+- **Temas:** tela cheia ou telas divididas, com a galeria no quadro principal, um banner lateral e um rodapé ao mesmo tempo. O banner e o rodapé podem mostrar fotos e vídeos, notícias ou informações (logotipo, hora, clima, @ e QR code).
 - **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
 - **Itens por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
 - **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Cada foto ou vídeo escolhe o seu.
@@ -58,6 +59,7 @@ Uma barra com os botões aparece por 3 segundos. No YouTube as teclas funcionam,
 
 ## Formatos
 - A tela se ajusta sozinha a HD, Full HD e 4K. Em TVs que rodam o Android em 4K, as fotos são enviadas em até 3840 pixels.
+- Telas divididas: o painel mostra a medida ideal de cada quadro. Vídeos em vários quadros ao mesmo tempo podem travar em TVs simples; nesse caso, use fotos no banner e no rodapé.
 - Vídeos: prefira MP4 (H.264) em até 1080p. Outros formatos dependem da TV; o que não tocar é pulado.
 - YouTube: TV horizontal aceita só vídeos normais; vertical, só Shorts. O YouTube não permite nada por cima do player, então em tela cheia os itens somem até o vídeo acabar. Título, logo ou anúncios do YouTube podem aparecer. Para tela limpa, envie o arquivo do vídeo.
 

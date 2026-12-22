@@ -26,7 +26,7 @@ main{padding:16px 16px 96px;max-width:560px;margin:0 auto}
 .b.p{background:#111113;color:#fff;border-color:#111113}.b.on{background:#111113;color:#fff;border-color:#111113}.b.r{color:#b3261e}
 .b:disabled{background:#f2f2f4;color:#a1a1a8;border-style:dashed;cursor:not-allowed}
 .i{width:44px;height:44px;flex:none;border:1px solid #a1a1a8;border-radius:12px;background:#fff;padding:0;display:flex;align-items:center;justify-content:center}.i svg{width:20px;height:20px}.i:disabled{opacity:.35}
-.g{display:grid;grid-gap:8px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.g{display:grid;grid-gap:8px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g5{grid-template-columns:repeat(5,minmax(0,1fr))}.g3 .b{padding:0 2px;font-size:14px}
 label{display:block;font-size:14px;color:#55555c}
 label .f,.f{display:block;width:100%;height:48px;margin-top:6px;padding:0 12px;border:1px solid #a1a1a8;border-radius:12px;background:#fff;color:#111113;font-size:16px}
 .li .f{margin-top:0;flex:1;min-width:0;width:auto;height:44px}
@@ -43,7 +43,7 @@ label .f,.f{display:block;width:100%;height:48px;margin-top:6px;padding:0 12px;b
 .ic{width:92px;height:55px;flex:none;border-radius:10px;overflow:hidden;background:#48484a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;text-align:center}.ic img.t{width:100%;height:100%;object-fit:cover}.ic img.o{width:34px;height:34px}
 .bi{height:64px;padding:0;border:3px solid transparent;border-radius:10px;overflow:hidden;background:#2b2b2d}.bi.on{border-color:#0a84ff}.bi img{display:block;width:100%;height:100%;object-fit:cover}
 input[type=color]{width:56px;height:44px;flex:none;padding:4px;border:1px solid #a1a1a8;border-radius:12px;background:#fff}
-#nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid #dcdce0;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}#nav .b{font-size:13px;line-height:1.2;padding:0 2px}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid #dcdce0;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}#nav .b{font-size:12.5px;line-height:1.2;padding:0 2px}
 #env{position:fixed;left:16px;right:16px;bottom:92px;z-index:7;max-width:528px;margin:0 auto;background:#111113;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;font-weight:600;display:none}#env div{height:6px;border-radius:3px;background:#48484a;margin-top:8px;overflow:hidden}#env i{display:block;height:100%;width:0;background:#fff}
 
 #nova{display:none;background:#fff4d6;color:#5c3b00;padding:12px 16px;font-size:14px;font-weight:600;text-align:center}#nova a{color:inherit}
@@ -51,6 +51,7 @@ input[type=color]{width:56px;height:44px;flex:none;padding:4px;border:1px solid 
 .av{font-size:14px;line-height:1.45;font-weight:500;color:#5c3b00;background:#fff4d6;border-radius:12px;padding:12px 14px}
 .ck{display:flex;align-items:center;width:100%;min-height:52px;padding:6px 12px;border:1px solid #a1a1a8;border-radius:12px;background:#fff;font-size:15px;font-weight:600;text-align:left}.ck i{flex:none;width:26px;height:26px;border:2px solid #8e8e93;border-radius:8px;margin-right:12px;color:transparent;display:flex}.ck.on i{background:#111113;border-color:#111113;color:#fff}.ck i svg{width:22px;height:22px}.ck span{line-height:1.35}.ck small{display:block;font-size:13px;font-weight:500;color:#55555c}
 ol{margin:0;padding-left:20px;font-size:14px;line-height:1.5;color:#55555c}code{font-size:13px;word-break:break-all;background:#f2f2f4;padding:2px 5px;border-radius:5px}
+.tm{display:flex;align-items:center;width:100%;padding:12px;border:2px solid #dcdce0;border-radius:14px;background:#fff;text-align:left;font-weight:600}.tm.on{border-color:#111113}.tm svg{flex:none;width:112px;height:auto;margin-right:14px}.tm small{display:block;font-size:14px;font-weight:500;color:#55555c}.tm em{display:block;font-style:normal;font-size:13px;color:#187a35;margin-top:2px}
 #pe{text-align:center;font-size:12px;color:#55555c;padding:4px 0 12px}#pe a{color:inherit}
 @media(min-width:1000px){
  #nav{display:none}#cab{position:static;padding:16px 32px}#tvb{display:none}
@@ -66,11 +67,12 @@ ol{margin:0;padding-left:20px;font-size:14px;line-height:1.5;color:#55555c}code{
 <div id="cab"><div class="li"><h1>Painel TV Indoor</h1><span id="sit" role="status">TV conectada</span></div><div id="tvb"></div></div>
 <div class="des"><main>
 <section class="aba on" id="a1"><div class="hh">Galeria</div><div id="s1"></div></section>
+<section class="aba" id="a5"><div class="hh">Temas</div><div id="s5"></div></section>
 <section class="aba" id="a2"><div class="hh">Itens</div><div id="s2"></div></section>
 <section class="aba" id="a3"><div class="hh">Notícias e QR codes</div><div id="s3"></div></section>
 <section class="aba" id="a4"><div class="hh">Ajustes</div><div id="s4"></div></section>
 </main><div id="lado"><button class="b" id="rodar">Rodar galeria</button></div></div>
-<div id="nav"><div class="g g4"><button class="b on" data-aba="1">Galeria</button><button class="b" data-aba="2">Itens</button><button class="b" data-aba="3">Notícias e QR</button><button class="b" data-aba="4">Ajustes</button></div></div>
+<div id="nav"><div class="g g5"><button class="b on" data-aba="1">Galeria</button><button class="b" data-aba="5">Temas</button><button class="b" data-aba="2">Itens</button><button class="b" data-aba="3">Notícias e QR</button><button class="b" data-aba="4">Ajustes</button></div></div>
 <div id="env" role="status"><span></span><div><i></i></div></div>
 
 <input type="file" id="arq" style="display:none"><a id="bx" style="display:none"></a>
@@ -108,7 +110,7 @@ const seg=(n,l,v,a)=>'<div class="g g'+n+'">'+l.map(o=>bt(o[1],a+':'+o[0],v===o[
 const cx=(t,v,p,ph,x)=>'<label>'+t+'<input class="f" type="text" data-p="'+p+'" value="'+esc(v)+'" placeholder="'+esc(ph||'')+'" '+(x||'')+'></label>';
 const op=(v,t,s)=>'<option value="'+esc(v)+'"'+(String(v)===String(s)?' selected':'')+'>'+esc(t)+'</option>';
 const tit=(t,d)=>'<h2>'+t+(d?'<br><span class="d" style="font-weight:500">'+d+'</span>':'')+'</h2>';
-const mover=(k,i,n)=>bi(SOBE,k+'.sobe:'+i,'Subir',i?'':'disabled')+bi(DESCE,k+'.desce:'+i,'Descer',i<n-1?'':'disabled');
+const mover=(k,i,n)=>{const j=+String(i).split('.').pop();return bi(SOBE,k+'.sobe:'+i,'Subir',j?'':'disabled')+bi(DESCE,k+'.desce:'+i,'Descer',j<n-1?'':'disabled')};
 const tam=b=>b>=1e9?(b/1e9).toFixed(1).replace('.',',')+' GB':Math.round(b/1e6)+' MB';
 /* ---------- 1. galeria ---------- */
 const TIPO={foto:'Foto',video:'Vídeo, toca até o fim',noticia:'Página com imagem, título e fonte'};
@@ -121,6 +123,7 @@ function pag1(){
   let h='<div class="c"><h2>Posição da TV</h2>'+seg(3,[['h','Horizontal'],['vd','Vertical direita'],['ve','Vertical esquerda']],C.orient,'orient')+
    (v?'<div class="d">'+(C.orient==='vd'?'Para TV girada para a direita.':'Para TV girada para a esquerda.')+' Se a imagem ficar de cabeça para baixo, escolha a outra opção.</div>':'')+'</div>';
   h+='<div class="c"><h2>Galeria <span class="d" style="font-weight:500">'+g.length+(g.length===1?' item':' itens')+(ESP?' · '+tam(Math.max(0,ESP.livre-2e8))+' livres na TV':'')+'</span></h2><div class="gu'+(v?' v':'')+'"><i></i><span>'+(v?'TV na vertical: envie fotos e vídeos na vertical (de pé).':'TV na horizontal: envie fotos e vídeos na horizontal (deitados).')+'</span></div>';
+  if(C.tema==='dividida')h+='<div class="d">No tema Telas divididas, a galeria aparece no quadro principal. O banner e o rodapé ficam na aba Temas.</div>';
   g.forEach((x,i)=>{
     const ruim=!cabe(x,C),dif=x.w&&x.h&&x.t!=='youtube'&&(x.h>x.w)!==v;
     const s=ruim?(x.short?'Shorts: bloqueado na horizontal':'Bloqueado na vertical: não é Shorts'):x.t==='youtube'?(x.short?'Shorts, toca até o fim':'YouTube, toca até o fim'):TIPO[x.t]+(dif?(v?' · está deitado':' · está de pé'):'');
@@ -138,6 +141,39 @@ function pag1(){
   h+='<label>Transição entre os itens<select class="f" data-t="trans">'+[['nenhuma','Nenhuma'],['fade','Suave (fade)'],['lado','Deslizar para o lado'],['cima','Deslizar para cima'],['zoom','Zoom']].map(o=>op(o[0],o[1],C.trans)).join('')+'</select></label>';
   h+='<div class="d">YouTube: a TV horizontal aceita só vídeos normais e a vertical, só Shorts. Em tela cheia, os itens somem até o vídeo acabar.</div>'+seg(2,[['cheia','Tela cheia'],['redor','Itens ao redor']],C.ytModo,'ytModo')+'</div>';
   $('#s1').innerHTML=h;
+}
+/* ---------- temas ---------- */
+const TEMAS=[['cheia','Tela cheia','Um item de cada vez, na tela toda'],['dividida','Telas divididas','Galeria, banner lateral e rodapé ao mesmo tempo']];
+/* Desenho da tela com os quadros; usado na escolha do tema e na montagem. */
+function planta(c,rot){
+  const g=quadros(c),k=100/Math.max(g.W,g.H),r=(b,f,t)=>b?'<rect x="'+(b.x*k+.8)+'" y="'+(b.y*k+.8)+'" width="'+(b.w*k-1.6)+'" height="'+(b.h*k-1.6)+'" rx="2" fill="'+f+'"/>'+(rot?'<text x="'+(b.x+b.w/2)*k+'" y="'+((b.y+b.h/2)*k+1.6)+'" text-anchor="middle" font-size="4.6" font-weight="700" fill="'+(f==='#111113'?'#fff':'#111113')+'">'+t+'</text>':''):'';
+  return '<svg viewBox="0 0 '+g.W*k+' '+g.H*k+'"'+(rot?' style="display:block;width:100%;max-width:'+(ehV(c)?'190px':'none')+';margin:14px auto 0"':'')+' role="img" aria-label="Desenho dos quadros">'+r(g.pri,'#111113','Principal')+r(g.lado,'#b9b9c0','Banner')+r(g.rod,'#dcdce0','Rodapé')+'</svg>';
+}
+function pag5(){
+  const d=C.div,div=C.tema==='dividida',g=quadros(C),px=b=>b.w+' x '+b.h+' px';
+  let h='<div class="c">'+tit('Tema da TV','Como a propaganda aparece')+TEMAS.map(t=>'<button type="button" class="tm'+(C.tema===t[0]?' on':'')+'" data-a="tema:'+t[0]+'" aria-pressed="'+(C.tema===t[0])+'">'+planta(padrao(JSON.parse(JSON.stringify({orient:C.orient,tema:t[0],div:t[0]==='dividida'&&div?C.div:{}}))))+'<span>'+t[1]+'<small>'+t[2]+'</small>'+(C.tema===t[0]?'<em>Em uso</em>':'')+'</span></button>').join('')+'</div>';
+  if(div){
+    h+='<div class="c">'+tit('Montagem','Tamanho e lugar de cada quadro')+planta(C,true);
+    if(d.lado!=='nao')h+='<div class="d">Lado do banner</div>'+seg(2,[['esq','Esquerda'],['dir','Direita']],d.lado,'d.lado')+'<div class="d">Largura do banner</div>'+seg(4,[[15,'15%'],[20,'20%'],[25,'25%'],[30,'30%']],d.larg,'d.larg');
+    if(d.rod)h+='<div class="d">Altura do rodapé</div>'+seg(4,[[15,'15%'],[20,'20%'],[25,'25%'],[30,'30%']],d.alt,'d.alt');
+    if(d.lado!=='nao'&&d.rod){h+='<div class="d">Canto de baixo</div>'+seg(2,[['lado','Banner até embaixo'],['rod','Rodapé inteiro']],d.canto,'d.canto');if(d.larg!==d.alt)h+='<div class="d">Com a mesma porcentagem nos dois, o quadro principal mantém o formato da TV e nada é cortado.</div>'}
+    h+='</div><div class="c">'+tit('Quadro principal','Ideal: '+px(g.pri))+'<div class="d">Mostra a sua galeria: fotos, vídeos, YouTube e notícias, com '+C.galeria.length+(C.galeria.length===1?' item.':' itens.')+' Logotipo, clima e os outros itens aparecem sobre ele.</div>'+bt('Abrir a galeria','ir:1')+'</div>'+cartaQ('lado','Banner lateral',g.lado)+cartaQ('rod','Rodapé',g.rod);
+    const nv=['lado','rod'].filter(k=>g[k]&&d.q[k].tipo==='midia'&&itensQuadro(d.q[k]).some(x=>x.t==='video')).length;
+    if(nv)h+='<div class="av">Vídeos ao mesmo tempo exigem mais da TV. Em TVs simples, um deles pode travar ou mostrar só a capa. Se acontecer, use fotos no banner e no rodapé.</div>';
+  }
+  $('#s5').innerHTML=h;
+}
+function cartaQ(k,nome,b){
+  const q=C.div.q[k],on=!!b;let h='<div class="c">'+topoAj(nome,on?'Ideal: '+b.w+' x '+b.h+' px':'Desligado, o espaço vai para os outros',on,'d.liga:'+k);
+  if(!on)return h+'</div>';
+  h+=seg(3,[['midia','Fotos e vídeos'],['noticias','Notícias'],['info','Informações']],q.tipo,'d.tipo:'+k);
+  if(q.tipo==='noticias')h+='<div class="d">Usa a fonte e as notícias da aba Notícias e QR. As cores são as da notícia, na aba Itens.</div>';
+  if(q.tipo==='info')h+='<div class="d">Logotipo ou nome, hora, data, clima e @, preenchidos na aba Itens. Eles deixam de aparecer sobre a foto.</div><label>QR code<select class="f" data-nn="div.q.'+k+'.qr">'+op(0,'Nenhum',q.qr)+C.qrs.filter(qrBom).map(x=>op(x.id,x.t,q.qr)).join('')+'</select></label>';
+  if(q.tipo==='midia'){
+    h+=q.itens.map((x,i)=>'<div class="e"><div class="li">'+mini(x)+'<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600;line-height:1.3">'+esc(x.nome)+'<small style="display:block;font-size:14px;font-weight:500;color:#55555c">'+(x.t==='video'?'Vídeo sem som, até o fim':'Foto')+(x.w&&(x.w>x.h)!==(b.w>b.h)?(b.h>b.w?' · está deitado':' · está de pé'):'')+'</small></span></div><div class="li">'+mover('d',k+'.'+i,q.itens.length)+bt(x.vis===false?'Oculto':'Mostrando','d.vis:'+k+'.'+i,x.vis===false?'':'on','aria-pressed="'+(x.vis!==false)+'" style="min-height:44px"')+bi(X,'d.tira:'+k+'.'+i,'Remover '+esc(x.nome))+'</div>'+(x.t==='foto'&&q.itens.length>1?'<label class="li"><span style="flex:1">Tempo na tela (segundos)</span><input class="f" style="flex:none;width:76px;text-align:center" type="number" inputmode="numeric" min="1" max="600" data-e3="div.q.'+k+'.itens.'+i+'.seg" value="'+esc(x.seg)+'"></label>':'')+'</div>').join('');
+    h+='<div class="g g2">'+bt('+ Foto','d.add:'+k+'.foto','p')+bt('+ Vídeo','d.add:'+k+'.video','p')+'</div><div class="d">'+(q.itens.length>1?'Passam em sequência e recomeçam, separados da galeria.':'Uma imagem só fica fixa. Com mais de uma, elas se alternam.')+'</div><div class="d">Se a imagem não tiver o formato do quadro</div>'+seg(2,[['cover','Preencher (corta)'],['contain','Mostrar inteira']],q.ajuste,'d.aj:'+k);
+  }
+  return h+'</div>';
 }
 /* ---------- 2. itens ---------- */
 const NOME={logo:'Logotipo',clima:'Clima',relogio:'Dia, hora e mês',noticias:'Notícias',insta:'Instagram',qr:'QR codes'},XY={tl:[5,5],tr:[25,5],bl:[5,15],br:[25,15],tc:[15,5],bc:[15,15]};
@@ -231,7 +267,7 @@ const PG={
   tvs(){const l=TVS||[],n=l.filter(x=>marca[x.ip]).length;
     let h='<div class="c">'+cx('Nome desta TV',C.tvNome,'tvNome','Ex.: TV do balcão')+'<div class="d">Ajuda a reconhecer cada TV na lista.</div></div><div class="c">'+tit('Copiar para','TVs com o app aberto neste Wi-Fi');
     h+=TVS===null?'<div class="d" role="status">Procurando…</div>':l.length?l.map(x=>ck(marca[x.ip],'t.marca:'+x.ip,x.nome||'TV '+x.ip,x.ip+', '+(x.orient==='h'?'horizontal':'vertical')+((x.orient==='h')!==(C.orient==='h')?'. Posição diferente desta':''))).join(''):'<div class="d">Nenhuma outra TV encontrada. Abra o TV Indoor nela, no mesmo Wi-Fi. Redes de visitante costumam bloquear essa busca.</div>';
-    h+=bt('Procurar de novo','t.procura')+'</div><div class="c">'+tit('O que copiar')+[['galeria','Galeria','Fotos, vídeos e ordem'],['itens','Itens, logotipo e cores','Com as posições'],['qrs','QR codes','Todos'],['noticias','Notícias','Fonte e notícias manuais'],['nuvem','Pasta na nuvem','Link e chave']].map(p=>ck(partes[p[0]],'t.parte:'+p[0],p[1],p[2])).join('');
+    h+=bt('Procurar de novo','t.procura')+'</div><div class="c">'+tit('O que copiar')+[['galeria','Galeria e tema','Fotos, vídeos, ordem e telas divididas'],['itens','Itens, logotipo e cores','Com as posições'],['qrs','QR codes','Todos'],['noticias','Notícias','Fonte e notícias manuais'],['nuvem','Pasta na nuvem','Link e chave']].map(p=>ck(partes[p[0]],'t.parte:'+p[0],p[1],p[2])).join('');
     return h+'<div class="av">Substitui o que já existe nas TVs marcadas. A posição e os apps de cada uma não mudam.</div>'+bt(n?'Copiar para '+n+(n===1?' TV':' TVs'):'Escolha uma TV','t.copia','p',n&&Object.values(partes).some(Boolean)?'':'disabled')+'<div id="cps" role="status">'+copSt()+'</div></div>'},
   padrao(){return '<div class="c">'+tit('Launcher padrão','Abre no lugar da tela original da TV')+bt('Usar este como padrão','def:set')+bt('Voltar ao launcher de fábrica','def:factory')+'<div class="d">A escolha aparece na TV. Confirme com o controle remoto.</div></div>'},
   copia(){return '<div class="c">'+tit('Salvar cópia','Galeria, itens, QR codes e ajustes')+bt('Salvar cópia neste aparelho','b.baixa','p')+'<div class="d">Não inclui a chave do Google nem as fotos da pasta na nuvem.</div></div><div class="c">'+tit('Restaurar cópia','Substitui tudo o que está nesta TV')+bt('Escolher arquivo','b.volta')+'</div>'},
@@ -278,7 +314,7 @@ async function addMus(l){const erros=[];for(let i=0;i<l.length;i++){const t='Env
 async function voltaCopia(l){if(!confirm('Substituir tudo o que está nesta TV por esta cópia?'))return;barra('Restaurando…',0);
   await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST','/api/copia');x.setRequestHeader('Content-Type','application/octet-stream');x.upload.onprogress=e=>barra('Restaurando…',e.loaded/e.total);x.onerror=()=>no(new Error('O envio foi interrompido.'));x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===200)ok();else no(new Error(j.error||'Não foi possível restaurar.'))};x.send(l[0])});
   carregado=false;clearTimeout(tS);await abre();alert('Cópia restaurada.')}
-function tudo(){pag1();pag2();pag3();pag4()}
+function tudo(){pag1();pag5();pag2();pag3();pag4()}
 const estados=()=>$$('[data-e]').forEach(e=>{e.textContent=estado(e.dataset.e)});
 /* ---------- imagens e envio ---------- */
 const abreImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Não foi possível abrir esta imagem. Use JPG ou PNG.'));i.src=src});
@@ -305,13 +341,15 @@ $('#arq').onchange=async e=>{const l=[].slice.call(e.target.files),f=aoEscolher;
 const umaImg=(max,tipo,slot,f)=>escolhe('image/*',false,async l=>{barra('Enviando imagem…',.1);const r=await reduz(l[0],max,tipo,.88);f(await sobe(r.b,slot,tipo==='image/png'?'png':'jpg','Enviando imagem…'));tudo();mudou()});
 const nomeDe=f=>f.name.replace(/\.[^.]+$/,'').slice(0,60)||'Arquivo';
 const qr0=()=>0;
-async function addFotos(l){let erros=[];for(let i=0;i<l.length;i++){const t='Enviando foto '+(i+1)+' de '+l.length+'…';barra(t,0);
+/* k: banner lateral ou rodapé; sem k, a galeria. */
+function entrou(x,k){if(k){C.div.q[k].itens.push(x);pag5()}else{C.galeria.push(x);sel=x.id;pag1()}mudou()}
+async function addFotos(l,k){let erros=[];for(let i=0;i<l.length;i++){const t='Enviando foto '+(i+1)+' de '+l.length+'…';barra(t,0);
   try{const r=await reduz(l[i],(ST.px||0)>2560?3840:2560,'image/jpeg',.88),m=await reduz(l[i],480,'image/jpeg',.8);const url=await sobe(r.b,'foto','jpg',t),thumb=await sobe(m.b,'mini','jpg');
-    const x={id:novoId(),t:'foto',nome:nomeDe(l[i]),url,thumb,w:r.w,h:r.h,seg:10,vis:true,qr:0};C.galeria.push(x);sel=x.id;pag1();mudou()}catch(e){erros.push(l[i].name+': '+e.message)}}
+    const x={id:novoId(),t:'foto',nome:nomeDe(l[i]),url,thumb,w:r.w,h:r.h,seg:10,vis:true,qr:0};entrou(x,k)}catch(e){erros.push(l[i].name+': '+e.message)}}
   if(erros.length)throw new Error(erros.join('\n'))}
-async function addVideos(l){let erros=[];for(let i=0;i<l.length;i++){const t='Enviando vídeo '+(i+1)+' de '+l.length+' ('+tam(l[i].size)+')…';barra(t,0);
-  try{const k=await capa(l[i]);const ext=(/\.([a-z0-9]+)$/i.exec(l[i].name)||[0,'mp4'])[1].toLowerCase();const url=await sobe(l[i],'video',ext,t);let thumb='';if(k.b)try{thumb=await sobe(k.b,'mini','jpg')}catch(e){}
-    const x={id:novoId(),t:'video',nome:nomeDe(l[i]),url,thumb,w:k.w||0,h:k.h||0,som:false,vis:true,qr:0};C.galeria.push(x);sel=x.id;pag1();mudou();if(k.ruim)erros.push(l[i].name+': foi enviado, mas pode não tocar na TV. O formato mais seguro é MP4 (H.264).')}catch(e){erros.push(l[i].name+': '+e.message)}}
+async function addVideos(l,k){let erros=[];for(let i=0;i<l.length;i++){const t='Enviando vídeo '+(i+1)+' de '+l.length+' ('+tam(l[i].size)+')…';barra(t,0);
+  try{const cp=await capa(l[i]);const ext=(/\.([a-z0-9]+)$/i.exec(l[i].name)||[0,'mp4'])[1].toLowerCase();const url=await sobe(l[i],'video',ext,t);let thumb='';if(cp.b)try{thumb=await sobe(cp.b,'mini','jpg')}catch(e){}
+    const x={id:novoId(),t:'video',nome:nomeDe(l[i]),url,thumb,w:cp.w||0,h:cp.h||0,som:false,vis:true,qr:0};entrou(x,k);if(cp.ruim)erros.push(l[i].name+': foi enviado, mas pode não tocar na TV. O formato mais seguro é MP4 (H.264).')}catch(e){erros.push(l[i].name+': '+e.message)}}
   if(erros.length)throw new Error(erros.join('\n'))}
 /* ---------- ações ---------- */
 const troca=(l,i,d)=>{const k=i+d;if(k<0||k>=l.length)return;const a=l[k];l[k]=l[i];l[i]=a};
@@ -320,13 +358,22 @@ function liga(n){aviso={};const it=C.itens[n];if(it.on){it.on=false;return}
 function poe(n,p){aviso={};const d=dono(p,n),it=C.itens[n];if(!d){it.pos=p;return}if(C.posModo!=='trocar')return;
   const livre=k=>k&&pode(d,k)&&k!==p&&!Object.keys(C.itens).some(o=>o!==n&&o!==d&&C.itens[o].on&&C.itens[o].pos===k);
   let v=it.on?it.pos:'';if(!livre(v))v=Object.keys(LUGARES).find(livre);if(!v){aviso[n]='Não há posição livre para isso. Mude ou desligue outro item.';return}it.pos=p;C.itens[d].pos=v}
+const dq=v=>{const p=String(v).split('.');return [C.div.q[p[0]].itens,+p[1],p[0]]};
+const dv=(k,f)=>v=>{f(v);pag5();return 1};
 const AC={
-  orient:v=>{C.orient=v;if(yt)yt.e='';pag1();return 1},ytModo:v=>{C.ytModo=v;pag1();return 1},posModo:v=>{C.posModo=v;aviso={};pag2();pag3()},nmodo:v=>{C.noticias.modo=v;pag3();pag1();noticia()},inicio:v=>{C.inicio=v;pag4()},
+  tema:v=>{C.tema=v;roda=false;tudo();return 1},ir:v=>{$('[data-aba="'+v+'"]').click();return 2},
+  'd.lado':dv(0,v=>{C.div.lado=v}),'d.larg':dv(0,v=>{C.div.larg=v}),'d.alt':dv(0,v=>{C.div.alt=v}),'d.canto':dv(0,v=>{C.div.canto=v}),
+  'd.liga':dv(0,k=>{if(k==='rod')C.div.rod=!C.div.rod;else C.div.lado=C.div.lado==='nao'?'dir':'nao'}),
+  'd.tipo':v=>{const p=v.split(':');C.div.q[p[0]].tipo=p[1];pag5()},'d.aj':v=>{const p=v.split(':');C.div.q[p[0]].ajuste=p[1];pag5()},
+  'd.add':v=>{const p=v.split('.');if(p[1]==='foto')escolhe('image/*',true,l=>addFotos(l,p[0]));else escolhe('video/*',true,l=>addVideos(l,p[0]));return 2},
+  'd.sobe':v=>{const p=dq(v);troca(p[0],p[1],-1);pag5()},'d.desce':v=>{const p=dq(v);troca(p[0],p[1],1);pag5()},'d.vis':v=>{const p=dq(v),x=p[0][p[1]];x.vis=x.vis===false;pag5()},
+  'd.tira':v=>{const p=dq(v);if(!confirm('Remover "'+p[0][p[1]].nome+'"?'))return 2;p[0].splice(p[1],1);pag5()},
+  orient:v=>{C.orient=v;if(yt)yt.e='';pag1();pag5();return 1},ytModo:v=>{C.ytModo=v;pag1();return 1},posModo:v=>{C.posModo=v;aviso={};pag2();pag3()},nmodo:v=>{C.noticias.modo=v;pag3();pag1();noticia()},inicio:v=>{C.inicio=v;pag4()},
   'g.ver':i=>{sel=C.galeria[i].id;roda=false;botaoRoda();pag1();previa(true);return 2},'g.sobe':i=>{troca(C.galeria,i,-1);pag1()},'g.desce':i=>{troca(C.galeria,i,1);pag1()},
   'g.vis':i=>{const x=C.galeria[i];x.vis=x.vis===false;pag1()},'g.som':i=>{const x=C.galeria[i];x.som=!x.som;pag1()},
   'g.tira':i=>{if(!confirm('Remover "'+C.galeria[i].nome+'" da galeria?'))return 2;C.galeria.splice(i,1);pag1();pag3()},
   'g.menos':i=>tempo(i,-5),'g.mais':i=>tempo(i,5),
-  add:v=>{if(v==='foto')escolhe('image/*',true,addFotos);else if(v==='video')escolhe('video/*',true,addVideos);else if(v==='yt'){yt=yt?null:{l:'',e:''};pag1();if(yt)$('#ytl').focus()}else{const x={id:novoId(),t:'noticia',nome:'Notícia em tela cheia',seg:15,vis:true,qr:0,fonteN:0};const m=manuaisOk(C)[0];if(m&&(C.noticias.modo==='manual'||!C.noticias.rss))x.fonteN=m.id;C.galeria.push(x);sel=x.id;pag1();if(!m&&!C.noticias.rss)alert('Cadastre uma notícia ou escolha um RSS na aba Notícias e QR para esta página aparecer.');return 1}return 2},
+  add:v=>{if(v==='foto')escolhe('image/*',true,l=>addFotos(l));else if(v==='video')escolhe('video/*',true,l=>addVideos(l));else if(v==='yt'){yt=yt?null:{l:'',e:''};pag1();if(yt)$('#ytl').focus()}else{const x={id:novoId(),t:'noticia',nome:'Notícia em tela cheia',seg:15,vis:true,qr:0,fonteN:0};const m=manuaisOk(C)[0];if(m&&(C.noticias.modo==='manual'||!C.noticias.rss))x.fonteN=m.id;C.galeria.push(x);sel=x.id;pag1();if(!m&&!C.noticias.rss)alert('Cadastre uma notícia ou escolha um RSS na aba Notícias e QR para esta página aparecer.');return 1}return 2},
   'yt.add':()=>{const l=txt(yt.l),id=ytId(l),sh=/\/shorts\//.test(l);yt.e=!id?'Cole um link do YouTube válido.':V()&&!sh?'A TV está na vertical: só aceita Shorts.':!V()&&sh?'A TV está na horizontal: não aceita Shorts.':'';if(yt.e){pag1();return 2}
     const x={id:novoId(),t:'youtube',nome:sh?'Shorts':'Vídeo do YouTube',yt:id,short:sh,som:false,vis:true,qr:0};C.galeria.push(x);sel=x.id;yt=null;pag1();return 1},
   cores:()=>{C.cores=Object.assign({},CORES);pag2()},'logo.env':()=>{umaImg(800,'image/png','logo',u=>{C.logo=u});return 2},'logo.tira':()=>{C.logo='';pag2()},
@@ -355,7 +402,7 @@ const AC={
 function tempo(i,d){const x=C.galeria[i];x.seg=Math.max(1,Math.min(600,(+x.seg||0)+d));$('[data-s="'+i+'"]').value=x.seg}
 addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){const s=b.dataset.a,k=s.indexOf(':'),n=k<0?s:s.slice(0,k),v=k<0?'':s.slice(k+1);const foco=s;
     const r=AC[n](/^\d+$/.test(v)?+v:v);if(r!==2)mudou(r===1);const f=document.querySelector('[data-a="'+foco+'"]');if(f&&f!==document.activeElement&&!f.disabled&&!document.activeElement.matches('input'))f.focus({preventScroll:true});return}
-  const a=e.target.closest('[data-aba]');if(a){$$('[data-aba]').forEach(x=>x.classList.toggle('on',x===a));$$('.aba').forEach(x=>x.classList.toggle('on',x.id==='a'+a.dataset.aba));if(a.dataset.aba==='4'&&aj)abreAj('');scrollTo(0,0)}});
+  const a=e.target.closest('[data-aba]');if(a){$$('[data-aba]').forEach(x=>x.classList.toggle('on',x===a));$$('.aba').forEach(x=>x.classList.toggle('on',x.id==='a'+a.dataset.aba));if(a.dataset.aba==='4'&&aj)abreAj('');if(a.dataset.aba==='5')pag5();scrollTo(0,0)}});
 const grava=(p,v)=>{const k=p.split('.'),u=k.pop();k.reduce((o,x)=>o[x],C)[u]=v};
 let tQ=0,tC=0,tN=0;
 addEventListener('input',e=>{const t=e.target,d=t.dataset;
@@ -392,7 +439,7 @@ $('#rodar').onclick=()=>{roda=!roda;botaoRoda();previa(true)};
 async function novidade(){try{ST.v=(await(await fetch('/api/version')).json()).v;UP=await pj('/api/atualiza');if(UP.nova){$('#nova').style.display='block';$('#nova').textContent='Há uma versão nova do app ('+UP.nova+'). Veja em Ajustes, Atualização.'}}catch(e){}if(!aj)pag4()}
 async function abre(){
   try{await estadoTv();const t=await(await api('/api/config',{cache:'no-store'})).json();C=padrao(t);
-    [].concat(C.galeria,C.qrs,C.noticias.manuais,C.apps||[],C.musica.mp3,C.musica.listas.spotify,C.musica.listas.ytm).forEach(x=>{if(x.id>ultId)ultId=x.id});
+    [].concat(C.galeria,C.qrs,C.noticias.manuais,C.apps||[],C.div.q.lado.itens,C.div.q.rod.itens,C.musica.mp3,C.musica.listas.spotify,C.musica.listas.ytm).forEach(x=>{if(x.id>ultId)ultId=x.id});
     APPS=(await(await api('/api/apps')).json()).sort((a,b)=>a.name.localeCompare(b.name));
     const novo=!C.apps;if(novo)C.apps=APPS.map(x=>({x,ic:daBib(x)})).filter(o=>o.ic!=='original').slice(0,6).map(o=>({id:novoId(),pkg:o.x.pkg,nome:o.x.name,ic:o.ic}));
     carregado=true;sit(true);tudo();previa(true);if(novo)salva();espaco();climaSt();noticia();novidade();vivo()

@@ -21,6 +21,9 @@ function padrao(c){
   var ml=c.musica.listas=Object.assign({spotify:[],ytm:[]},c.musica.listas||{});
   ['spotify','ytm'].forEach(function(f,i){var l=c.musica[f];if(typeof l==='string'&&l&&!ml[f].length)ml[f].push({id:i+1,nome:'',link:l});delete c.musica[f]});
   delete c.quiosque;
+  if(c.tema!=='dividida')c.tema='cheia';
+  var dv=c.div=Object.assign({lado:'dir',larg:25,rod:true,alt:25,canto:'lado'},c.div||{}),dq=dv.q||{};dv.q={};
+  ['lado','rod'].forEach(function(k){dv.q[k]=Object.assign({tipo:'midia',ajuste:'cover',qr:0},dq[k]||{});dv.q[k].itens=(dv.q[k].itens||[])});
   if(c.tvNome===undefined)c.tvNome='';if(c.avisar===undefined)c.avisar=true;
   var it={logo:'tl',relogio:'tc',clima:'tr',noticias:'bl',qr:'bc',insta:'br'},o=c.itens||{};c.itens={};
   for(var n in it)c.itens[n]=Object.assign({on:true,pos:it[n]},o[n]||{});
@@ -57,3 +60,14 @@ function todos(c,nuv){
 /* Playlists que dá para abrir, na ordem do painel. */
 function playlistBoa(f,l){return f==='spotify'?/(playlist|album|artist)[/:][A-Za-z0-9]+/.test(l||''):/[?&]list=[A-Za-z0-9_-]+/.test(l||'')}
 function playlists(c){var f=c.musica.fonte;return (c.musica.listas[f]||[]).map(function(x,i){return {id:x.id,link:x.link,nome:x.nome||'Playlist '+(i+1)}}).filter(function(x){return playlistBoa(f,x.link)})}
+/* Tema "telas divididas": medidas de cada quadro, na tela de 1920x1080 (ou 1080x1920). */
+function quadros(c){
+  var v=ehV(c),W=v?1080:1920,H=v?1920:1080,d=c.div,o={W:W,H:H,pri:{x:0,y:0,w:W,h:H}};
+  if(c.tema!=='dividida')return o;
+  var l=d.lado==='nao'?0:Math.round(W*d.larg/100),r=d.rod?Math.round(H*d.alt/100):0,e=d.lado==='esq',int=d.canto==='rod';
+  o.pri={x:e?l:0,y:0,w:W-l,h:H-r};
+  if(l)o.lado={x:e?0:W-l,y:0,w:l,h:int?H-r:H};
+  if(r)o.rod={x:e&&!int?l:0,y:H-r,w:int?W:W-l,h:r};
+  return o;
+}
+function itensQuadro(q){return q.itens.filter(function(x){return x.vis!==false&&x.url})}
