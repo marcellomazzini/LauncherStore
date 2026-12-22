@@ -1,0 +1,194 @@
+package br.tvindoor.app
+
+import android.content.Context
+import android.text.Html
+import android.util.Xml
+import org.json.JSONArray
+import org.json.JSONObject
+import org.xmlpull.v1.XmlPullParser
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
+
+/**
+ * Clima (MET Norway, CC BY 4.0; cidade pelo OpenStreetMap/Nominatim) e notícias por RSS.
+ * Tudo fica guardado na TV e só é pedido de novo depois do prazo, como os serviços exigem.
+ */
+class Online(private val ctx: Context) {
+    private val climaFile = File(ctx.filesDir, "clima.json")
+    private val geoFile = File(ctx.filesDir, "geo.json")
+    private val rssFile = File(ctx.filesDir, "rss.json")
+    private val ua = "TVIndoor/1.0 (+https://github.com/marcellomazzini/LauncherStore)"
+    private var climaRetry = 0L
+    private var rssRetry = 0L
+
+    private class Resp(val code: Int, val body: ByteArray, val expires: Long)
+
+    private fun get(url: String, max: Int = 4_000_000): Resp {
+        var u = URL(url)
+        for (i in 0..5) {
+            if (u.protocol != "http" && u.protocol != "https") throw Exception("endereço inválido")
+            val c = u.openConnection() as HttpURLConnection
+            c.connectTimeout = 10000; c.readTimeout = 15000; c.instanceFollowRedirects = false
+            c.setRequestProperty("User-Agent", ua)
+            try {
+                val code = c.responseCode
+                if (code in 300..399 && code != 304) {
+                    u = URL(u, c.getHeaderField("Location") ?: throw Exception("redirecionamento"))
+                    continue
+                }
+                if (code !in 200..299) throw Exception("HTTP $code")
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(16384)
+                c.inputStream.use { s ->
+                    while (true) {
+                        val n = s.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        if (out.size() > max) throw Exception("resposta grande demais")
+                    }
+                }
+                return Resp(code, out.toByteArray(), c.expiration)
+            } finally { c.disconnect() }
+        }
+        throw Exception("muitos redirecionamentos")
+    }
+
+    private fun read(f: File): JSONObject = try { JSONObject(f.readText()) } catch (e: Exception) { JSONObject() }
+
+    // ---------------------------------------------------------------- clima
+    @Synchronized
+    fun clima(cidade: String): JSONObject {
+        val city = cidade.trim()
+        if (city.isEmpty()) return JSONObject()
+        val now = System.currentTimeMillis()
+        var cache = read(climaFile)
+        val same = cache.optString("cidade") == city
+        if ((!same || now > cache.optLong("ate")) && now > climaRetry || (!same && climaRetry - now > 60_000)) {
+            try {
+                var geo = read(geoFile)
+                if (geo.optString("cidade") != city) {
+                    val r = JSONArray(String(get("https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=pt-BR&q=" +
+                        URLEncoder.encode(city, "UTF-8")).body, Charsets.UTF_8))
+                    if (r.length() == 0) { climaRetry = now + 60_000; return JSONObject().put("erro", "Cidade não encontrada") }
+                    val o = r.getJSONObject(0)
+                    geo = JSONObject().put("cidade", city).put("lat", o.getString("lat")).put("lon", o.getString("lon"))
+                    geoFile.writeText(geo.toString())
+                }
+                val f = { k: String -> String.format(Locale.US, "%.3f", geo.getString(k).toDouble()) }
+                val resp = get("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${f("lat")}&lon=${f("lon")}")
+                val ts = JSONObject(String(resp.body, Charsets.UTF_8)).getJSONObject("properties").getJSONArray("timeseries")
+                val horas = JSONArray()
+                for (i in 0 until minOf(ts.length(), 60)) {
+                    val t = ts.getJSONObject(i); val d = t.getJSONObject("data")
+                    val s = (d.optJSONObject("next_1_hours") ?: d.optJSONObject("next_6_hours"))
+                        ?.optJSONObject("summary")?.optString("symbol_code") ?: ""
+                    horas.put(JSONObject().put("t", iso(t.getString("time")))
+                        .put("g", d.getJSONObject("instant").getJSONObject("details").getDouble("air_temperature")).put("s", s))
+                }
+                // No mínimo 3 horas de cache, mais alguns minutos para espalhar os pedidos.
+                val ate = maxOf(resp.expires, now + 3 * 3600_000L) + (Math.random() * 600_000).toLong()
+                cache = JSONObject().put("cidade", city).put("ate", ate).put("horas", horas)
+                climaFile.writeText(cache.toString())
+            } catch (e: Exception) { climaRetry = now + 5 * 60_000 }
+        }
+        if (cache.optString("cidade") != city) return JSONObject().put("erro", "Sem internet")
+        val hs = cache.optJSONArray("horas") ?: return JSONObject()
+        var best: JSONObject? = null
+        for (i in 0 until hs.length()) {
+            val h = hs.getJSONObject(i)
+            if (best == null || Math.abs(h.getLong("t") - now) < Math.abs(best.getLong("t") - now)) best = h
+        }
+        if (best == null || Math.abs(best.getLong("t") - now) > 4 * 3600_000L) return JSONObject().put("erro", "Sem internet")
+        return JSONObject().put("cidade", city.substringBefore(",").trim()).put("graus", Math.round(best.getDouble("g"))).put("codigo", best.optString("s"))
+    }
+
+    private fun iso(s: String): Long {
+        val f = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+        f.timeZone = TimeZone.getTimeZone("UTC")
+        return f.parse(s)?.time ?: 0L
+    }
+
+    // ------------------------------------------------------------- notícias
+    @Synchronized
+    fun rss(urls: List<String>): JSONObject {
+        if (urls.isEmpty()) return JSONObject().put("itens", JSONArray())
+        val key = urls.joinToString("|")
+        val now = System.currentTimeMillis()
+        val cache = read(rssFile)
+        val same = cache.optString("fonte") == key
+        if (same && now < cache.optLong("ate")) return cache
+        if (same && now < rssRetry) return cache
+        var err = "Não foi possível ler o RSS"
+        for (u in urls) {
+            try {
+                val itens = parse(get(u).body, u)
+                if (itens.length() == 0) { err = "Nenhuma notícia nesse link"; continue }
+                val o = JSONObject().put("fonte", key).put("ate", now + 15 * 60_000).put("itens", itens)
+                rssFile.writeText(o.toString())
+                return o
+            } catch (e: Exception) { }
+        }
+        rssRetry = now + 2 * 60_000
+        return if (same) cache else JSONObject().put("itens", JSONArray()).put("erro", err)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun texto(s: String): String = Html.fromHtml(s).toString().replace(Regex("\\s+"), " ").trim()
+
+    private val imgTag = Regex("<img[^>]+src=[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE)
+
+    private fun parse(body: ByteArray, base: String): JSONArray {
+        val out = JSONArray()
+        val p = Xml.newPullParser()
+        try { p.setFeature(Xml.FEATURE_RELAXED, true) } catch (e: Exception) { }
+        try { p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false) } catch (e: Exception) { }
+        p.setInput(ByteArrayInputStream(body), null)
+        var dentro = false; var titulo = ""; var img = ""; var html = ""; var tag = ""
+        try {
+            while (out.length() < 15) {
+                when (p.next()) {
+                    XmlPullParser.END_DOCUMENT -> return out
+                    XmlPullParser.START_TAG -> {
+                        val n = p.name.lowercase()
+                        if (n == "item" || n == "entry") { dentro = true; titulo = ""; img = ""; html = "" }
+                        else if (dentro) {
+                            tag = n
+                            val u = p.getAttributeValue(null, "url") ?: p.getAttributeValue(null, "href") ?: ""
+                            val tipo = (p.getAttributeValue(null, "type") ?: "") + (p.getAttributeValue(null, "medium") ?: "")
+                            val ehImg = tipo.contains("image") || Regex("\\.(jpe?g|png|webp)(\\?.*)?$", RegexOption.IGNORE_CASE).containsMatchIn(u)
+                            if (u.isNotEmpty() && (n == "media:content" || n == "enclosure" || n == "content" || n == "link") && ehImg) img = u
+                            else if (n == "media:thumbnail" || n == "thumbnail") { if (img.isEmpty()) img = u }
+                        }
+                    }
+                    XmlPullParser.TEXT -> if (dentro) {
+                        val x = p.text ?: ""
+                        when (tag) {
+                            "title" -> titulo += x
+                            "imagem-destaque", "image", "imagem", "url" -> if (x.trim().startsWith("http")) img = x.trim()
+                            "description", "content:encoded", "encoded", "summary", "content" -> html += x
+                        }
+                    }
+                    XmlPullParser.END_TAG -> {
+                        val n = p.name.lowercase()
+                        if (n == "item" || n == "entry") {
+                            dentro = false
+                            if (img.isEmpty()) img = imgTag.find(html)?.groupValues?.get(1)
+                                ?: imgTag.find(html.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\""))?.groupValues?.get(1) ?: ""
+                            val t = texto(titulo)
+                            if (img.isNotEmpty()) img = try { URL(URL(base), img.replace("&amp;", "&")).toString() } catch (e: Exception) { "" }
+                            if (t.isNotEmpty()) out.put(JSONObject().put("t", t).put("img", img))
+                        }
+                        tag = ""
+                    }
+                }
+            }
+        } catch (e: Exception) { if (out.length() == 0) throw e }
+        return out
+    }
+}

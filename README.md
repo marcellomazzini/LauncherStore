@@ -1,2 +1,48 @@
-# LauncherStore
-Launcher para Marketing Indoor de Lojas em TV Android
+# TV Indoor
+
+Launcher para Android TV, Google TV e TV Box que transforma a TV do seu negócio em mídia indoor: fotos, vídeos, YouTube, notícias, clima, QR codes e Instagram, tudo gerenciado pelo celular no mesmo Wi-Fi. Sem conta e sem nuvem: fotos, vídeos e configurações ficam na própria TV.
+
+Feito a partir da [Tela de Boas-Vindas](https://github.com/marcellomazzini/Launcher-Airbnb-Booking). Os dois podem ficar instalados na mesma TV (o TV Indoor usa a porta 8090).
+
+**Baixar o APK:** [tv-indoor.apk](https://github.com/marcellomazzini/LauncherStore/releases/download/Atualizado/tv-indoor.apk) ou a página [Releases](https://github.com/marcellomazzini/LauncherStore/releases).
+
+## Instalar e conectar
+1. Leve o `tv-indoor.apk` para a TV por pendrive, pelo LocalSend ou pelo app Downloader (cole o link acima).
+2. Abra o arquivo e permita instalar de fontes desconhecidas.
+3. Abra o **TV Indoor**. Aparecem um QR code e um endereço, como `192.168.0.10:8090`.
+4. Com o celular no mesmo Wi-Fi, aponte a câmera ou digite o endereço no navegador. A tela da TV fecha sozinha.
+5. Monte a galeria. Tudo é salvo sozinho.
+6. Em **Ajustes**, crie um PIN e, se quiser, use o TV Indoor como launcher padrão para abrir junto com a TV.
+
+## O que dá para fazer
+- **Galeria:** fotos, vídeos, YouTube e páginas de notícia misturados, com ordem, mostrar/ocultar, tempo por foto, som por vídeo e transição. Sem limite de quantidade: o limite é o espaço da TV.
+- **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
+- **Itens por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
+- **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Cada foto ou vídeo escolhe o seu.
+- **Tela inicial** com até 6 apps, Wi-Fi e Bluetooth reais.
+
+No controle: **Voltar** sai da propaganda e a **seta para a direita** pula para o próximo item.
+
+## Formatos
+- Vídeos: prefira MP4 (H.264) em até 1080p. Outros formatos dependem da TV; o que não tocar é pulado.
+- YouTube: TV horizontal aceita só vídeos normais; vertical, só Shorts. O YouTube não permite nada por cima do player, então em tela cheia os itens somem até o vídeo acabar. Título, logo ou anúncios do YouTube podem aparecer. Para tela limpa, envie o arquivo do vídeo.
+
+## Recuperar o PIN pelo Telegram (opcional)
+1. No Telegram, fale com **@BotFather**, mande `/newbot` e copie o token.
+2. Abra o seu bot e mande "oi".
+3. Fale com **@userinfobot** para ver o seu Chat ID.
+4. No painel: **Ajustes > PIN > Recuperar o PIN pelo Telegram**. Cole os dois e toque em **Salvar e testar**.
+
+Sem Telegram, a saída é limpar os dados do app nas configurações do Android, o que apaga também a galeria.
+
+## Gerar o APK
+Cada envio para o ramo `main` gera o APK no GitHub Actions e atualiza a página Releases.
+
+Sem uma chave fixa, cada APK sai com uma assinatura diferente e a TV recusa instalar por cima: é preciso desinstalar, o que apaga a galeria. Para evitar, cadastre em **Settings > Secrets and variables > Actions**: `KEYSTORE_BASE64` (arquivo .p12 em base64), `KEYSTORE_PASSWORD` e `KEY_ALIAS`. Nunca envie a chave para o repositório.
+
+## Serviços e licenças
+- Clima: [MET Norway](https://api.met.no/), CC BY 4.0. Leia os [termos de uso](https://docs.api.met.no/doc/TermsOfService). Para distribuir em muitas TVs, eles pedem um servidor intermediário próprio.
+- Busca de cidade: © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright), via Nominatim.
+- Notícias: RSS da fonte escolhida. Confira se ela permite o uso no seu negócio.
+- Fontes: Inter e Bricolage Grotesque (SIL Open Font License, em `app/src/main/assets/fonts`).
+- Os ícones de apps são marcas dos respectivos donos.

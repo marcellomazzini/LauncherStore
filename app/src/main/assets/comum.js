@@ -1,0 +1,43 @@
+/* Regras usadas pela TV e pelo painel. Sintaxe simples de propósito: muitas TVs têm WebView antigo. */
+var REPO='marcellomazzini/LauncherStore';
+var LIB=[['Disney+','disney-plus'],['Downloader','downloader'],['Globoplay','globo-play'],['LocalSend','local-send'],['Netflix','netflix'],['Nuvio','nuvio'],['Pluto TV','pluto-tv'],['Prime Video','primevideo'],['RetroArch','retro-arch'],['SaimoTV','saimotv'],['SmartTube','smart-tube'],['Spotify','spotify'],['TuneIn','tune-in'],['TV ao Vivo','tv-ao-vivo'],['UniTV','unitv'],['YouTube','youtube']];
+var FONTES={ultimas:'Agência Brasil',economia:'Agência Brasil',esportes:'Agência Brasil'};
+var CORES={itens:'#ffffff',titulo:'#ffffff',destaque:'#d6d6da',fundo:'#111113'};
+var LUGARES={tl:'Canto superior esquerdo',tr:'Canto superior direito',bl:'Canto inferior esquerdo',br:'Canto inferior direito',tc:'Centro do topo',bc:'Centro do rodapé'};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function txt(s){return String(s==null?'':s).trim()}
+function corOk(h){return /^#[0-9a-f]{6}$/i.test(h||'')}
+function lum(h){function f(i){var c=parseInt(h.slice(i,i+2),16)/255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)}return .2126*f(1)+.7152*f(3)+.0722*f(5)}
+function contraste(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function padrao(c){
+  c=c||{};
+  var d={orient:'h',galeria:[],trans:'fade',ytModo:'cheia',posModo:'bloquear',nome:'',logo:'',cidade:'',insta:'',qrs:[],inicio:'home',espera:10};
+  for(var k in d)if(c[k]===undefined||c[k]===null)c[k]=d[k];
+  c.cores=Object.assign({},CORES,c.cores||{});
+  c.noticias=Object.assign({modo:'rss',rss:'',rssNome:'',rssLink:'',manuais:[]},c.noticias||{});
+  var it={logo:'tl',relogio:'tc',clima:'tr',noticias:'bl',qr:'bc',insta:'br'},o=c.itens||{};c.itens={};
+  for(var n in it)c.itens[n]=Object.assign({on:true,pos:it[n]},o[n]||{});
+  return c;
+}
+function ehV(c){return c.orient!=='h'}
+/* YouTube: horizontal só aceita vídeo normal; vertical só aceita Shorts. */
+function cabe(x,c){return x.t!=='youtube'||!!x.short===ehV(c)}
+function ytId(l){var m=/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/.exec(l||'');return m&&/youtu/.test(l)?m[1]:''}
+function link(s){s=txt(s);return s&&!/^[a-z][a-z0-9+.-]*:/i.test(s)?'https://'+s:s}
+function qrTexto(q){
+  var d=txt(q.dado);if(!d)return '';
+  if(q.tipo==='Instagram'){if(/instagram\.com/i.test(d))return link(d);return 'https://www.instagram.com/'+d.replace(/^@/,'').replace(/\s/g,'')+'/'}
+  if(q.tipo==='WhatsApp'){if(/wa\.me|whatsapp\.com/i.test(d))return link(d);var n=d.replace(/\D/g,'').replace(/^0+/,'');if(n.length<8)return '';return 'https://wa.me/'+(n.length<=11?'55'+n:n)}
+  if(q.tipo==='Pix')return d.replace(/[\r\n]+/g,'');
+  if(q.tipo==='Outro')return d;
+  return link(d);
+}
+function qrBom(q){return !!(q&&txt(q.t)&&(q.img||qrTexto(q)))}
+function qrSvg(t){
+  try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];var q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:1,margin:0,scalable:true})}catch(e){return ''}
+}
+function fonteRss(c){return c.noticias.rss==='outro'?(txt(c.noticias.rssNome)||'Notícias'):(FONTES[c.noticias.rss]||'')}
+function manuaisOk(c){return c.noticias.manuais.filter(function(m){return txt(m.t)})}
+function arroba(s){s=txt(s).replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/[\/?].*$/,'');return s?'@'+s.replace(/^@/,''):''}
+function achar(l,id){for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null}
+function versao(s){var m=/(\d+)\.(\d+)/.exec(s||'');return m?[+m[1],+m[2]]:null}

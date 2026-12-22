@@ -1,0 +1,11 @@
+build/
+.gradle/
+local.properties
+*.iml
+.idea/
+*.p12
+*.jks
+*.keystore
+KEYSTORE_BASE64.txt
+SEGREDOS-GITHUB.txt
+chave/
