@@ -775,7 +775,10 @@ function musVigia(){
   if(n-MU.cala<(tocou?30000:[60000,120000,300000,600000][Math.min(3,MU.tent||0)]))return;
   if(!tocou)MU.tent=(MU.tent||0)+1;musPl(1);
 }
-window.musicaCmd=function(c){
+window.musicaCmd=function(c,r){
+  // A playlist acabou de ser colada no painel e ainda não chegou aqui: busca e tenta de novo.
+  var alvo=/^(?:tocar|abrir):(\d+)$/.exec(c);
+  if(alvo&&!r&&(!C.musica.on||!(musExt()?playlists(C):C.musica.mp3).some(function(x){return x.id===+alvo[1]}))){carrega();setTimeout(function(){musicaCmd(c,1)},2500);return}
   if(!C.musica.on)return;
   var q=/^(?:tocar|abrir):(\d+)$/.exec(c);
   if(musExt()){

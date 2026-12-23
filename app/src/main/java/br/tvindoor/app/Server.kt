@@ -213,7 +213,17 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/musica" && session.method == Method.GET -> json(Musica.estado(ctx, musica))
                 uri == "/api/musica" -> {
                     val c = body(session).optString("cmd")
-                    if (c in listOf("play", "pause", "proxima", "anterior") || Regex("(tocar|abrir):\\d{1,16}").matches(c)) MainActivity.inst?.js("if(window.musicaCmd)musicaCmd('$c')")
+                    val abre = Regex("(tocar|abrir):\\d{1,16}").matches(c)
+                    if (!abre && c !in listOf("play", "pause", "proxima", "anterior")) return notFound()
+                    val manda = { MainActivity.inst?.js("if(window.musicaCmd)musicaCmd('$c')"); Unit }
+                    val m = MainActivity.inst
+                    if (m == null || (abre && !m.naFrente)) {
+                        // Do Android 10 em diante, um app fora da tela só abre outro com a permissão de cobrir a tela.
+                        if (android.os.Build.VERSION.SDK_INT >= 29 && !Musica.podeCobrir(ctx))
+                            return json(JSONObject().put("erro", "O TV Indoor não está aberto na tela da TV. Abra o TV Indoor na TV e toque de novo.").toString())
+                        Ligou.traz(ctx)
+                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ manda() }, if (m == null) 7000L else 2000L)
+                    } else manda()
                     OK()
                 }
                 uri == "/api/musica/link" && session.method == Method.POST -> json(JSONObject().put("link", Musica.linkInteiro(body(session).optString("link"))).toString())

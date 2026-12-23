@@ -24,11 +24,16 @@ object Ligou {
         if (!quer(app)) return
         val h = Handler(Looper.getMainLooper())
         for (t in longArrayOf(2000, 12000)) h.postDelayed({
-            if (MainActivity.inst?.naFrente != true) try {
-                app.startActivity(Intent(app, MainActivity::class.java).putExtra("volta", true)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
-            } catch (e: Exception) { }
+            traz(app)
         }, t)
+    }
+
+    /** Põe o TV Indoor na frente, se ainda não estiver. */
+    fun traz(c: Context) {
+        if (MainActivity.inst?.naFrente != true) try {
+            c.applicationContext.startActivity(Intent(c, MainActivity::class.java).putExtra("volta", true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        } catch (e: Exception) { }
     }
 
     fun vigia(c: Context) {

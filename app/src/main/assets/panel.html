@@ -352,7 +352,7 @@ const PG={
     h+=bt('Usar os 6 apps padrão','a.seis')+'<div class="d">TV ao Vivo, YouTube, Netflix, Spotify, Arquivos e Google Drive. O que não estiver instalado abre a loja da TV.</div>';
     return h+'</div>'},
   musica(){const m=C.musica,ext=m.fonte==='spotify'||m.fonte==='ytm';
-    let h='<div class="c">'+topoAj('Música ambiente','Toca por cima da propaganda',m.on,'m.on')+seg(2,[['radio','Rádio online'],['mp3','Minhas músicas'],['spotify','Spotify'],['ytm','YouTube Music']],m.fonte,'m.fonte');
+    let h='<div class="c">'+topoAj('Música ambiente','Toca por cima da propaganda',m.on,'m.on')+seg(2,[['radio','Rádio online'],['mp3','Minhas músicas'],['spotify','Spotify'],['ytm','YouTube Music']],m.fonte,'m.fonte')+(ext?'<div class="er" id="mav" role="status">'+musAv()+'</div>':'');
     if(m.fonte==='radio')h+=cx('Link da rádio (MP3 ou AAC)',m.radio,'musica.radio','https://','inputmode="url" autocapitalize="off"');
     if(m.fonte==='mp3'){h+=m.mp3.map((x,i)=>'<div class="e"><div class="li"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:600">'+esc(x.nome)+tocaAgora(x.id)+'</span>'+mover('mp',i,m.mp3.length)+bi(X,'mp.tira:'+i,'Remover '+esc(x.nome))+'</div></div>').join('')+bt('+ Enviar músicas (MP3)','m.envia','p')+'<div class="d">'+(m.mp3.length>1?'Tocam nesta ordem. Depois da última, volta para a primeira.':m.mp3.length?'Com uma música só, ela repete.':'Envie quantas quiser. Tocam mesmo sem internet.')+'</div>'}
     if(ext){const l=m.listas[m.fonte];
@@ -439,6 +439,11 @@ let tLk=0;
 function veLink(i){const l=C.musica.listas[C.musica.fonte],x=l&&l[i],e=$('[data-lkm="'+i+'"]');if(!x)return;if(e)e.textContent=linkRuim(x.link);clearTimeout(tLk);
   if(C.musica.fonte==='spotify'&&/spotify\.(app\.)?link/i.test(x.link))tLk=setTimeout(async()=>{let u='';try{u=(await(await envia('/api/musica/link',{link:txt(x.link)})).json()).link}catch(z){}
     if(u){x.link=u;pag4();mudou()}else if(e)e.textContent='Não consegui abrir este link curto. No Spotify do celular, abra a playlist no navegador e copie o endereço que começa com open.spotify.com.'},700)}
+async function mandaMus(cmd,ok){
+  if(!C.musica.on){alert('A música está desligada. Ligue no botão do topo, ao lado de Música ambiente.');return}
+  try{const j=await(await envia('/api/musica',{cmd})).json();if(j.erro){alert(j.erro);return}if(ok)ok();[900,4000,9000].forEach(t=>setTimeout(vivo,t))}
+  catch(e){alert('A TV não respondeu. Confira se ela está ligada e no mesmo Wi-Fi.')}}
+const musAv=()=>C.musica.on&&!MS.tocando?esc(MS.erro||MS.aviso||''):'';
 const musSt=()=>!C.musica.on?'Desligada':MS.erro||(!MS.tocando&&MS.aviso)?esc(MS.erro||MS.aviso):MS.tocando?'Tocando'+(MS.nome?': '+esc(MS.nome):''):'Parada';
 const caixa=()=>!SOM?'Verificando…':SOM.btNome?'Conectada: '+esc(SOM.btNome):SOM.bt==='sem'?'Esta TV não tem Bluetooth':SOM.bt==='desligado'?'Bluetooth desligado':'Nenhuma caixa conectada';
 function nuvSt(){const n=NV;if(!n)return '<div class="d">Verificando…</div>';if(!C.nuvem.on)return '<div class="d">Desligada</div>';
@@ -467,7 +472,7 @@ async function vivo(){
   if(!carregado||!$('#a4'))return;
   try{
     if(C.nuvem.on||aj==='nuvem'){const a=NV&&JSON.stringify(NV.itens),c=NV&&NV.chave;NV=await pj('/api/nuvem');if(a!==JSON.stringify(NV.itens)){previa();pag1()}if(aj==='nuvem'){if(c!==NV.chave)pag4();else troca1('#nvs',nuvSt())}}
-    if(aj==='musica'){const t=MS.tocando,cb=MS.cobre;MS=await pj('/api/musica');SOM=await pj('/api/som');if(cb!==MS.cobre&&!digita())pag4();$$('[data-ta]').forEach(e=>{e.textContent=MS.tocando&&MS.id===+e.dataset.ta?'Tocando agora':''});troca1('#mst',musSt());troca1('#cxb',caixa());if(t!==MS.tocando&&$('#mtp')){$('#mtp').textContent=MS.tocando?'Pausar':'Tocar';$('#mtp').dataset.a='m.cmd:'+(MS.tocando?'pause':'play')}}
+    if(aj==='musica'){const t=MS.tocando,cb=MS.cobre;MS=await pj('/api/musica');SOM=await pj('/api/som');if(cb!==MS.cobre&&!digita())pag4();$$('[data-ta]').forEach(e=>{e.textContent=MS.tocando&&MS.id===+e.dataset.ta?'Tocando agora':''});troca1('#mst',musSt());troca1('#mav',musAv());troca1('#cxb',caixa());if(t!==MS.tocando&&$('#mtp')){$('#mtp').textContent=MS.tocando?'Pausar':'Tocar';$('#mtp').dataset.a='m.cmd:'+(MS.tocando?'pause':'play')}}
     {const a=PO&&JSON.stringify(PO.itens),c=PO&&PO.chave+PO.conta+PO.fase,k=PO&&PO.chave;PO=await pj('/api/posts');if(a!==JSON.stringify(PO.itens)||k!==PO.chave){previa();if(!digita()){pag1();pag2();if(aj==='auto')pag4()}}if(aj==='chaves'&&c!==PO.chave+PO.conta+PO.fase&&!digita())pag4();$$('[data-pst]').forEach(e=>{const h=posSt();if(e.innerHTML!==h)e.innerHTML=h})}
     LV=await pj('/api/live');troca1('#lst',livSt());
     if(aj==='chaves'&&!NV)NV=await pj('/api/nuvem');
@@ -646,7 +651,7 @@ const AC={
   'a.bib':i=>{bib=bib===C.apps[i].id?0:C.apps[i].id;pag4();return 2},'a.ic':v=>{const k=v.indexOf('.');C.apps[+v.slice(0,k)].ic=v.slice(k+1);bib=0;pag4()},'a.env':i=>{umaImg(800,'image/png','app',u=>{C.apps[i].ic='enviado';C.apps[i].img=u;bib=0});return 2},
   
   aj:k=>{abreAj(k||'');return 2},
-  'f.ligar':()=>{C.ligar=C.ligar===false;pag4()},'m.on':()=>{C.musica.on=!C.musica.on;pag4()},'m.fonte':v=>{C.musica.fonte=v;pag4()},'m.som':v=>{C.musica.som=v;pag4()},'m.cmd':v=>{envia('/api/musica',{cmd:v}).then(()=>setTimeout(vivo,900)).catch(()=>{});return 2},'m.abre':v=>{const lk=txt((C.musica.listas[C.musica.fonte].find(x=>x.id===v)||{}).link);if(!lk||linkRuim(lk)){alert(lk?linkRuim(lk):'Cole o link da playlist primeiro.');return 2}envia('/api/musica',{cmd:'abrir:'+v}).then(()=>setTimeout(vivo,900)).catch(()=>{});alert('Olhe para a TV. Se o aplicativo pedir conta ou perfil, escolha com o controle. Se a playlist abrir parada, dê play. Depois, a TV volta para a propaganda. Se não voltar, aperte '+(MS.fire?'Voltar':'Home')+'.');return 2},'m.envia':()=>{escolhe('audio/*,.mp3,.m4a',true,addMus);return 2},
+  'f.ligar':()=>{C.ligar=C.ligar===false;pag4()},'m.on':()=>{C.musica.on=!C.musica.on;pag4()},'m.fonte':v=>{C.musica.fonte=v;pag4()},'m.som':v=>{C.musica.som=v;pag4()},'m.cmd':v=>{mandaMus(v);return 2},'m.abre':v=>{const lk=txt((C.musica.listas[C.musica.fonte].find(x=>x.id===v)||{}).link);if(!lk||linkRuim(lk)){alert(lk?linkRuim(lk):'Cole o link da playlist primeiro.');return 2}mandaMus('abrir:'+v,()=>alert('Olhe para a TV. Se o aplicativo pedir conta ou perfil, escolha com o controle. Se a playlist abrir parada, dê play. Depois, a TV volta para a propaganda. Se não voltar, aperte '+(MS.fire?'Voltar':'Home')+'.'));return 2},'m.envia':()=>{escolhe('audio/*,.mp3,.m4a',true,addMus);return 2},
   'pl.add':()=>{C.musica.listas[C.musica.fonte].push({id:novoId(),nome:'',link:''});pag4()},'pl.tira':i=>{C.musica.listas[C.musica.fonte].splice(i,1);pag4()},'pl.sobe':i=>{troca(C.musica.listas[C.musica.fonte],i,-1);pag4()},'pl.desce':i=>{troca(C.musica.listas[C.musica.fonte],i,1);pag4()},
   'mp.tira':i=>{C.musica.mp3.splice(i,1);pag4()},'mp.sobe':i=>{troca(C.musica.mp3,i,-1);pag4()},'mp.desce':i=>{troca(C.musica.mp3,i,1);pag4()},
   'u$.tipo':v=>{C.dolar.tipo=v;pag2();dolarSt()},'u$.info':()=>{C.dolar.info=!C.dolar.info;pag2();dolarSt()},
