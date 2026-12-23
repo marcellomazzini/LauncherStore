@@ -14,22 +14,26 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Chave de assinatura fixa (se os Secrets existirem)
+      # Todas as versões saem com a mesma assinatura: é isso que deixa a TV instalar a nova por cima da antiga.
+      - name: Chave de assinatura
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          CHAVE: ${{ secrets.CHAVE_TVINDOOR }}
+          DIGITAL: "83:41:33:A1:28:67:88:8C:A7:FE:16:76:C7:DB:0D:3E:14:51:0B:75:80:81:1B:46:6C:14:A9:D9:84:0C:75:D1"
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/telas.p12"
-            echo "KEYSTORE_PATH=$RUNNER_TEMP/telas.p12" >> "$GITHUB_ENV"
-            echo "Assinando com a chave fixa."
-          else
-            echo "Sem chave fixa: o APK sera assinado com a chave de debug."
+          if [ -z "$CHAVE" ]; then
+            echo "::error::Falta o segredo CHAVE_TVINDOOR em Settings, Secrets and variables, Actions. O APK não foi gerado."; exit 1
           fi
+          CHAVE=$(printf '%s' "$CHAVE" | tr -d '[:space:]')
+          SENHA="${CHAVE%%.*}"; echo "::add-mask::$SENHA"
+          if ! printf '%s' "${CHAVE#*.}" | base64 -d > "$RUNNER_TEMP/tvindoor.p12" 2>/dev/null ||
+             ! keytool -list -v -keystore "$RUNNER_TEMP/tvindoor.p12" -storepass "$SENHA" 2>/dev/null | grep -qF "$DIGITAL"; then
+            echo "::error::O segredo CHAVE_TVINDOOR está incompleto ou é de outra chave. Copie o texto inteiro de novo."; exit 1
+          fi
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/tvindoor.p12" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$SENHA" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=tvindoor" >> "$GITHUB_ENV"
       - run: chmod +x gradlew
-      - env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-        run: ./gradlew assembleDebug --no-daemon -PbuildNumber=${{ github.run_number }}
+      - run: ./gradlew assembleDebug --no-daemon -PbuildNumber=${{ github.run_number }}
       - run: mv app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/tv-indoor.apk
       - uses: actions/upload-artifact@v4
         with:

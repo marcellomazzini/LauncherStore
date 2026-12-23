@@ -55,6 +55,23 @@ object Actions {
         }
     }
 
+    /** O app do ícone não está instalado: abre o equivalente do Android ou a loja. */
+    fun semApp(ctx: Context, pkg: String) {
+        fun ver(u: String) = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u))
+        val ok = when (pkg) {
+            "@tv" -> first(ctx, Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.Channels.CONTENT_URI))
+            "@arquivos" -> first(ctx, Intent(Intent.ACTION_VIEW).setDataAndType(android.net.Uri.parse("content://com.android.externalstorage.documents/root/primary"), "vnd.android.document/root"),
+                ver("market://search?q=gerenciador%20de%20arquivos&c=apps"))
+            else -> first(ctx, ver("market://details?id=$pkg"), ver("https://play.google.com/store/apps/details?id=$pkg"))
+        }
+        toast(ctx, when {
+            pkg == "@tv" && !ok -> "Esta TV não tem app de TV ao vivo. Use o botão de entrada do controle"
+            ok && pkg.startsWith("@") -> return
+            ok -> "App não instalado. Instale pela loja"
+            else -> "App não instalado nesta TV. Troque no painel, em Ajustes, Tela inicial"
+        })
+    }
+
     fun wifi(ctx: Context) {
         if (!first(ctx, Intent(Settings.ACTION_WIFI_SETTINGS),
                 tv("com.android.tv.settings.connectivity.NetworkActivity"),

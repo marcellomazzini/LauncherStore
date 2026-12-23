@@ -14,7 +14,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** Acha outras TVs com o app no mesmo Wi-Fi e copia a montagem para elas. */
-class Tvs(private val media: File, private val cfg: () -> JSONObject, private val chaves: (String) -> List<Pair<String, String>>) {
+class Tvs(private val midia: Midia, private val cfg: () -> JSONObject, private val chaves: (String) -> List<Pair<String, String>>) {
     private val porta = 8090
     @Volatile private var copia = JSONObject().put("fase", "parado")
     @Volatile private var copiando = false
@@ -142,7 +142,7 @@ class Tvs(private val media: File, private val cfg: () -> JSONObject, private va
         var i = 0
         passo(0, nomes.size)
         for (n in nomes) {
-            val f = File(media, File(n).name)
+            val f = midia.acha(n)
             if (f.exists()) {
                 val tem = pede(ip, "GET", "/api/tem?nome=${f.name}&tam=${f.length()}", null).optBoolean("tem")
                 if (!tem) {

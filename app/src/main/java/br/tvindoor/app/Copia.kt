@@ -12,11 +12,13 @@ import java.util.zip.ZipOutputStream
 
 /** Cópia de segurança em um .zip: ajustes e arquivos da galeria. Não inclui a chave do Google nem o que vem da nuvem e do Instagram. */
 object Copia {
-    fun grava(cfg: String, media: File, saida: OutputStream) {
+    fun grava(cfg: String, midia: Midia, saida: OutputStream) {
         ZipOutputStream(saida.buffered(65536)).use { z ->
             z.setLevel(Deflater.NO_COMPRESSION)
             z.putNextEntry(ZipEntry("config.json")); z.write(cfg.toByteArray(Charsets.UTF_8)); z.closeEntry()
-            media.listFiles()?.filter { !it.name.startsWith("nuvem-") && !it.name.startsWith("insta-") && !it.name.endsWith(".part") && cfg.contains(it.name) }?.forEach { f ->
+            // "\/media/" é como o JSON do Android escreve a barra.
+            Regex("/media\\\\?/([A-Za-z0-9_-]+\\.[a-z0-9]{1,5})").findAll(cfg).map { it.groupValues[1] }.distinct()
+                .filter { !it.startsWith("nuvem-") && !it.startsWith("insta-") }.map { midia.acha(it) }.filter { it.exists() }.forEach { f ->
                 z.putNextEntry(ZipEntry("media/" + f.name)); f.inputStream().use { it.copyTo(z, 65536) }; z.closeEntry()
             }
         }
@@ -34,7 +36,7 @@ object Copia {
     }
 
     /** Devolve o config.json da cópia, já com os arquivos no lugar. */
-    fun le(entrada: InputStream, tam: Long, media: File): String {
+    fun le(entrada: InputStream, tam: Long, midia: Midia): String {
         val l = Limite(entrada, tam)
         var cfg = ""
         val z = ZipInputStream(l.buffered(65536))
@@ -43,9 +45,9 @@ object Copia {
             if (e.name == "config.json") cfg = z.readBytes().toString(Charsets.UTF_8)
             else if (Regex("media/[A-Za-z0-9_-]+\\.[a-z0-9]{1,5}").matches(e.name)) {
                 val n = e.name.removePrefix("media/")
-                val tmp = File(media, "$n.part")
+                val tmp = midia.novo(n)
                 tmp.outputStream().use { z.copyTo(it, 65536) }
-                if (!tmp.renameTo(File(media, n))) tmp.delete()
+                midia.fecha(tmp, n)
             }
         }
         val b = ByteArray(65536)

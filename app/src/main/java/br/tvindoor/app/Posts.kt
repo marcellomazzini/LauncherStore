@@ -15,7 +15,7 @@ import java.net.URLEncoder
  * Últimos posts de uma conta profissional do Instagram (API oficial, com login do Instagram).
  * O código de acesso vale 60 dias; a TV renova sozinha a cada semana.
  */
-class Posts(private val ctx: Context, private val media: File, private val cfg: () -> JSONObject) {
+class Posts(private val ctx: Context, private val midia: Midia, private val cfg: () -> JSONObject) {
     private val listaFile = File(ctx.filesDir, "posts.json")
     private val chaveFile = File(ctx.filesDir, "posts-chave.json")
     private val base = "https://graph.instagram.com"
@@ -87,16 +87,16 @@ class Posts(private val ctx: Context, private val media: File, private val cfg: 
         } catch (e: Exception) { }
     }
 
-    private fun baixa(url: String, f: File) {
-        if (f.exists()) return
+    private fun baixa(url: String, nome: String): File {
+        midia.acha(nome).let { if (it.exists()) return it }
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15000; c.readTimeout = 60000
         if (c.responseCode !in 200..299) throw Falha("O Instagram não entregou um arquivo.")
-        if (c.contentLength > ctx.filesDir.usableSpace - 200_000_000L) throw Falha("A TV está sem espaço para os posts.")
-        val tmp = File(media, f.name + ".part")
+        if (c.contentLength > midia.livrePara(nome) - Midia.FOLGA) throw Falha("A TV está sem espaço para os posts.")
+        val tmp = midia.novo(nome)
         try {
             c.inputStream.use { e -> FileOutputStream(tmp).use { s -> e.copyTo(s, 65536) } }
-            if (!tmp.renameTo(f)) throw Falha("Não foi possível gravar na TV.")
+            return midia.fecha(tmp, nome) ?: throw Falha("Não foi possível gravar na TV.")
         } finally { tmp.delete() }
     }
 
@@ -116,13 +116,11 @@ class Posts(private val ctx: Context, private val media: File, private val cfg: 
             val video = m.optString("media_type") == "VIDEO" || Regex("\\.mp4(\\?|$)").containsMatchIn(u)
             if (u.isEmpty() || (tipo == "fotos" && video) || (tipo == "videos" && !video)) continue
             val id = m.getString("id").replace(Regex("[^0-9A-Za-z_]"), "")
-            val f = File(media, "insta-$id." + if (video) "mp4" else "jpg")
-            baixa(u, f)
+            val f = baixa(u, "insta-$id." + if (video) "mp4" else "jpg")
             val o = JSONObject().put("id", "i$id").put("t", if (video) "video" else "foto").put("nome", m.optString("caption").replace(Regex("\\s+"), " ").take(60).ifEmpty { "Post do Instagram" })
                 .put("url", "/media/" + f.name).put("legenda", m.optString("caption").take(600)).put("data", m.optString("timestamp").take(10))
             if (video) {
-                val c = File(media, "insta-$id-capa.jpg")
-                if (m.optString("thumbnail_url").isNotEmpty()) try { baixa(m.getString("thumbnail_url"), c); o.put("thumb", "/media/" + c.name) } catch (e: Exception) { }
+                if (m.optString("thumbnail_url").isNotEmpty()) try { val c = baixa(m.getString("thumbnail_url"), "insta-$id-capa.jpg"); o.put("thumb", "/media/" + c.name) } catch (e: Exception) { }
                 try {
                     val r = MediaMetadataRetriever(); r.setDataSource(f.path)
                     val n = { k: Int -> r.extractMetadata(k)?.toIntOrNull() ?: 0 }
@@ -142,7 +140,7 @@ class Posts(private val ctx: Context, private val media: File, private val cfg: 
         novo.renameTo(listaFile)
         pedido = forma
         val usados = listaFile.readText()
-        media.listFiles()?.forEach { if (it.name.startsWith("insta-") && !usados.contains(it.name) && System.currentTimeMillis() - it.lastModified() > 600_000) it.delete() }
+        midia.limpa({ it.startsWith("insta-") && !usados.contains(it) }, 600_000)
         if (itens.length() == 0) throw Falha("Nenhum post desse tipo foi encontrado nesta conta.")
     }
 }

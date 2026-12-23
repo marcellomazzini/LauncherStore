@@ -15,7 +15,7 @@ import java.net.Inet4Address
 import java.net.NetworkInterface
 
 class MainActivity : Activity() {
-    companion object { @Volatile var inst: MainActivity? = null }
+    companion object { @Volatile var inst: MainActivity? = null; private const val GRAVAR = "android.permission.WRITE_EXTERNAL_STORAGE" }
 
     fun requestHome() {
         if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -65,6 +65,23 @@ class MainActivity : Activity() {
         setContentView(web)
         web.requestFocus()
         web.loadUrl(home)
+        // Até o Android 10, gravar na pasta Downloads pede permissão. Do 11 em diante, não.
+        if (android.os.Build.VERSION.SDK_INT <= 29 && checkSelfPermission(GRAVAR) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(GRAVAR), 79)
+        val f = android.content.IntentFilter().apply {
+            addAction(android.content.Intent.ACTION_MEDIA_MOUNTED); addAction(android.content.Intent.ACTION_MEDIA_REMOVED)
+            addAction(android.content.Intent.ACTION_MEDIA_UNMOUNTED); addAction(android.content.Intent.ACTION_MEDIA_BAD_REMOVAL); addDataScheme("file")
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(pendrive, f, RECEIVER_NOT_EXPORTED) else registerReceiver(pendrive, f)
+    }
+
+    private val pendrive = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context, i: android.content.Intent) { Server.inst?.midia?.remontou() }
+    }
+
+    override fun onRequestPermissionsResult(codigo: Int, p: Array<out String>, r: IntArray) {
+        super.onRequestPermissionsResult(codigo, p, r)
+        if (codigo == 79) Server.inst?.midia?.remontou()
     }
 
     @Suppress("DEPRECATION")
@@ -86,7 +103,7 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra("volta", false) == true) return // voltou sozinho depois de abrir a música
         web.evaluateJavascript("if(window.irInicio)irInicio()", null)
     }
-    override fun onDestroy() { if (inst === this) inst = null; super.onDestroy() }
+    override fun onDestroy() { try { unregisterReceiver(pendrive) } catch (e: Exception) { }; if (inst === this) inst = null; super.onDestroy() }
     @Volatile var naFrente = false
     override fun onPause() {
         naFrente = false
@@ -128,7 +145,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 val i = packageManager.getLeanbackLaunchIntentForPackage(pkg)
                     ?: packageManager.getLaunchIntentForPackage(pkg)
-                if (i != null) startActivity(i)
+                if (i != null) try { startActivity(i) } catch (e: Exception) { } else Actions.semApp(this@MainActivity, pkg)
             }
         }
 

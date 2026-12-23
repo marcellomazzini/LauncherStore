@@ -25,7 +25,8 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
 - **Itens por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
 - **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Cada foto ou vídeo escolhe o seu.
-- **Tela inicial** com até 6 apps, Wi-Fi e Bluetooth reais.
+- **Tela inicial** com até 6 apps, Wi-Fi e Bluetooth reais. Ordem padrão: TV ao Vivo, YouTube, Netflix, Spotify, Arquivos e Google Drive.
+- **Onde guardar:** fotos em `Download/Imagens`, vídeos em `Download/Vídeos` e músicas em `Download/Músicas`, na memória da TV, em um pendrive ou em um cartão. Ao trocar, os arquivos são movidos. Algumas TVs não liberam o pendrive para os apps.
 - **Música ambiente:** rádio online, arquivos MP3, Spotify ou YouTube Music. Vídeos com som ficam mudos enquanto a música toca.
 - **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
 - **Conteúdos automáticos:** cotação do dólar, live do YouTube com volta automática e posts do Instagram.
@@ -89,7 +90,7 @@ Uma barra com os botões aparece por 3 segundos. No YouTube as teclas funcionam,
 ## Gerar o APK
 Cada envio para o ramo `main` gera o APK no GitHub Actions e atualiza a página Releases.
 
-Sem uma chave fixa, cada APK sai com uma assinatura diferente e a TV recusa instalar por cima: é preciso desinstalar, o que apaga a galeria. Salve antes em **Ajustes > Cópia de segurança** e restaure depois. Para atualizar direto, sem esses passos, cadastre em **Settings > Secrets and variables > Actions**: `KEYSTORE_BASE64` (arquivo .p12 em base64), `KEYSTORE_PASSWORD` e `KEY_ALIAS`. Nunca envie a chave para o repositório.
+Todas as versões usam a mesma chave de assinatura, então a TV instala a nova por cima da antiga, sem perder nada. A chave fica no segredo `CHAVE_TVINDOOR`, em **Settings > Secrets and variables > Actions**. Sem ele o APK não é gerado. Guarde uma cópia em lugar seguro e nunca envie para o repositório: se ela se perder, será preciso desinstalar para trocar de chave. As versões até a 1.4 não tinham chave fixa; delas para a seguinte é preciso desinstalar uma última vez (salve antes em **Ajustes > Cópia de segurança**).
 
 ## Serviços e licenças
 - Clima: [MET Norway](https://api.met.no/), CC BY 4.0. Leia os [termos de uso](https://docs.api.met.no/doc/TermsOfService). Para distribuir em muitas TVs, eles pedem um servidor intermediário próprio.

@@ -169,7 +169,7 @@ button:focus{outline:0}
 <script>
 var $=function(i){return document.getElementById(i)},A=window.Android;
 var PREVIA=/[?&]previa=1/.test(location.search);
-var C=padrao({}),bruto='',tela='',clima={},noticias=[],vazio=true,pausado=false;
+var INST=null,C=padrao({}),bruto='',tela='',clima={},noticias=[],vazio=true,pausado=false;
 var ARTE='<img class="arte" alt="" src="/lib/tv-indoor.webp">';
 var DEMO='<div class="tx"><h2 class="t">Divulgue na<br>sua televisão</h2></div>'+ARTE;
 
@@ -257,16 +257,22 @@ function desenhaHome(){
     var b=$('play');b.style.background=des;b.style.color=tx;b.innerHTML='<svg width="40" height="44" viewBox="0 0 40 44"><path d="M4 3L37 22L4 41Z" fill="'+tx+'"/></svg>Iniciar propaganda';
     var l=lista(),x=null;for(var i=0;i<l.length&&!x;i++)if(l[i].thumb||l[i].t==='youtube')x=l[i];
     $('mini').innerHTML=x?'<img class="f" alt="" src="'+esc(x.thumb||'https://i.ytimg.com/vi/'+x.yt+'/hqdefault.jpg')+'">':'<div class="esc demo">'+DEMO+'</div>';
-    var ap=(C.apps||[]).filter(function(a){return a.pkg}).slice(0,6);
+    var ap=(C.apps||(INST?appsPadrao(INST):[])).filter(function(a){return a.pkg}).slice(0,6);
     $('dock').style.display=ap.length?'flex':'none';
     $('dock').innerHTML=ap.map(function(a,i){
       var u=a.ic==='enviado'?a.img:a.ic&&a.ic!=='original'?'/lib/apps/'+a.ic+'.png':'';
       return '<button class="tile'+(u?' bn':'')+'" data-i="'+i+'" aria-label="'+esc(a.nome)+'"><img alt="" src="'+esc(u||'/api/appicon?pkg='+encodeURIComponent(a.pkg))+'">'+(u?'':'<span>'+esc(a.nome)+'</span>')+'</button>'}).join('');
-    [].slice.call(document.querySelectorAll('.tile')).forEach(function(b){b.onclick=function(){var p=ap[+b.getAttribute('data-i')].pkg;A&&A.launch(p)}});
+    [].slice.call(document.querySelectorAll('.tile')).forEach(function(b){b.onclick=function(){abreApp(ap[+b.getAttribute('data-i')].pkg)}});
     tique();
   });
 }
 $('play').onclick=function(){iniciar()};
+/* "@tv" e "@arquivos": procura na hora, para valer também para um app instalado depois. */
+function abreApp(p){
+  if(!A)return;if(p.charAt(0)!=='@'){A.launch(p);return}
+  var s=SEIS.filter(function(x){return x[2]===p})[0];
+  fetch('/api/apps',{cache:'no-store'}).then(function(r){return r.json()}).then(function(l){A.launch(s&&achaApp(s,l)||p)}).catch(function(){A.launch(p)});
+}
 /* ---------- ajustes ---------- */
 var avNova='';
 function linhas(){
@@ -571,6 +577,7 @@ function aplica(t){
     else{if(x.som!==atual.som){var v=$('midia').querySelector('video');if(v)v.muted=mudo(x)}atual=x;sobrepoe()}
   }
 }
+if(!PREVIA)fetch('/api/apps').then(function(r){return r.json()}).catch(function(){return []}).then(function(l){INST=l;if(!C.apps&&tela==='home')desenhaHome()});
 function carrega(){fetch('/api/config',{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){if(t!==bruto){var p=!bruto;aplica(t);if(p)comeca()}}).catch(function(){})}
 function puxaClima(){if(!txt(C.cidade))return;var q=C.cidade;fetch('/api/clima',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(q!==C.cidade)return;var a=JSON.stringify(clima);clima=j;if(a!==JSON.stringify(j)){if(tela==='home'&&!PREVIA)desenhaHome();else sobrepoe()}if(j.erro)setTimeout(puxaClima,65000)}).catch(function(){})}
 function puxaNoticias(){if(C.noticias.modo==='manual'||!C.noticias.rss){noticias=[];return}fetch('/api/noticias',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){noticias=j.itens||[];sobrepoe();if(PREVIA&&atual&&atual.t==='noticia')toca(atual)}).catch(function(){})}
@@ -781,7 +788,7 @@ $('nvS').onclick=function(){
   fetch('/api/atualiza',{method:'POST'}).catch(function(){});
   var i=setInterval(function(){if(tela!=='novo'){clearInterval(i);return}
     fetch('/api/atualiza?so=1',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
-      $('nvP').textContent=j.fase==='baixando'?'Baixando: '+j.pct+'%':j.fase==='assinatura'?'Esta TV não aceita a versão nova por cima da atual. No painel do celular, abra Ajustes, Atualização e siga os passos para não perder a galeria.':j.msg||'Preparando...';
+      $('nvP').textContent=j.fase==='baixando'?'Baixando: '+j.pct+'%':j.fase==='assinatura'?'A versão nova tem outra assinatura e não instala por cima. No painel do celular, abra Ajustes, Atualização e siga os passos para não perder a galeria.':j.msg||'Preparando...';
       if(j.fase==='assinatura'||j.fase==='erro')clearInterval(i);
     }).catch(function(){})},1500);
 };

@@ -16,13 +16,13 @@ import java.io.File
 import java.io.FileInputStream
 
 class Server(private val ctx: Context) : NanoHTTPD(8090) {
-    private val media = File(ctx.filesDir, "media").also { it.mkdirs() }
+    val midia = Midia(ctx)
     private val cfgFile = File(ctx.filesDir, "config.json")
     private val online = Online(ctx)
-    private val nuvem = Nuvem(ctx, media) { cfg() }
+    private val nuvem = Nuvem(ctx, midia) { cfg() }
     private val live = Live(ctx, { cfg() }) { nuvem.chave() }
-    private val posts = Posts(ctx, media) { cfg() }
-    private val tvs = Tvs(media, { cfg() }) { parte ->
+    private val posts = Posts(ctx, midia) { cfg() }
+    private val tvs = Tvs(midia, { cfg() }) { parte ->
         if (parte == "nuvem") listOf("/api/nuvem/chave" to nuvem.chave())
         else listOf("/api/live/chave" to live.chavePropria().ifEmpty { nuvem.chave() }, "/api/posts/chave" to posts.chave())
     }
@@ -33,6 +33,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     init {
         inst = this
         File(ctx.filesDir, "pin.txt").delete(); File(ctx.filesDir, "tg.json").delete() // versões antigas tinham PIN
+        Thread { Thread.sleep(20_000); midia.arruma() }.start()
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
             .scheduleWithFixedDelay({ try { nuvem.tique() } catch (e: Throwable) { } }, 20, 60, java.util.concurrent.TimeUnit.SECONDS)
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
@@ -178,8 +179,9 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri.startsWith("/fonts/") -> asset("fonts/" + uri.removePrefix("/fonts/"), "font/woff2")
                 uri == "/api/clima" -> json(online.clima(cfg().optString("cidade")).toString())
                 uri == "/api/noticias" -> json(online.rss(rssUrls()).toString())
-                uri == "/api/espaco" -> json(JSONObject()
-                    .put("livre", ctx.filesDir.usableSpace).put("total", ctx.filesDir.totalSpace).toString())
+                uri == "/api/espaco" -> json(JSONObject().put("livre", midia.livre()).toString())
+                uri == "/api/guardar" && session.method == Method.GET -> json(midia.estado().toString())
+                uri == "/api/guardar" -> resultado(midia.escolhe(body(session).optString("local")))
                 uri == "/api/quem" -> json(JSONObject().put("app", "tvindoor").put("nome", cfg().optString("tvNome"))
                     .put("orient", cfg().optString("orient", "h")).put("v", appVersion()).put("id", agencia.id).put("vivo", live.atual().isNotEmpty())
                     .put("trava", agencia.acesso() == "agencia").toString())
@@ -190,7 +192,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     json(JSONObject().put("outros", o).put("rev", rev()).put("via", via(session)).toString())
                 }
                 uri == "/api/tem" -> json(JSONObject().put("tem", (session.parms["nome"] ?: "").let {
-                    NOME.matches(it) && File(media, it).length() == session.parms["tam"]?.toLongOrNull() && File(media, it).exists() }).toString())
+                    NOME.matches(it) && midia.acha(it).let { f -> f.exists() && f.length() == session.parms["tam"]?.toLongOrNull() } }).toString())
                 uri == "/api/nuvem" && session.method == Method.GET -> json(nuvem.estado().toString())
                 uri == "/api/nuvem" -> { session.parseBody(HashMap()); nuvem.agora(); OK() }
                 uri == "/api/nuvem/chave" && session.method == Method.POST -> { nuvem.salvaChave(body(session).optString("chave")); OK() }
@@ -255,9 +257,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         novo.writeText(text)
         if (!novo.renameTo(cfgFile)) cfgFile.writeText(text) // troca de uma vez: queda de luz não estraga o arquivo
         // limpa arquivos que não são mais usados (ignora os enviados há menos de 10 min)
-        media.listFiles()?.forEach {
-            if (!it.name.startsWith("nuvem-") && !it.name.startsWith("insta-") && !text.contains(it.name) && System.currentTimeMillis() - it.lastModified() > 3_600_000) it.delete()
-        }
+        midia.limpa({ !it.startsWith("nuvem-") && !it.startsWith("insta-") && !text.contains(it) }, 3_600_000)
     }
 
     private fun OK() = json("{\"ok\":true}")
@@ -290,7 +290,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         val texto = if (cfgFile.exists()) cfgFile.readText() else "{}"
         val e = java.io.PipedInputStream(262144)
         val o = java.io.PipedOutputStream(e)
-        Thread { try { Copia.grava(texto, media, o) } catch (x: Exception) { try { o.close() } catch (y: Exception) { } } }.start()
+        Thread { try { Copia.grava(texto, midia, o) } catch (x: Exception) { try { o.close() } catch (y: Exception) { } } }.start()
         val dia = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
         return newChunkedResponse(Response.Status.OK, "application/zip", e)
             .apply { addHeader("Content-Disposition", "attachment; filename=\"tv-indoor-$dia.zip\"") }
@@ -301,8 +301,8 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         fun erro(m: String) = newFixedLengthResponse(Response.Status.BAD_REQUEST, "application/json; charset=utf-8",
             JSONObject().put("error", m).toString()).apply { closeConnection(true) }
         if (len <= 0) return erro("Arquivo vazio.")
-        if (len > ctx.filesDir.usableSpace - 200_000_000L) return erro("A TV está sem espaço para esta cópia.")
-        return try { grava(Copia.le(s.inputStream, len, media)); OK() }
+        if (len > midia.livre() - Midia.FOLGA) return erro("Não há espaço para esta cópia no local escolhido.")
+        return try { grava(Copia.le(s.inputStream, len, midia)); OK() }
         catch (e: Exception) { erro("Este arquivo não é uma cópia do TV Indoor.") }
     }
 
@@ -312,15 +312,15 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         fun erro(m: String) = newFixedLengthResponse(Response.Status.BAD_REQUEST, "application/json; charset=utf-8",
             JSONObject().put("error", m).toString()).apply { closeConnection(true) }
         if (len <= 0) return erro("Arquivo vazio.")
-        if (len > ctx.filesDir.usableSpace - 200_000_000L) return erro("A TV está sem espaço para este arquivo.")
         val q = s.parms
         val slot = (q["slot"] ?: "file").lowercase().replace(Regex("[^a-z0-9]"), "").take(12).ifEmpty { "file" }
         val ext = (q["ext"] ?: "").lowercase().replace(Regex("[^a-z0-9]"), "").take(5).ifEmpty { "bin" }
         // Cópia entre TVs mantém o nome, para não enviar o mesmo arquivo duas vezes.
         val pedido = q["nome"] ?: ""
-        val name = if (NOME.matches(pedido) && !File(media, pedido).exists()) pedido
+        val name = if (NOME.matches(pedido) && !midia.acha(pedido).exists()) pedido
             else "$slot-${System.currentTimeMillis()}-${(100..999).random()}.$ext"
-        val tmp = File(media, "$name.part")
+        val tmp = midia.novo(name)
+        if (len > tmp.parentFile!!.usableSpace - Midia.FOLGA) return erro("Não há espaço para este arquivo no local escolhido.")
         try {
             java.io.BufferedOutputStream(java.io.FileOutputStream(tmp), 262144).use { out ->
                 val buf = ByteArray(65536)
@@ -332,7 +332,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     left -= n
                 }
             }
-            if (!tmp.renameTo(File(media, name))) throw Exception("gravação")
+            midia.fecha(tmp, name) ?: throw Exception("gravação")
         } catch (e: Exception) { tmp.delete(); return erro("O envio foi interrompido.") }
         return json(JSONObject().put("url", "/media/$name").toString())
     }
@@ -388,7 +388,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     }
 
     private fun file(n: String, range: String?): Response {
-        val f = File(media, File(n).name)
+        val f = midia.acha(n)
         if (!f.exists()) return notFound()
         // Vídeo do iPhone (.mov) costuma ser H.264: com o tipo mp4 o player da TV aceita.
         val mime = if (f.extension.lowercase() in listOf("mov", "m4v")) "video/mp4"

@@ -1,6 +1,17 @@
 /* Regras usadas pela TV e pelo painel. Sintaxe simples de propósito: muitas TVs têm WebView antigo. */
 var REPO='marcellomazzini/LauncherStore';
-var LIB=[['Disney+','disney-plus'],['Downloader','downloader'],['Globoplay','globo-play'],['LocalSend','local-send'],['Netflix','netflix'],['Nuvio','nuvio'],['Pluto TV','pluto-tv'],['Prime Video','primevideo'],['RetroArch','retro-arch'],['SaimoTV','saimotv'],['SmartTube','smart-tube'],['Spotify','spotify'],['TuneIn','tune-in'],['TV ao Vivo','tv-ao-vivo'],['UniTV','unitv'],['YouTube','youtube']];
+var LIB=[['Disney+','disney-plus'],['Downloader','downloader'],['Globoplay','globo-play'],['LocalSend','local-send'],['Netflix','netflix'],['Nuvio','nuvio'],['Pluto TV','pluto-tv'],['Prime Video','primevideo'],['RetroArch','retro-arch'],['SaimoTV','saimotv'],['SmartTube','smart-tube'],['Spotify','spotify'],['TuneIn','tune-in'],['TV ao Vivo','tv-ao-vivo'],['UniTV','unitv'],['YouTube','youtube'],['Arquivos','arquivos'],['Google Drive','google-drive']];
+/* Os 6 apps da tela inicial, nesta ordem. "@" é uma função da TV: o app muda conforme a marca. */
+var SEIS=[
+  ['TV ao Vivo','tv-ao-vivo','@tv',['com.google.android.tv','com.android.tv','com.mediatek.wwtv.tvcenter','org.droidtv.playtv','com.tcl.tv','com.sony.dtv.tvx'],/^(tv|livetv|tvaovivo|aovivo|canais|canaisaovivo|livechannels)$/],
+  ['YouTube','youtube','com.google.android.youtube.tv',['com.google.android.youtube.tv','com.google.android.youtube','com.amazon.firetv.youtube'],/^youtube$/],
+  ['Netflix','netflix','com.netflix.ninja',['com.netflix.ninja','com.netflix.mediaclient'],/^netflix$/],
+  ['Spotify','spotify','com.spotify.tv.android',['com.spotify.tv.android','com.spotify.music'],/^spotify/],
+  ['Arquivos','arquivos','@arquivos',['com.google.android.documentsui','com.android.documentsui','com.droidlogic.FileBrower','com.softwinner.TvdFileManager','com.lonelycatgames.Xplore','com.alphainventor.filemanager','com.cxinventor.file.explorer'],/arquivos|^files$|filemanager|fileexplorer|filebrowser|explorador/],
+  ['Google Drive','google-drive','com.google.android.apps.docs',['com.google.android.apps.docs'],/^(google)?drive$/]];
+function simples(s){s=String(s||'').toLowerCase();if(s.normalize)s=s.normalize('NFD');return s.replace(/[^a-z0-9]/g,'')}
+function achaApp(p,apps){var i,j;for(i=0;i<p[3].length;i++)for(j=0;j<apps.length;j++)if(apps[j].pkg===p[3][i])return p[3][i];for(j=0;j<apps.length;j++)if(p[4].test(simples(apps[j].name)))return apps[j].pkg;return ''}
+function appsPadrao(apps){return SEIS.map(function(p,i){return {id:i+1,pkg:achaApp(p,apps)||p[2],nome:p[0],ic:p[1]}})}
 var FONTES={ultimas:'Agência Brasil',economia:'Agência Brasil',esportes:'Agência Brasil'};
 var CORES={itens:'#ffffff',titulo:'#ffffff',destaque:'#d6d6da',fundo:'#111113'};
 var LUGARES={tl:'Canto superior esquerdo',tr:'Canto superior direito',bl:'Canto inferior esquerdo',br:'Canto inferior direito',tc:'Centro do topo',bc:'Centro do rodapé'};

@@ -17,7 +17,7 @@ import java.net.URLEncoder
  * Pasta pública do Google Drive ("qualquer pessoa com o link").
  * A lista só troca depois que os arquivos novos terminam de baixar, então a TV nunca fica sem propaganda.
  */
-class Nuvem(private val ctx: Context, private val media: File, private val cfg: () -> JSONObject) {
+class Nuvem(private val ctx: Context, private val midia: Midia, private val cfg: () -> JSONObject) {
     private val listaFile = File(ctx.filesDir, "nuvem.json")
     private val chaveFile = File(ctx.filesDir, "nuvem-chave.txt")
     @Volatile private var fase = "parado"
@@ -127,15 +127,15 @@ class Nuvem(private val ctx: Context, private val media: File, private val cfg: 
             val nome = f.optString("name")
             val marca = f.optString("md5Checksum", f.optString("modifiedTime")).replace(Regex("[^A-Za-z0-9]"), "").takeLast(12)
             val ext = if (video) nome.substringAfterLast('.', "mp4").lowercase().replace(Regex("[^a-z0-9]"), "").take(5).ifEmpty { "mp4" } else "jpg"
-            val destino = File(media, "nuvem-$fid-$marca.$ext")
+            var destino = midia.acha("nuvem-$fid-$marca.$ext")
+            val tmp = midia.novo(destino.name)
             try {
                 if (!destino.exists()) {
-                    if (f.optLong("size") > ctx.filesDir.usableSpace - 200_000_000L) throw Falha("sem espaço")
-                    val tmp = File(media, destino.name + ".part")
+                    if (f.optLong("size") > midia.livrePara(destino.name) - Midia.FOLGA) throw Falha("sem espaço")
                     val c = abre("https://www.googleapis.com/drive/v3/files/$fid?alt=media&supportsAllDrives=true&key=$key", fid, f.optString("resourceKey"))
                     c.inputStream.use { e -> FileOutputStream(tmp).use { s -> e.copyTo(s, 65536) } }
                     if (!video) reduz(tmp)
-                    if (!tmp.renameTo(destino)) throw Falha("gravação")
+                    destino = midia.fecha(tmp, destino.name) ?: throw Falha("gravação")
                 }
                 val o = JSONObject().put("id", "n$fid").put("t", if (video) "video" else "foto")
                     .put("nome", nome.substringBeforeLast('.')).put("url", "/media/" + destino.name)
@@ -147,7 +147,7 @@ class Nuvem(private val ctx: Context, private val media: File, private val cfg: 
                 }
                 itens.put(o)
             } catch (e: Throwable) {
-                File(media, destino.name + ".part").delete()
+                tmp.delete()
                 // Queda de internet no meio: mantém a lista antiga inteira e tenta na próxima.
                 if (e is java.io.IOException) throw e
                 pulados++
@@ -165,9 +165,7 @@ class Nuvem(private val ctx: Context, private val media: File, private val cfg: 
     /** Apaga o que saiu da pasta. Espera um pouco porque a TV pode estar mostrando o arquivo. */
     private fun limpa() {
         val usados = salvo().toString()
-        media.listFiles()?.forEach {
-            if (it.name.startsWith("nuvem-") && !usados.contains(it.name) && System.currentTimeMillis() - it.lastModified() > 600_000) it.delete()
-        }
+        midia.limpa({ it.startsWith("nuvem-") && !usados.contains(it) }, 600_000)
     }
 
     /** Foto de celular vem enorme (e às vezes HEIC): grava em JPG, em pé, no tamanho da tela. */
