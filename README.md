@@ -24,18 +24,19 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Ajustes na própria TV:** a engrenagem abre um menu por cima da tela inicial, com painel, Wi-Fi, Bluetooth, launcher padrão e atualização.
 - **Logotipo sem fundo:** o fundo liso sai sozinho ao enviar.
 - **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
-- **Itens por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
+- **Widgets por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
+- **Notícia em tela cheia** com imagem, título e fonte, do RSS, manual ou das duas, uma por vez. O QR Code da notícia completa é opcional.
 - **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Cada foto ou vídeo escolhe o seu.
 - **Tela inicial** com até 6 apps, Wi-Fi e Bluetooth reais. Ordem padrão: TV ao Vivo, YouTube, Netflix, Spotify, Arquivos e Google Drive.
 - **Banner e rodapé** aceitam as mesmas opções do quadro principal: fotos, vídeos, YouTube, notícias, QR code, tempo, som e transição. Quadro em pé aceita só Shorts; deitado, só vídeos normais.
 - **Remover** um item no painel apaga o arquivo e a miniatura da TV na hora.
 - **Onde guardar:** fotos em `Download/Imagens`, vídeos em `Download/Vídeos` e músicas em `Download/Músicas`, na memória da TV, em um pendrive ou em um cartão. Ao trocar, os arquivos são movidos. Algumas TVs não liberam o pendrive para os apps.
-- **Música ambiente:** rádio online, arquivos MP3, Spotify ou YouTube Music. Vídeos com som ficam mudos enquanto a música toca.
+- **Música ambiente:** aba própria no painel, com TuneIn (16 rádios favoritas ou o link de outra), Rádio Corporativa (link público do SoundCloud), Spotify ou YouTube Music. Vídeos com som ficam mudos enquanto a música toca.
 - **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
 - **Programação de Conteúdo (em Ajustes):** horários como almoço e jantar, com conteúdo próprio, que entram por cima e saem sozinhos.
 - **Ao vivo:** live do YouTube pelo link, em uma TV ou em todas do mesmo Wi-Fi, com volta automática.
 - **Instagram:** escolha posts para misturar com as suas fotos ou use só o feed, atualizado sozinho.
-- **Dólar** comercial e turismo, em Itens.
+- **Dólar** comercial e turismo, em Widgets.
 - **Outras TVs:** copie a montagem para as TVs do mesmo Wi-Fi.
 - **Cópia de segurança** e **atualização** pelo painel.
 
@@ -66,7 +67,7 @@ O Spotify não permite uso em lojas, bares e restaurantes. Tocar música em púb
 
 As músicas e as playlists tocam na ordem do painel. No fim da última, volta para a primeira; se houver só uma, ela recomeça. Para a TV perceber o fim da playlist, desligue a repetição e a reprodução automática no Spotify ou no YouTube Music. A troca acontece depois de cerca de 30 segundos de silêncio.
 
-O Spotify e o YouTube Music precisam estar instalados na TV, com a conta aberta. Eles tocam em segundo plano. Na primeira vez, **Tocar** mostra o app na TV para entrar na conta e dar play. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Ajustes > Música ambiente > Permitir na TV**. Se a TV não tiver essa opção:
+O Spotify e o YouTube Music precisam estar instalados na TV, com a conta aberta. Eles tocam em segundo plano. Na primeira vez, **Tocar** mostra o app na TV para entrar na conta e dar play. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Música > Permitir na TV**. Se a TV não tiver essa opção:
 
 **Fire TV:** a Amazon não deixa trocar o launcher, então o TV Indoor abre sozinho quando ela liga ou acorda (**Ajustes > Abrir ao ligar a TV**). Na Fire OS 7 é direto. Na Fire OS 8, precisa da permissão abaixo. O botão Home sempre vai para a tela da Amazon.
 
@@ -91,7 +92,7 @@ Uma barra com os botões aparece por 3 segundos. No YouTube as teclas funcionam,
 - A tela se ajusta sozinha a HD, Full HD e 4K. Em TVs que rodam o Android em 4K, as fotos são enviadas em até 3840 pixels.
 - Telas divididas: o painel mostra a medida ideal de cada quadro. Vídeos em vários quadros ao mesmo tempo podem travar em TVs simples; nesse caso, use fotos no banner e no rodapé.
 - Vídeos: prefira MP4 (H.264) em até 1080p. Outros formatos dependem da TV; o que não tocar é pulado.
-- YouTube: TV horizontal aceita só vídeos normais; vertical, só Shorts. O YouTube não permite nada por cima do player, então em tela cheia os itens somem até o vídeo acabar. Título, logo ou anúncios do YouTube podem aparecer. Para tela limpa, envie o arquivo do vídeo.
+- YouTube: TV horizontal aceita só vídeos normais; vertical, só Shorts. O YouTube não permite nada por cima do player, então em tela cheia os widgets somem até o vídeo acabar. Título, logo ou anúncios do YouTube podem aparecer. Para tela limpa, envie o arquivo do vídeo.
 
 ## Gerar o APK
 Cada envio para o ramo `main` gera o APK no GitHub Actions e atualiza a página Releases.

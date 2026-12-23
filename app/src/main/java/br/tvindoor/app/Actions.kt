@@ -78,6 +78,7 @@ object Actions {
     }
 
     fun wifi(ctx: Context) {
+        if (Musica.fire && first(ctx, amzSettings("com.amazon.tv.settings.v2.tv.network.NetworkActivity"), amzOld("com.amazon.tv.settings.tv.network.NetworkActivity"))) return
         if (!first(ctx, Intent(Settings.ACTION_WIFI_SETTINGS),
                 tv("com.android.tv.settings.connectivity.NetworkActivity"),
                 amzSettings("com.amazon.tv.settings.v2.tv.network.NetworkActivity"),
@@ -87,6 +88,15 @@ object Actions {
     }
 
     fun bluetooth(ctx: Context) {
+        // Na Fire TV, o atalho comum do Android existe mas não abre nada: ela tem os dela.
+        if (Musica.fire) {
+            val tela = "tv.controllers_bluetooth_devices.ControllersAndBluetoothActivity"
+            if (first(ctx, Intent("com.amazon.device.settings.action.INPUT_DEVICES"), amzSettings("com.amazon.tv.settings.v2.$tela"),
+                    Intent("com.amazon.device.settings.action.HURLEY"), amzOld("com.amazon.tv.settings.$tela"))) return
+            first(ctx, Intent(Settings.ACTION_SETTINGS))
+            toast(ctx, "Abra Configurações, Controles e dispositivos Bluetooth, Outros dispositivos Bluetooth")
+            return
+        }
         if (!first(ctx, Intent(Settings.ACTION_BLUETOOTH_SETTINGS),
                 tv("com.android.tv.settings.accessories.AddAccessoryActivity"),
                 tv("com.android.tv.settings.accessories.BluetoothAccessoryActivity"),

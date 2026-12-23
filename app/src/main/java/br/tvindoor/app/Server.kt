@@ -177,6 +177,11 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri.startsWith("/lib/") -> libAsset(uri.removePrefix("/lib/"))
                 uri.startsWith("/fonts/") -> asset("fonts/" + uri.removePrefix("/fonts/"), "font/woff2")
                 uri == "/api/clima" -> json(online.clima(cfg().optString("cidade")).toString())
+                uri == "/api/radio" -> {
+                    val som = Links.radio(session.parms["l"] ?: "")
+                    if (som.isEmpty()) notFound()
+                    else newFixedLengthResponse(Response.Status.TEMPORARY_REDIRECT, "text/plain", "").apply { addHeader("Location", som); addHeader("Cache-Control", "no-store") }
+                }
                 uri == "/api/noticias" -> json(online.rss(rssUrls()).toString())
                 uri == "/api/espaco" -> json(JSONObject().put("livre", midia.livre()).toString())
                 uri == "/api/guardar" && session.method == Method.GET -> json(midia.estado().toString())
@@ -229,7 +234,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     } else manda()
                     OK()
                 }
-                uri == "/api/musica/link" && session.method == Method.POST -> json(JSONObject().put("link", Musica.linkInteiro(body(session).optString("link"))).toString())
+                uri == "/api/musica/link" && session.method == Method.POST -> json(body(session).optString("link").let { JSONObject().put("link", if (it.contains("soundcloud")) Links.soundcloud(it) else Musica.linkInteiro(it)).toString() })
                 uri == "/api/som" -> json(Status.json(ctx))
                 uri == "/api/version" -> json(JSONObject().put("v", appVersion()).toString())
                 uri == "/api/default" && session.method == Method.POST -> {
@@ -360,7 +365,6 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
 
     private fun rssUrls(): List<String> {
         val n = cfg().optJSONObject("noticias") ?: return emptyList()
-        if (n.optString("modo", "rss") == "manual") return emptyList()
         val eb = "https://agenciabrasil.ebc.com.br"
         return when (val r = n.optString("rss")) {
             "outro" -> n.optString("rssLink").trim().let { if (it.isEmpty()) emptyList() else listOf(if (it.startsWith("http")) it else "https://$it") }

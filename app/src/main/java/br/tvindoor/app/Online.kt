@@ -167,6 +167,7 @@ class Online(private val ctx: Context) {
         for (u in urls) {
             try {
                 val itens = parse(get(u).body, u)
+                fotos(itens)
                 if (itens.length() == 0) { err = "Nenhuma notícia nesse link"; continue }
                 val o = JSONObject().put("fonte", key).put("ate", now + 15 * 60_000).put("itens", itens)
                 rssFile.writeText(o.toString())
@@ -175,6 +176,23 @@ class Online(private val ctx: Context) {
         }
         rssRetry = now + 2 * 60_000
         return if (same) cache else JSONObject().put("itens", JSONArray()).put("erro", err)
+    }
+
+    private val ogImg = listOf(
+        Regex("<meta[^>]+(?:property|name)=[\"'](?:og:image|twitter:image)[\"'][^>]+content=[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE),
+        Regex("<meta[^>]+content=[\"']([^\"']+)[\"'][^>]+(?:property|name)=[\"'](?:og:image|twitter:image)[\"']", RegexOption.IGNORE_CASE))
+
+    /** Nem todo RSS traz a foto: nesse caso, usa a imagem de compartilhar da própria matéria. */
+    private fun fotos(itens: JSONArray) {
+        val l = (0 until minOf(10, itens.length())).map { itens.getJSONObject(it) }.filter { it.optString("img").isEmpty() && it.optString("l").isNotEmpty() }
+        val t = l.map { x -> Thread {
+            try {
+                val h = String(get(x.getString("l"), 3_000_000).body, Charsets.UTF_8)
+                ogImg.firstNotNullOfOrNull { r -> r.find(h) }?.let { val u = URL(URL(x.getString("l")), it.groupValues[1].replace("&amp;", "&")).toString(); synchronized(itens) { x.put("img", u) } }
+            } catch (e: Exception) { }
+        }.apply { isDaemon = true; start() } }
+        val fim = System.currentTimeMillis() + 9000
+        for (x in t) x.join(maxOf(1, fim - System.currentTimeMillis()))
     }
 
     @Suppress("DEPRECATION")
@@ -188,17 +206,18 @@ class Online(private val ctx: Context) {
         try { p.setFeature(Xml.FEATURE_RELAXED, true) } catch (e: Exception) { }
         try { p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false) } catch (e: Exception) { }
         p.setInput(ByteArrayInputStream(body), null)
-        var dentro = false; var titulo = ""; var img = ""; var html = ""; var tag = ""
+        var dentro = false; var titulo = ""; var img = ""; var html = ""; var tag = ""; var lk = ""
         try {
             while (out.length() < 15) {
                 when (p.next()) {
                     XmlPullParser.END_DOCUMENT -> return out
                     XmlPullParser.START_TAG -> {
                         val n = p.name.lowercase()
-                        if (n == "item" || n == "entry") { dentro = true; titulo = ""; img = ""; html = "" }
+                        if (n == "item" || n == "entry") { dentro = true; titulo = ""; img = ""; html = ""; lk = "" }
                         else if (dentro) {
                             tag = n
                             val u = p.getAttributeValue(null, "url") ?: p.getAttributeValue(null, "href") ?: ""
+                            if (n == "link" && lk.isEmpty() && (p.getAttributeValue(null, "rel") ?: "alternate") == "alternate") lk = p.getAttributeValue(null, "href") ?: ""
                             val tipo = (p.getAttributeValue(null, "type") ?: "") + (p.getAttributeValue(null, "medium") ?: "")
                             val ehImg = tipo.contains("image") || Regex("\\.(jpe?g|png|webp)(\\?.*)?$", RegexOption.IGNORE_CASE).containsMatchIn(u)
                             if (u.isNotEmpty() && (n == "media:content" || n == "enclosure" || n == "content" || n == "link") && ehImg) img = u
@@ -209,6 +228,7 @@ class Online(private val ctx: Context) {
                         val x = p.text ?: ""
                         when (tag) {
                             "title" -> titulo += x
+                            "link" -> if (x.isNotBlank()) lk = x.trim()
                             "imagem-destaque", "image", "imagem", "url" -> if (x.trim().startsWith("http")) img = x.trim()
                             "description", "content:encoded", "encoded", "summary", "content" -> html += x
                         }
@@ -221,7 +241,8 @@ class Online(private val ctx: Context) {
                                 ?: imgTag.find(html.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\""))?.groupValues?.get(1) ?: ""
                             val t = texto(titulo)
                             if (img.isNotEmpty()) img = try { URL(URL(base), img.replace("&amp;", "&")).toString() } catch (e: Exception) { "" }
-                            if (t.isNotEmpty()) out.put(JSONObject().put("t", t).put("img", img))
+                            lk = try { URL(URL(base), lk.replace("&amp;", "&")).toString().takeIf { lk.isNotEmpty() } ?: "" } catch (e: Exception) { "" }
+                            if (t.isNotEmpty()) out.put(synchronized(out) { JSONObject().put("t", t).put("img", img).put("l", lk) })
                         }
                         tag = ""
                     }

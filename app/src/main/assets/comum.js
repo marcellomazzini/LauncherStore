@@ -13,6 +13,10 @@ function simples(s){s=String(s||'').toLowerCase();if(s.normalize)s=s.normalize('
 function achaApp(p,apps){var i,j;for(i=0;i<p[3].length;i++)for(j=0;j<apps.length;j++)if(apps[j].pkg===p[3][i])return p[3][i];for(j=0;j<apps.length;j++)if(p[4].test(simples(apps[j].name)))return apps[j].pkg;return ''}
 function appsPadrao(apps){return SEIS.map(function(p,i){return {id:i+1,pkg:achaApp(p,apps)||p[2],nome:p[0],ic:p[1]}})}
 var FONTES={ultimas:'Agência Brasil',economia:'Agência Brasil',esportes:'Agência Brasil'};
+/* Rádios favoritas, com o link de compartilhar do TuneIn. */
+var RADIOS=[['Classic Pan','seUu3'],['Antena 1','seAGM'],['Alpha','seldb'],['Scalla','seIod'],['Nova Brasil','selgc'],['Rock 89','seFet'],['Kiss','sekHv'],['Jovem Pan','seO42'],['Metropolitana','sekUX'],['Mix','seFER'],['Disney','sfy8p'],['Energia 97','sepNn'],['Gazeta','sekVI'],['Nativa','seO65'],['Band','sez7X'],['Transcontinental','selXA']];
+function radioNome(l){for(var i=0;i<RADIOS.length;i++)if(new RegExp('tun\\.in/'+RADIOS[i][1]+'$').test(txt(l)))return RADIOS[i][0];return ''}
+function ehTuneIn(l){return /^(https?:\/\/)?([\w-]+\.)*(tun\.in|tunein\.com)\//i.test(txt(l))}
 var CORES={itens:'#ffffff',titulo:'#ffffff',destaque:'#d6d6da',fundo:'#111113'};
 var LUGARES={tl:'Canto superior esquerdo',tr:'Canto superior direito',bl:'Canto inferior esquerdo',br:'Canto inferior direito',tc:'Centro do topo',bc:'Centro do rodapé'};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -29,7 +33,9 @@ function padrao(c){
   c.nuvem=Object.assign({on:false,link:'',cada:10,modo:'juntos',seg:10,qr:0},c.nuvem||{});
   c.musica=Object.assign({on:false,fonte:'radio',radio:'',mp3:[],som:'mudo'},c.musica||{});
   /* Até a 1.3 havia um link só por serviço. */
-  var ml=c.musica.listas=Object.assign({spotify:[],ytm:[]},c.musica.listas||{});
+  var ml=c.musica.listas=Object.assign({spotify:[],ytm:[],sc:[]},c.musica.listas||{});
+  /* Até a 1.6 eram arquivos enviados pelo painel. */
+  if(c.musica.fonte==='mp3')c.musica.fonte='sc';
   ['spotify','ytm'].forEach(function(f,i){var l=c.musica[f];if(typeof l==='string'&&l&&!ml[f].length)ml[f].push({id:i+1,nome:'',link:l});delete c.musica[f]});
   delete c.quiosque;
   var lv=c.live||{};c.live={som:lv.som!==false,todas:!!lv.todas};
@@ -65,6 +71,14 @@ function qrSvg(t){
   try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];var q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:1,margin:0,scalable:true})}catch(e){return ''}
 }
 function fonteRss(c){return c.noticias.rss==='outro'?(txt(c.noticias.rssNome)||'Notícias'):(FONTES[c.noticias.rss]||'')}
+/* Página de notícia: de onde ela tira as notícias. Até a 1.6 era o RSS ou uma manual escolhida. */
+function origemDe(x){return x.origem||(x.fonteN?'manual':'rss')}
+function noticiasDe(c,x,rss){
+  var o=origemDe(x),l=[];
+  if(o!=='rss')l=manuaisOk(c).filter(function(m){return o==='duas'||!x.fonteN||m.id===x.fonteN}).map(function(m){return {t:m.t,img:m.img,f:txt(c.nome),l:link(m.l)}});
+  if(o!=='manual')l=l.concat((rss||[]).slice(0,10).map(function(r){return {t:r.t,img:r.img,f:fonteRss(c),l:r.l||''}}));
+  return l;
+}
 function manuaisOk(c){return c.noticias.manuais.filter(function(m){return txt(m.t)})}
 function arroba(s){s=txt(s).replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/[\/?].*$/,'');return s?'@'+s.replace(/^@/,''):''}
 function achar(l,id){for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null}
@@ -89,8 +103,8 @@ function base(c,nuv){
   return n.modo==='so'&&l.length?l:c.galeria.concat(l);
 }
 /* Playlists que dá para abrir, na ordem do painel. */
-function playlistBoa(f,l){return f==='spotify'?/(playlist|album|artist)[/:][A-Za-z0-9]+/.test(l||''):/[?&]list=[A-Za-z0-9_-]+/.test(l||'')}
-function playlists(c){var f=c.musica.fonte;return (c.musica.listas[f]||[]).map(function(x,i){return {id:x.id,link:x.link,nome:x.nome||'Playlist '+(i+1)}}).filter(function(x){return playlistBoa(f,x.link)})}
+function playlistBoa(f,l){if(f==='sc')return /^(https?:\/\/)?(www\.|m\.)?soundcloud\.com\/[\w-]+\/[\w-]+/.test(txt(l));return f==='spotify'?/(playlist|album|artist)[/:][A-Za-z0-9]+/.test(l||''):/[?&]list=[A-Za-z0-9_-]+/.test(l||'')}
+function playlists(c){var f=c.musica.fonte;return (c.musica.listas[f]||[]).map(function(x,i){return {id:x.id,link:x.link,nome:x.nome||(f==='sc'?'SoundCloud ':'Playlist ')+(i+1)}}).filter(function(x){return playlistBoa(f,x.link)})}
 /* Tema "telas divididas": medidas de cada quadro, na tela de 1920x1080 (ou 1080x1920). */
 function quadros(c){
   var v=ehV(c),W=v?1080:1920,H=v?1920:1080,d=c.div,o={W:W,H:H,pri:{x:0,y:0,w:W,h:H}};
