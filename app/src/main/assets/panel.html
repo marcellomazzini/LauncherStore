@@ -196,24 +196,19 @@ function confPosts(legenda){const s=C.posts;
   return '<div class="d">O que mostrar</div>'+seg(3,[['ambos','Fotos e vídeos'],['fotos','Fotos'],['videos','Vídeos']],s.tipo,'p.tipo')+'<div class="d">Quantos posts</div>'+seg(3,[[5,'5'],[10,'10'],[20,'20']],s.qtd,'p.qtd')+(legenda?ck(s.legenda,'p.leg','Mostrar a legenda','Ao lado da foto, na tela'):'')+
    '<label>Tempo de cada foto (segundos)<input class="f" type="number" inputmode="numeric" min="1" max="600" data-e3="posts.seg" value="'+esc(s.seg)+'"></label>'+bt('Buscar posts agora','p.agora')+'<div data-pst role="status">'+posSt()+'</div><div class="d">A TV confere a cada 15 minutos. Post apagado no Instagram sai da TV. Vídeos tocam sem som.</div>'}
 /* ---------- ao vivo ---------- */
-let ultS1b='';
-function cardLive(y){
-  const l=y?C.live:C.liveIg,q=y?'live':'liveIg',a=y?'v':'w',lv=LV||{},tem=y?lv.chave:lv.chaveIg;
-  let h='<div class="c'+(y||tem||l.on?'':' cz')+'">'+'<div class="li" style="justify-content:space-between"><h2>'+(y?'Ao Vivo do YouTube':'Ao Vivo do Instagram')+'<br><span class="d" style="font-weight:500">A TV entra no ao vivo sozinha e volta para o conteúdo no fim</span></h2>'+bt(l.on?'Ligado':'Desligado',a+'.on',l.on?'on':'','aria-pressed="'+!!l.on+'" style="width:110px;flex:none"'+(tem||l.on?'':' disabled'))+'</div>';
-  if(!tem)h+=semChave(y?'Para a TV entrar sozinha, cadastre a chave do Google. Sem ela, dá para entrar colando o link da live.':'Cadastre o código do Facebook para a TV saber quando você está ao vivo.');
-  if(y&&(tem||l.on))h+=cx('Link do canal',l.canal,'live.canal','https://youtube.com/@seucanal','inputmode="url" autocapitalize="off"');
-  if(y||tem||l.on){
-    h+='<div class="d">Onde mostrar</div>'+seg(2,[['1','Todas deste Wi-Fi'],['0','Só nesta TV']],l.todas?'1':'0',a+'.todas')+'<div class="d">Som da live</div>'+seg(2,[['1','Ligado, a música pausa'],['0','Mudo']],l.som?'1':'0',a+'.som');
-    if(tem||l.on)h+='<div class="g g2"><label>Pode entrar das<input class="f" type="time" data-p="'+q+'.de" value="'+esc(l.de)+'"></label><label>até as<input class="f" type="time" data-p="'+q+'.ate" value="'+esc(l.ate)+'"></label></div><div class="d">Em branco, entra em qualquer horário.</div>';
-    if(y&&(tem||l.on))h+='<label>Verificar o canal a cada<select class="f" data-nn="live.cada">'+[[1,'1 minuto (até 7 TVs por chave)'],[2,'2 minutos (até 14 TVs)'],[5,'5 minutos (até 35 TVs)']].map(o=>op(o[0],o[1],l.cada)).join('')+'</select></label>';
-    if(y)h+='<label>Entrar agora por um link (opcional)<input class="f" id="vl" type="url" autocapitalize="off" value="'+esc(linkLive)+'" placeholder="Em branco, procura no canal"></label>';
-    h+='<div class="g g2">'+bt('Entrar agora',a+'.entrar','p')+bt('Encerrar',a+'.sair')+'</div><div class="er" id="lav'+a+'" role="alert"></div><div id="lst'+a+'" role="status">'+livSt(y)+'</div>'+
-     '<div class="d">O botão Voltar do controle sai da live só naquela TV, e ela continua mostrando o conteúdo.</div>';
-    if(!y)h+='<div class="av">Depende do Instagram entregar o vídeo da live para a TV. Se ele não liberar, o aviso aparece aqui e a programação continua normal.</div>';
-  }
-  return h+'</div>';
+function pagLive(){
+  const l=C.live,lv=LV||{},tem=lv.chave;
+  let h='<div class="c">'+tit('Ao Vivo do YouTube','A TV entra no ao vivo e volta sozinha para o conteúdo no fim')+
+    '<label>Colar o link da live<input class="f" id="vl" type="url" autocapitalize="off" value="'+esc(linkLive)+'" placeholder="https://youtube.com/live/..."></label>'+
+    '<div class="d">Onde mostrar</div>'+seg(2,[['1','Todas deste Wi-Fi'],['0','Só nesta TV']],l.todas?'1':'0','v.todas')+'<div class="d">Som da live</div>'+seg(2,[['1','Ligado, a música pausa'],['0','Mudo']],l.som?'1':'0','v.som')+
+    '<div class="g g2">'+bt('Entrar ao vivo','v.entrar','p')+bt('Encerrar','v.sair')+'</div><div class="er" id="lav" role="alert"></div><div id="lst" role="status">'+livSt()+'</div>'+
+    '<div class="d">O botão Voltar do controle sai da live só naquela TV, e ela continua mostrando o conteúdo.</div></div>';
+  h+='<div class="c">'+topoAj('Entrar sozinha','Opcional: a TV percebe quando o canal está ao vivo',l.on,'v.on').replace('data-a="v.on"','data-a="v.on"'+(tem||l.on?'':' disabled'));
+  if(!tem)h+=semChave('Para a TV entrar sem colar o link, cadastre a chave do Google.');
+  if(tem||l.on)h+=cx('Link do canal',l.canal,'live.canal','https://youtube.com/@seucanal','inputmode="url" autocapitalize="off"')+'<div class="g g2"><label>Pode entrar das<input class="f" type="time" data-p="live.de" value="'+esc(l.de)+'"></label><label>até as<input class="f" type="time" data-p="live.ate" value="'+esc(l.ate)+'"></label></div><div class="d">Em branco, entra em qualquer horário.</div>'+
+    '<label>Verificar o canal a cada<select class="f" data-nn="live.cada">'+[[1,'1 minuto (até 7 TVs por chave)'],[2,'2 minutos (até 14 TVs)'],[5,'5 minutos (até 35 TVs)']].map(o=>op(o[0],o[1],l.cada)).join('')+'</select></label>';
+  $('#s1b').innerHTML=h+'</div>';
 }
-function pagLive(){$('#s1b').innerHTML='<div class="hh" style="display:block;font-size:20px;margin:6px 0 12px">Ao vivo</div>'+cardLive(true)+cardLive(false)}
 function pag1(){
   const v=V(),g=C.galeria,div=C.tema==='dividida',Q=quadros(C),ks=['pri','lado','rod'].filter(k=>Q[k]);
   if(ks.indexOf(qsel)<0)qsel='pri';
@@ -341,7 +336,7 @@ function resumo(k){
   if(k==='nuvem')return !C.nuvem.on?'Desligada':NV&&NV.fase==='erro'?'Precisa de atenção':NV?quandoTxt(NV.quando):'Google Drive';
   if(k==='tvs')return txt(C.tvNome)?'Esta: '+C.tvNome:'Copiar para TVs do mesmo Wi-Fi';
   if(k==='auto'){const p=progAgora(C),n=C.prog.filter(x=>x.on).length;return p?'Agora: '+(txt(p.nome)||'horário programado'):n?n+(n===1?' horário programado':' horários programados'):'Almoço, jantar e outros horários'}
-  if(k==='chaves'){const l=[];if(NV&&NV.chave||LV&&LV.chave)l.push('Google');if(PO&&PO.chave)l.push('Instagram');if(LV&&LV.chaveIg)l.push('Facebook');return l.length?'Cadastradas: '+l.join(', '):'Google e Instagram'}
+  if(k==='chaves'){const l=[];if(NV&&NV.chave||LV&&LV.chave)l.push('Google');if(PO&&PO.chave)l.push('Instagram');return l.length?'Cadastradas: '+l.join(', '):'Google e Instagram'}
   if(k==='agencia')return AG&&AG.via==='agencia'&&AG.tvs.length?AG.tvs.length+(AG.tvs.length===1?' TV na lista':' TVs na lista'):'Gerenciar TVs de vários locais';
   if(k==='guardar')return GD?(GD.falta?'Pendrive ou cartão fora da TV':(GD.locais.find(l=>l.id===GD.emUso)||{nome:'Pasta interna do app'}).nome):'Pasta Downloads, pendrive ou cartão';
   if(k==='copia')return 'Conteúdo e ajustes em um arquivo';
@@ -398,8 +393,6 @@ const PG={
       como('Como criar a chave',['Entre em console.cloud.google.com e crie um projeto.','Em APIs e serviços, Biblioteca, ative a Google Drive API e a YouTube Data API v3.','Em Credenciais, crie uma chave de API.','Nas restrições da chave, permita só essas duas APIs.'],'Uma chave serve para as duas funções. Se for usar só uma, ative só a dela.')+'</div>';
     h+='<div class="c">'+tit('Instagram','Para os posts do feed')+(po.chave?salvo('insta',po.conta?'Conta ligada: @'+esc(po.conta):'Código salvo nesta TV'):'')+(ab('insta',po.chave)?campo('insta','Código de acesso (token)'):'')+(po.fase==='erro'?'<div class="er">'+esc(po.msg)+'</div>':'')+
       como('Como criar o código',['A conta do Instagram precisa ser profissional (empresa ou criador).','Em developers.facebook.com, crie um app e adicione o produto Instagram.','Na configuração da API com login do Instagram, adicione a conta como testadora e aceite o convite no Instagram.','Toque em Gerar token, entre na conta e copie o código.'],'A TV renova o código sozinha. Se ela ficar mais de 60 dias desligada, crie outro.')+'</div>';
-    h+='<div class="c">'+tit('Facebook','Só para o Ao Vivo do Instagram')+(lv.chaveIg?salvo('face','Código salvo nesta TV'):'')+(ab('face',lv.chaveIg)?campo('face','Código de acesso da Página'):'')+(lv.msgIg?'<div class="er">'+esc(lv.msgIg)+'</div>':'')+
-      como('Como criar o código',['O Instagram só informa as lives pelo login do Facebook. A conta profissional precisa estar ligada a uma Página.','No app criado em developers.facebook.com, abra o Explorador da API do Graph.','Marque as permissões instagram_basic, pages_show_list e pages_read_engagement e gere o código da pessoa que administra a Página.','No Depurador de token, toque em Estender. Com o código estendido, peça me/accounts e copie o access_token da Página.'],'O código da Página feito assim costuma não vencer. O código da pessoa vence em cerca de 60 dias.')+'</div>';
     return h+'<div class="d" style="padding:0 4px 16px">As chaves ficam guardadas só na TV. Elas não entram na cópia de segurança.</div>'},
   agencia(){const a=AG;if(!a)return '<div class="c"><div class="d">Verificando…</div></div>';
     const guia='<details'+(a.ip?'':' open')+'><summary style="font-weight:600;padding:8px 0;cursor:pointer">Como preparar uma TV</summary><ol><li>Na TV, instale o Tailscale pela loja de apps e entre com a conta da agência.</li><li>No celular ou computador da agência, instale o Tailscale com a mesma conta.</li><li>Volte aqui: o endereço da TV aparece nesta página.</li><li>Abra esse endereço no navegador da agência, de qualquer lugar.</li></ol><div class="d">Para a TV não sair da rede, desative no site do Tailscale a expiração da chave dela (Disable key expiry). O plano grátis do Tailscale não vale para uso comercial.</div></details>';
@@ -463,7 +456,7 @@ const hm=q=>new Date(q).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-dig
 const dolSt=()=>{if(!DO)return C.itens.dolar.on||C.dolar.info?'Consultando…':'Desligado';if(DO.erro)return esc(DO.erro);
   const um=(x,n)=>x?n+': R$ '+x.v.toFixed(2).replace('.',',')+', '+new Date(x.t).toLocaleDateString('pt-BR')+' às '+hm(x.t)+'. Fonte: '+esc(x.fonte):n+': indisponível agora';
   return [C.dolar.tipo!=='tur'?um(DO.com,'Comercial'):'',C.dolar.tipo!=='com'?um(DO.tur,'Turismo'):''].filter(Boolean).join('<br>')};
-const livSt=y=>{const l=LV;if(!l)return '';const c=y?C.live:C.liveIg,no=l.id&&!!l.ig===!y,m=y?l.msg:l.msgIg,q=y?l.quando:l.quandoIg;return (m?'<div class="'+(/avisada|Avisando|Nenhuma outra/.test(m)?'d':'er')+'">'+esc(m)+'</div>':'')+'<div class="d">'+(no?'<b>Ao vivo agora</b>'+(l.titulo?': '+esc(l.titulo):''):!c.on?'Entrada automática desligada':y&&!txt(c.canal)?'Falta o link do canal':q?(y?'O canal':'A conta')+' não está ao vivo. Última verificação: '+hm(q):'Aguardando a primeira verificação')+'</div>'};
+const livSt=()=>{const l=LV;if(!l)return '';return (l.msg?'<div class="'+(/avisada|Avisando|Nenhuma outra/.test(l.msg)?'d':'er')+'">'+esc(l.msg)+'</div>':'')+'<div class="d">'+(l.id?'<b>Ao vivo agora</b>'+(l.titulo?': '+esc(l.titulo):''):!C.live.on?'Nenhuma live no ar':!txt(C.live.canal)?'Falta o link do canal para entrar sozinha':l.quando?'O canal não está ao vivo. Última verificação: '+hm(l.quando):'Aguardando a primeira verificação')+'</div>'};
 const pgSt=(p,ag)=>{const a=minutos(p.de),b=minutos(p.ate);return !p.on?'Desligado':a<0||b<0||a===b?'Falta o horário':!p.itens.length?'Falta colocar conteúdo':(ag&&ag.id===p.id?'No ar agora, até as '+p.ate:p.de+' às '+p.ate+(b<a?' do dia seguinte':''))+(p.dias.length===7?'':p.dias.length?' · '+p.dias.slice().sort().map(d=>['dom','seg','ter','qua','qui','sex','sáb'][d]).join(', '):' · nenhum dia marcado')};
 const posSt=()=>{const p=PO;if(!p)return '';if(p.fase==='lendo')return '<div class="d">Buscando os posts…</div>';return (p.fase==='erro'?'<div class="er">'+esc(p.msg)+'</div>':'')+'<div class="d">'+(p.quando?p.itens.length+(p.itens.length===1?' post na TV. ':' posts na TV. ')+quandoTxt(p.quando):p.chave?'Ainda não buscou':'Falta o código de acesso')+'</div>'};
 async function dolarSt(){if(!C.itens.dolar.on&&!C.dolar.info){DO=null;return}await new Promise(r=>setTimeout(r,1300));try{DO=await pj('/api/dolar');troca1('#dst',dolSt());estados();previa()}catch(e){}}
@@ -473,7 +466,7 @@ async function vivo(){
     if(C.nuvem.on||aj==='nuvem'){const a=NV&&JSON.stringify(NV.itens),c=NV&&NV.chave;NV=await pj('/api/nuvem');if(a!==JSON.stringify(NV.itens)){previa();pag1()}if(aj==='nuvem'){if(c!==NV.chave)pag4();else troca1('#nvs',nuvSt())}}
     if(aj==='musica'){const t=MS.tocando,cb=MS.cobre;MS=await pj('/api/musica');SOM=await pj('/api/som');if(cb!==MS.cobre){if($('#cbs'))$('#cbs').innerHTML=cobreSt();$$('[data-tq]').forEach(b=>b.disabled=MS.cobre===false)}$$('[data-ta]').forEach(e=>{e.textContent=MS.tocando&&MS.id===+e.dataset.ta?'Tocando agora':''});troca1('#mst',musSt());troca1('#cxb',caixa());if(t!==MS.tocando&&$('#mtp')){$('#mtp').textContent=MS.tocando?'Pausar':'Tocar';$('#mtp').dataset.a='m.cmd:'+(MS.tocando?'pause':'play')}}
     {const a=PO&&JSON.stringify(PO.itens),c=PO&&PO.chave+PO.conta+PO.fase,k=PO&&PO.chave;PO=await pj('/api/posts');if(a!==JSON.stringify(PO.itens)||k!==PO.chave){previa();if(!digita()){pag1();pag2();if(aj==='auto')pag4()}}if(aj==='chaves'&&c!==PO.chave+PO.conta+PO.fase&&!digita())pag4();$$('[data-pst]').forEach(e=>{const h=posSt();if(e.innerHTML!==h)e.innerHTML=h})}
-    {const c=LV&&LV.chave+LV.chaveIg;LV=await pj('/api/live');if(c!==LV.chave+LV.chaveIg){if(!digita()){pagLive();if(aj==='chaves')pag4()}}else{troca1('#lstv',livSt(true));troca1('#lstw',livSt(false))}}
+    {const c=LV&&LV.chave;LV=await pj('/api/live');if(c!==LV.chave){if(!digita()){pagLive();if(aj==='chaves')pag4()}}else troca1('#lst',livSt())}
     if(aj==='chaves'&&!NV)NV=await pj('/api/nuvem');
     if(aj==='auto'){const g=progAgora(C);$$('[data-pgs]').forEach(e=>{const p=C.prog[+e.dataset.pgs],s=p?pgSt(p,g):'';if(e.textContent!==s)e.textContent=s})}
     if(aj==='agencia'&&CP&&CP.fase!=='parado'){CP=await pj('/api/copiar');troca1('#cps',copSt())}
@@ -592,13 +585,14 @@ function poeItem(v,k){
   else{const o=onde(k),x={id:novoId(),t:'noticia',nome:o.b?'Notícia':'Notícia em tela cheia',seg:15,vis:true,qr:0,fonteN:0},m=manuaisOk(C)[0];if(m&&(C.noticias.modo==='manual'||!C.noticias.rss))x.fonteN=m.id;
     o.l.push(x);if(!k)sel=x.id;refaz(k);if(!m&&!C.noticias.rss)alert('Cadastre uma notícia ou escolha um RSS na aba Notícias e QR para esta página aparecer.');return 1}
   return 2}
-const SALVA={google:['/api/nuvem/chave'],insta:['/api/posts/chave'],face:['/api/live/chaveig']};
+const SALVA={google:['/api/nuvem/chave'],insta:['/api/posts/chave']};
 async function guardaChave(k,v){
   await envia(SALVA[k][0],{chave:v});if(k==='google')await envia('/api/live/chave',{chave:''}); /* uma chave só para as duas funções */
   ed[k]=false;NV=await pj('/api/nuvem');PO=await pj('/api/posts');LV=await pj('/api/live');tudo();
   if(v&&k==='insta')AC['p.agora']();if(v&&k==='google'&&C.nuvem.on&&txt(C.nuvem.link))AC['c.agora']()}
-const aoVivo=(a,cmd)=>{const ig=a==='w',l=ig?C.liveIg:C.live,av='lav'+a;if(!ig&&$('#vl'))linkLive=txt($('#vl').value);$('#'+av).textContent='';
-  envia('/api/live',{cmd,ig,link:ig?'':linkLive,todas:!!l.todas}).then(async r=>{if(!r.ok){const m=(await r.json()).error;if($('#'+av))$('#'+av).textContent=m}vivo()}).catch(()=>{});return 2};
+const aoVivo=cmd=>{linkLive=txt($('#vl').value);$('#lav').textContent='';
+  if(cmd==='entrar'&&!linkLive&&!(LV&&LV.chave)){$('#lav').textContent='Cole o link da live.';return 2}
+  envia('/api/live',{cmd,link:linkLive,todas:!!C.live.todas}).then(async r=>{if(!r.ok){const m=(await r.json()).error;$('#lav').textContent=m}vivo()}).catch(()=>{});return 2};
 const AC={
   tema:v=>{C.tema=v;qsel='pri';roda=false;tudo();return 1},qs:v=>{qsel=v;pag1();return 2},qz:v=>{qsel=v;pag1();return 2},'ir.tema':()=>{$('[data-aba="4"]').click();abreAj('tema');return 2},ir:v=>{$('[data-aba="'+v+'"]').click();return 2},
   'jt.dela':()=>{novaFora=true;recarrega();return 2},'jt.minha':()=>{briga=false;REV='';junto();salva();return 2},
@@ -652,8 +646,7 @@ const AC={
   'pl.add':()=>{C.musica.listas[C.musica.fonte].push({id:novoId(),nome:'',link:''});pag4()},'pl.tira':i=>{C.musica.listas[C.musica.fonte].splice(i,1);pag4()},'pl.sobe':i=>{troca(C.musica.listas[C.musica.fonte],i,-1);pag4()},'pl.desce':i=>{troca(C.musica.listas[C.musica.fonte],i,1);pag4()},
   'mp.tira':i=>{C.musica.mp3.splice(i,1);pag4()},'mp.sobe':i=>{troca(C.musica.mp3,i,-1);pag4()},'mp.desce':i=>{troca(C.musica.mp3,i,1);pag4()},
   'u$.tipo':v=>{C.dolar.tipo=v;pag2();dolarSt()},'u$.info':()=>{C.dolar.info=!C.dolar.info;pag2();dolarSt()},
-  'v.on':()=>{C.live.on=!C.live.on;pagLive()},'v.som':v=>{C.live.som=!!v;pagLive()},'v.todas':v=>{C.live.todas=!!v;pagLive()},'v.entrar':()=>aoVivo('v','entrar'),'v.sair':()=>aoVivo('v','sair'),
-  'w.on':()=>{C.liveIg.on=!C.liveIg.on;pagLive()},'w.som':v=>{C.liveIg.som=!!v;pagLive()},'w.todas':v=>{C.liveIg.todas=!!v;pagLive()},'w.entrar':()=>aoVivo('w','entrar'),'w.sair':()=>aoVivo('w','sair'),
+  'v.on':()=>{C.live.on=!C.live.on;pagLive()},'v.som':v=>{C.live.som=!!v;pagLive()},'v.todas':v=>{C.live.todas=!!v;pagLive()},'v.entrar':()=>aoVivo('entrar'),'v.sair':()=>aoVivo('sair'),
   'p.so':v=>{C.posts.on=!!v;ig=null;pag1();pag2();if(v&&PO&&PO.chave)setTimeout(()=>AC['p.agora'](),1200)},
   'p.agora':()=>{envia('/api/posts').then(()=>setTimeout(vivo,700)).catch(()=>{});return 2},
   'p.tipo':v=>{C.posts.tipo=v;pag1();setTimeout(()=>AC['p.agora'](),1200)},'p.qtd':v=>{C.posts.qtd=v;pag1();setTimeout(()=>AC['p.agora'](),1200)},'p.leg':()=>{C.posts.legenda=!C.posts.legenda;pag1()},

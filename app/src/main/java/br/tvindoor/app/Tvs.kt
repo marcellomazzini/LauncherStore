@@ -127,7 +127,7 @@ class Tvs(private val midia: Midia, private val cfg: () -> JSONObject, private v
         if (partes.optBoolean("qrs")) campos += "qrs"
         if (partes.optBoolean("noticias")) campos += "noticias"
         if (partes.optBoolean("nuvem")) campos += "nuvem"
-        if (partes.optBoolean("auto")) campos += listOf("live", "liveIg", "posts")
+        if (partes.optBoolean("auto")) campos += listOf("live", "posts")
         for (k in campos) if (meu.has(k)) leva.put(k, meu.get(k))
         // Sem levar os QR codes ou as notícias, as ligações com eles não existem do outro lado.
         val dq = leva.optJSONObject("div")?.optJSONObject("q")

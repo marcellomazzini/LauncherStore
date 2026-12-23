@@ -32,7 +32,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Música ambiente:** rádio online, arquivos MP3, Spotify ou YouTube Music. Vídeos com som ficam mudos enquanto a música toca.
 - **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
 - **Programação de Conteúdo (em Ajustes):** horários como almoço e jantar, com conteúdo próprio, que entram por cima e saem sozinhos.
-- **Ao vivo:** YouTube e Instagram, em uma TV ou em todas do mesmo Wi-Fi, com volta automática.
+- **Ao vivo:** live do YouTube pelo link ou automática, em uma TV ou em todas do mesmo Wi-Fi, com volta automática.
 - **Instagram:** escolha posts para misturar com as suas fotos ou use só o feed, atualizado sozinho.
 - **Dólar** comercial e turismo, em Itens.
 - **Outras TVs:** copie a montagem para as TVs do mesmo Wi-Fi.
@@ -59,9 +59,6 @@ A TV verifica a pasta no intervalo escolhido e segue a ordem do nome dos arquivo
 2. No painel, cole a chave em **Ajustes > Contas e chaves (API)** e o link do canal em **Conteúdo > Ao Vivo do YouTube**.
 
 Cada TV confere o canal sozinha e entra ao vivo. No fim, ou se a internet cair, a programação volta. O canal precisa permitir a incorporação da live. Cada verificação gasta 2 unidades das 10 mil diárias da chave. **Entrar agora** e **Encerrar** valem para as TVs do mesmo Wi-Fi.
-
-## Live do Instagram
-O Instagram informa as lives de contas profissionais ligadas a uma Página do Facebook (`/live_media`, com login do Facebook). Cole o código da Página em **Ajustes > Contas e chaves (API)**. A TV só consegue exibir quando o Instagram entrega o endereço do vídeo (`media_url`), que é opcional na API. Sem ele, o painel avisa e a programação continua.
 
 ## Posts do Instagram
 Funciona com conta profissional (empresa ou criador). Em developers.facebook.com, crie um app com o produto Instagram, adicione a conta, gere o token e cole em **Ajustes > Contas e chaves (API)**. O código fica só na TV, que o renova toda semana. Se a TV ficar mais de 60 dias desligada, gere outro. Posts com mídia protegida por direitos autorais podem não vir.

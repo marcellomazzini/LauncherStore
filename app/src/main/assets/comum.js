@@ -33,7 +33,7 @@ function padrao(c){
   ['spotify','ytm'].forEach(function(f,i){var l=c.musica[f];if(typeof l==='string'&&l&&!ml[f].length)ml[f].push({id:i+1,nome:'',link:l});delete c.musica[f]});
   delete c.quiosque;
   c.live=Object.assign({on:false,canal:'',som:true,de:'',ate:'',cada:1,todas:false},c.live||{});
-  c.liveIg=Object.assign({on:false,som:true,de:'',ate:'',todas:false},c.liveIg||{});
+  delete c.liveIg;
   /* posts.on: o feed do Instagram entra no lugar do conteúdo. Até a 1.5 ele se somava à galeria. */
   c.posts=Object.assign({on:false,qtd:10,tipo:'ambos',legenda:true,seg:12},c.posts||{});
   if(c.posts.galeria!==undefined){if(c.galeria.length)c.posts.on=false;delete c.posts.galeria}

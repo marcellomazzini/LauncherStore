@@ -16,13 +16,8 @@ import java.util.Calendar
 class Live(private val ctx: Context, private val cfg: () -> JSONObject, private val chaveDrive: () -> String, private val avisa: (JSONObject) -> Unit) {
     private val chaveFile = File(ctx.filesDir, "yt-chave.txt")
     private val canalFile = File(ctx.filesDir, "yt-canal.json")
-    @Volatile private var id = "" // vídeo do YouTube, ou "ig" + número da live do Instagram
-    @Volatile private var url = ""
+    @Volatile private var id = ""
     @Volatile private var minha = false // achada por esta TV, que avisa as outras no começo e no fim
-    @Volatile private var msgIg = ""
-    @Volatile private var viuIg = 0L
-    @Volatile private var tentouIg = 0L
-    private val chaveIgFile = File(ctx.filesDir, "ig-live-chave.txt")
     @Volatile private var titulo = ""
     @Volatile private var vez = 0
     @Volatile private var msg = ""
@@ -37,100 +32,32 @@ class Live(private val ctx: Context, private val cfg: () -> JSONObject, private 
     private fun chave() = chavePropria().ifEmpty { chaveDrive() }
     fun salvaChave(k: String) { if (k.isBlank()) chaveFile.delete() else chaveFile.writeText(k.trim()); tentou = 0; msg = "" }
 
-    fun estado(): JSONObject = JSONObject().put("id", id).put("url", url).put("ig", id.startsWith("ig")).put("msgIg", msgIg).put("quandoIg", viuIg).put("chaveIg", chaveIg().isNotEmpty()).put("titulo", titulo).put("vez", vez).put("msg", msg)
+    fun estado(): JSONObject = JSONObject().put("id", id).put("titulo", titulo).put("vez", vez).put("msg", msg)
         .put("quando", viu).put("chave", if (chavePropria().isNotEmpty()) "yt" else if (chaveDrive().isNotEmpty()) "drive" else "")
 
     private fun live() = cfg().optJSONObject("live") ?: JSONObject()
-    private fun liveIg() = cfg().optJSONObject("liveIg") ?: JSONObject()
-
-    // ------------------------------------------------------------- Instagram
-    fun chaveIg(): String = if (chaveIgFile.exists()) chaveIgFile.readText().trim() else ""
-    fun salvaChaveIg(k: String) { if (k.isBlank()) chaveIgFile.delete() else chaveIgFile.writeText(k.trim()); conta = ""; tentouIg = 0; msgIg = "" }
-    @Volatile private var conta = ""
-
-    private fun pedeIg(caminho: String): JSONObject {
-        val c = URL("https://graph.facebook.com/v25.0/$caminho&access_token=" + URLEncoder.encode(chaveIg(), "UTF-8")).openConnection() as HttpURLConnection
-        c.connectTimeout = 10000; c.readTimeout = 15000
-        val code = c.responseCode
-        if (code !in 200..299) {
-            val e = try { JSONObject(c.errorStream?.bufferedReader()?.readText() ?: "").optJSONObject("error") } catch (x: Exception) { null }
-            throw Falha(when (e?.optInt("code")) {
-                190 -> "O código do Facebook venceu ou é inválido. Gere outro."
-                10, 200 -> "O código do Facebook não tem permissão para ver as lives desta conta."
-                4, 17, 32 -> "O Instagram pediu para esperar. A TV tenta de novo sozinha."
-                else -> "O Instagram respondeu com erro $code."
-            })
-        }
-        return JSONObject(c.inputStream.bufferedReader().use { it.readText() })
-    }
-
-    /** O código pode ser de uma Página ou de uma pessoa que administra a Página. */
-    private fun contaIg(): String {
-        if (conta.isNotEmpty()) return conta
-        val i = try { pedeIg("me?fields=instagram_business_account").optJSONObject("instagram_business_account")?.optString("id") ?: "" } catch (e: Falha) { if (e.message!!.contains("erro")) "" else throw e }
-        val p = if (i.isNotEmpty()) i else {
-            val a = pedeIg("me/accounts?fields=instagram_business_account").optJSONArray("data") ?: JSONArray()
-            (0 until a.length()).mapNotNull { a.getJSONObject(it).optJSONObject("instagram_business_account")?.optString("id") }.firstOrNull { it.isNotEmpty() } ?: ""
-        }
-        if (p.isEmpty()) throw Falha("Nenhuma conta profissional do Instagram está ligada a uma Página deste código.")
-        conta = p
-        return p
-    }
-
-    private fun noArIg(): JSONObject? {
-        val a = pedeIg(contaIg() + "/live_media?fields=id,media_type,media_url").optJSONArray("data") ?: return null
-        viuIg = System.currentTimeMillis()
-        return if (a.length() == 0) null else a.getJSONObject(0)
-    }
-
-    @Synchronized
-    private fun procuraIg(): Boolean {
-        tentouIg = System.currentTimeMillis()
-        val v = noArIg() ?: return false
-        val i = "ig" + v.getString("id")
-        if (i in acabadas) return false
-        val u = v.optString("media_url")
-        if (!u.startsWith("https://")) throw Falha("A conta está ao vivo, mas o Instagram não liberou o vídeo desta live para a TV.")
-        noAr(i, "", u); minha = true
-        return true
-    }
-
-    /** Botão "Entrar agora" do Instagram. */
-    fun entraIg(): String? {
-        if (id.startsWith("ig")) { vez++; return null }
-        if (chaveIg().isEmpty()) return "Cadastre o código do Facebook em Ajustes, Contas e chaves."
-        acabadas.clear()
-        return try { if (procuraIg()) { msgIg = ""; null } else "A conta não está ao vivo no Instagram agora." }
-            catch (e: Falha) { e.message } catch (e: Exception) { "Sem internet ou Instagram fora do ar." }
-    }
 
     /** Aviso de outra TV do mesmo Wi-Fi. Quem já saiu com o Voltar não é puxado de novo. */
-    fun deOutra(i: String, u: String, forca: Boolean) {
-        if (!Regex("ig\\d{1,30}|[A-Za-z0-9_-]{11}").matches(i) || (i.startsWith("ig") && !u.startsWith("https://"))) return
+    fun deOutra(i: String, forca: Boolean) {
+        if (!Regex("[A-Za-z0-9_-]{11}").matches(i)) return
         if (forca) acabadas.remove(i) else if (i == id || i in acabadas) return
         if (i == id) { vez++; return }
-        noAr(i, "", u)
+        noAr(i, "")
     }
-    fun aviso(cmd: String, forca: Boolean): JSONObject = JSONObject().put("cmd", if (cmd == "entrar") "outra" else "sairSe").put("id", id).put("url", url).put("forca", forca)
+    fun aviso(cmd: String, forca: Boolean): JSONObject = JSONObject().put("cmd", if (cmd == "entrar") "outra" else "sairSe").put("id", id).put("forca", forca)
 
-    private fun todas(i: String) = (if (i.startsWith("ig")) liveIg() else live()).optBoolean("todas")
+    private fun todas() = live().optBoolean("todas")
 
-    private fun comecou() { if (minha && todas(id)) avisa(aviso("entrar", false)) }
+    private fun comecou() { if (minha && todas()) avisa(aviso("entrar", false)) }
 
     fun tique() {
         val agora = System.currentTimeMillis()
         val l = live()
         if (id.isNotEmpty()) {
             // Sem a chave, quem recebeu o aviso de outra TV sai quando o vídeo acaba ou quando ela avisa.
-            if (id.startsWith("ig")) { if (chaveIg().isNotEmpty()) try { if (noArIg()?.optString("id") != id.drop(2)) acabou(id) } catch (e: Exception) { }
-                else if (agora - desde > 5 * 3600_000L) acabou(id) }
-            else if (chave().isNotEmpty()) try { if (videos(listOf(id)).none { it.optString("vivo") == "live" }) acabou(id) } catch (e: Exception) { }
+            if (chave().isNotEmpty()) try { if (videos(listOf(id)).none { it.optString("vivo") == "live" }) acabou(id) } catch (e: Exception) { }
             else if (agora - desde > 12 * 3600_000L) acabou(id)
             return
-        }
-        val g = liveIg()
-        if (g.optBoolean("on") && chaveIg().isNotEmpty() && naHora(g) && agora - tentouIg >= 55_000) {
-            try { val achou = procuraIg(); msgIg = ""; if (achou) { comecou(); return } } catch (e: Falha) { msgIg = e.message ?: "" } catch (e: Exception) { msgIg = "Sem internet ou Instagram fora do ar." }
         }
         if (!l.optBoolean("on") || l.optString("canal").isBlank() || chave().isEmpty() || !naHora(l)) return
         if (agora - tentou < l.optInt("cada", 1).coerceIn(1, 30) * 60_000L - 5000) return
@@ -201,7 +128,7 @@ class Live(private val ctx: Context, private val cfg: () -> JSONObject, private 
         return true
     }
 
-    private fun noAr(i: String, t: String, u: String = "") { titulo = t; url = u; minha = false; desde = System.currentTimeMillis(); vez++; id = i }
+    private fun noAr(i: String, t: String) { titulo = t; minha = false; desde = System.currentTimeMillis(); vez++; id = i }
 
     /** Botão "Entrar ao vivo agora". Sem link, procura no canal. De outra TV vem o vídeo certo. Devolve o erro. */
     fun entra(link: String): String? {
@@ -211,7 +138,7 @@ class Live(private val ctx: Context, private val cfg: () -> JSONObject, private 
             noAr(i, "")
             return null
         }
-        if (id.isNotEmpty() && !id.startsWith("ig")) { vez++; return null }
+        if (id.isNotEmpty()) { vez++; return null }
         if (chave().isEmpty()) return "Cole o link da live ou salve a chave do Google."
         if (live().optString("canal").isBlank()) return "Cole o link do canal ou da live."
         acabadas.clear()
@@ -222,11 +149,11 @@ class Live(private val ctx: Context, private val cfg: () -> JSONObject, private 
     fun acabou(i: String) {
         if (i.isNotEmpty()) acabadas.add(i)
         if (i != id || i.isEmpty()) return
-        if (minha && todas(i)) avisa(aviso("sair", false))
-        id = ""; titulo = ""; url = ""; minha = false
+        if (minha && todas()) avisa(aviso("sair", false))
+        id = ""; titulo = ""; minha = false
     }
     fun encerra() = acabou(id)
-    fun falhou(i: String) { acabou(i); if (i.startsWith("ig")) msgIg = "Esta TV não conseguiu abrir o vídeo da live do Instagram." else msg = "O YouTube não deixou exibir esta live fora do site dele." }
+    fun falhou(i: String) { acabou(i); msg = "O YouTube não deixou exibir esta live fora do site dele." }
     fun atual() = id
-    fun diz(m: String, ig: Boolean) { if (ig) msgIg = m else msg = m }
+    fun diz(m: String) { msg = m }
 }

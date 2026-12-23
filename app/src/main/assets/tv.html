@@ -626,7 +626,7 @@ function comeca(){
   if(vazio)conectar();else if(C.inicio==='vitrine'&&temAlgo())iniciar();
 }
 window.aoSair=function(){pausado=true;congela();if(MU.el)MU.el.pause();if(VI.p)try{VI.p.pauseVideo()}catch(e){}};
-window.aoVoltar=function(){pausado=false;if(VI.id){var w=VI.id,s=VI.som,u=VI.url;fechaVivo();entraVivo(w,s,u)}ajusta();if(MU.el&&!MU.parada&&!MU.segura)MU.el.play().catch(function(){});if(tela==='home'){falta=Math.max(3,+C.espera||10);status();conta();if(document.activeElement===document.body)$('play').focus()}if(tela==='menu'){status();desenhaMenu()}descongela()};
+window.aoVoltar=function(){pausado=false;if(VI.id){var w=VI.id,s=VI.som;fechaVivo();entraVivo(w,s)}ajusta();if(MU.el&&!MU.parada&&!MU.segura)MU.el.play().catch(function(){});if(tela==='home'){falta=Math.max(3,+C.espera||10);status();conta();if(document.activeElement===document.body)$('play').focus()}if(tela==='menu'){status();desenhaMenu()}descongela()};
 
 /* ---------- pasta da nuvem ---------- */
 function puxaNuvem(){
@@ -666,7 +666,7 @@ function puxaPosts(){
 setInterval(function(){if(!pausado&&usaPosts(C))puxaPosts()},20000);
 
 /* ---------- live do YouTube ---------- */
-var VI={id:'',url:'',p:null,ign:'',vez:-1,espera:0,som:false,v:0};
+var VI={id:'',p:null,ign:'',vez:-1,espera:0,som:false,v:0};
 function contaLive(o){fetch('/api/live',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(o)}).catch(function(){})}
 function fechaVivo(){
   clearInterval(VI.v);if(VI.p)try{VI.p.destroy()}catch(e){}VI.p=null;VI.id='';VI.n=(VI.n||0)+1;$('vivo').innerHTML='';
@@ -674,9 +674,9 @@ function fechaVivo(){
 }
 /* Fim da live, queda da internet ou erro: a programação volta sozinha. */
 function saiVivo(){fechaVivo();if(temAlgo())iniciar();else irInicio()}
-function entraVivo(id,som,url){
+function entraVivo(id,som){
   parar();mostra('vivo');avisaTv(true);document.activeElement&&document.activeElement.blur();
-  VI.id=id;VI.url=url||'';VI.som=!!som;VI.n=(VI.n||0)+1;
+  VI.id=id;VI.som=!!som;VI.n=(VI.n||0)+1;
   if(som&&C.musica.on&&!MU.segura){if(musToca()){if(musExt()){A&&A.musicaTecla('pause');MU.ext=false}else MU.el.pause()}MU.segura=true}
   var n=VI.n,d=document.createElement('div'),andou=false,par=0,ult=-1;$('vivo').appendChild(d);
   var cai=function(ms){if(n!==VI.n)return;VI.espera=Date.now()+ms;saiVivo()};
@@ -685,15 +685,6 @@ function entraVivo(id,som,url){
     if(t!==ult&&t>0){ult=t;par=0;return}
     if(++par>(andou?45:40))cai(60000);
   },1000);
-  if(VI.url){
-    /* Instagram: o vídeo vem direto. O mesmo jeito de pausar, medir e encerrar do YouTube. */
-    var v=document.createElement('video');$('vivo').innerHTML='';v.className='cheio';v.style.cssText='width:100%;height:100%;object-fit:contain;background:#000';v.muted=true;v.autoplay=true;v.playsInline=true;v.setAttribute('playsinline','');
-    VI.p={getCurrentTime:function(){return v.currentTime},pauseVideo:function(){v.pause()},playVideo:function(){v.play()},destroy:function(){v.onended=v.onerror=v.onplaying=null;try{v.pause();v.removeAttribute('src');v.load()}catch(e){}}};
-    v.onplaying=function(){if(n!==VI.n||andou)return;andou=true;if(som)v.muted=false};
-    v.onended=function(){if(n!==VI.n)return;contaLive({cmd:'acabou',id:id});saiVivo()};
-    v.onerror=function(){if(n!==VI.n)return;if(andou){cai(20000);return}contaLive({cmd:'erro',id:id});saiVivo()};
-    v.src=VI.url;$('vivo').appendChild(v);var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});return;
-  }
   comYt(function(){
     if(n!==VI.n)return;
     VI.p=new YT.Player(d,{width:'100%',height:'100%',videoId:id,
@@ -709,7 +700,7 @@ function olhaVivo(){
   fetch('/api/live',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
     if(j.vez!==VI.vez){VI.vez=j.vez;VI.ign='';VI.espera=0}
     if(VI.id&&j.id!==VI.id){saiVivo();return}
-    if(j.id&&!VI.id&&j.id!==VI.ign&&Date.now()>VI.espera&&(tela==='show'||tela==='home'))entraVivo(j.id,j.ig?C.liveIg.som:C.live.som,j.ig?j.url:'');
+    if(j.id&&!VI.id&&j.id!==VI.ign&&Date.now()>VI.espera&&(tela==='show'||tela==='home'))entraVivo(j.id,C.live.som);
   }).catch(function(){});
 }
 if(!PREVIA)setInterval(olhaVivo,4000);
