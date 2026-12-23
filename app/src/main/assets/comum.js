@@ -86,7 +86,7 @@ function alterna(ls){
 function listaNoticias(c,modo,rss,so){
   var ls=[];
   if(modo!=='manual')ls=c.noticias.fontes.map(function(f){return (rss||[]).filter(function(r){return r.o===f.id}).map(function(r){return {t:r.t,img:r.img,f:nomeFonte(f),l:r.l||''}})});
-  if(modo!=='rss')ls.push(manuaisOk(c).filter(function(m){return !so||m.id===so}).map(function(m){return {t:m.t,img:m.img,f:txt(c.nome),l:link(m.l)}}));
+  if(modo!=='rss')ls.push(manuaisOk(c).filter(function(m){return !so||m.id===so}).map(function(m){return {t:m.t,img:m.img,f:'',l:link(m.l)}}));
   return alterna(ls);
 }
 function noticiasDe(c,x,rss){var o=origemDe(x);return listaNoticias(c,o,rss,o==='manual'?x.fonteN:0)}
