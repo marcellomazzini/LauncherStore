@@ -26,7 +26,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
 - **Widgets por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
 - **Telas completas de Clima e Dólar:** entram na sequência do conteúdo, na horizontal e na vertical. Clima com a previsão de 3 dias; dólar comercial, turismo ou os dois.
-- **Notícia em tela cheia** com imagem, título e fonte, do RSS, manual ou das duas, uma por vez. O QR Code da notícia completa é opcional.
+- **Notícia em tela cheia** com imagem, título e fonte, do RSS, manual ou das duas, uma por vez. Aceita até 10 fontes de RSS e alterna: uma de cada fonte, depois uma manual. O QR Code da notícia completa é opcional.
 - **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Cada foto ou vídeo escolhe o seu.
 - **Tela inicial** com até 6 apps, Wi-Fi e Bluetooth reais. Ordem padrão: TV ao Vivo, YouTube, Netflix, Spotify, Arquivos e Google Drive.
 - **Banner e rodapé** aceitam as mesmas opções do quadro principal: fotos, vídeos, YouTube, notícias, QR code, tempo, som e transição. Quadro em pé aceita só Shorts; deitado, só vídeos normais.

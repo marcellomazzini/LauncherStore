@@ -22,10 +22,10 @@ import java.util.TimeZone
 class Online(private val ctx: Context) {
     private val climaFile = File(ctx.filesDir, "clima.json")
     private val geoFile = File(ctx.filesDir, "geo.json")
-    private val rssFile = File(ctx.filesDir, "rss.json")
     private val ua = "TVIndoor/1.0 (+https://github.com/marcellomazzini/LauncherStore)"
     private var climaRetry = 0L
-    private var rssRetry = 0L
+    private val rssEspera = HashMap<String, Long>()
+    private fun rssArq(key: String) = File(ctx.filesDir, "rss-" + Integer.toHexString(key.hashCode()) + ".json")
 
     private class Resp(val code: Int, val body: ByteArray, val expires: Long)
 
@@ -188,10 +188,10 @@ class Online(private val ctx: Context) {
         if (urls.isEmpty()) return JSONObject().put("itens", JSONArray())
         val key = urls.joinToString("|")
         val now = System.currentTimeMillis()
-        val cache = read(rssFile)
+        val cache = read(rssArq(key))
         val same = cache.optString("fonte") == key
         if (same && now < cache.optLong("ate")) return cache
-        if (same && now < rssRetry) return cache
+        if (same && now < (rssEspera[key] ?: 0L)) return cache
         var err = "Não foi possível ler o RSS"
         for (u in urls) {
             try {
@@ -199,11 +199,11 @@ class Online(private val ctx: Context) {
                 fotos(itens)
                 if (itens.length() == 0) { err = "Nenhuma notícia nesse link"; continue }
                 val o = JSONObject().put("fonte", key).put("ate", now + 15 * 60_000).put("itens", itens)
-                rssFile.writeText(o.toString())
+                rssArq(key).writeText(o.toString())
                 return o
             } catch (e: Exception) { }
         }
-        rssRetry = now + 2 * 60_000
+        rssEspera[key] = now + 2 * 60_000
         return if (same) cache else JSONObject().put("itens", JSONArray()).put("erro", err)
     }
 

@@ -77,7 +77,7 @@ button:focus{outline:0}
 .v .nt h2{-webkit-line-clamp:5}
 .nt p{margin:36px 0 0;font-size:36px;font-weight:600}
 .nt.cq h2{font-size:64px;-webkit-line-clamp:5}.nt.cq.m h2{font-size:56px}.nt.cq.l h2{font-size:48px;-webkit-line-clamp:6}.nt.cq.si h2{font-size:80px}
-.qn1{display:flex;align-items:center;margin-top:44px;font-size:30px;font-weight:600;line-height:1.3}.qn1 .qr{flex:none;width:210px;padding:14px;margin-right:28px}.qn1 span{max-width:330px}
+.nt.cq .c{padding-bottom:300px;padding-top:60px}.v .nt.cq .c{padding-top:64px;padding-bottom:0}.qn1{position:absolute;left:72px;bottom:80px;display:flex;align-items:center;font-size:30px;font-weight:600;line-height:1.3}.qn1 .qr{flex:none;width:210px;padding:14px;margin-right:28px}.qn1 span{max-width:300px}.v .qn1{left:64px;bottom:150px}
 .it{position:absolute;display:flex}
 /* Discreto, como o selo de um canal de TV. */
 .it .logo{display:flex;align-items:center;font-size:32px;letter-spacing:-.5px;height:72px;white-space:nowrap;opacity:.85}
@@ -485,7 +485,7 @@ function legenda(el,x){
   b.className='pfu';if(u)b.style.backgroundImage='url("'+u.replace(/["\\\n]/g,encodeURIComponent)+'")';
   w.className='post'+(leg?' cl':'');w.appendChild(m);el.appendChild(b);el.appendChild(w);if(!leg)return;
   var d=document.createElement('div');d.className='leg'+(x.legenda.length>260?' m':'');
-  d.innerHTML='<b>'+esc(arroba(C.insta)||(IGC?'@'+IGC:'Instagram'))+'</b><p>'+esc(x.legenda)+'</p>';w.appendChild(d);
+  d.innerHTML='<b>'+esc(arroba(C.insta)||(IGC?IGC:'Instagram'))+'</b><p>'+esc(x.legenda)+'</p>';w.appendChild(d);
 }
 /* ---------- telas completas de clima e dólar ---------- */
 function corP(k){return corOk(C.cores[k])?C.cores[k]:CORES[k]}
@@ -556,25 +556,26 @@ function sobrepoe(){
   if(qrBom(q)){var g=q.img?'<img alt="" src="'+esc(q.img)+'">':qrSvg(qrTexto(q));if(g)h.qr='<div class="qr">'+g+'<div>'+esc(q.t)+'</div></div>'}
   /* O que já está em um quadro próprio não se repete por cima da foto. */
   if(temQuadro('info')){h.logo=h.relogio=h.clima=h.insta='';if(C.dolar.info)h.dolar=''}if(temQuadro('noticias'))h.noticias='';
-  /* Post e páginas próprias ficam limpos: só o QR code escolhido e, nas páginas, o logotipo. */
-  if(nt||atual.post)for(k in h)if(k!=='qr'&&!(nt&&k==='logo'))h[k]='';
+  /* Post e páginas próprias ficam limpos: nos posts, só o QR code escolhido; nas páginas, só o logotipo. */
+  if(nt||atual.post)for(k in h)if(nt?k!=='logo':k!=='qr')h[k]='';
   var o='';
   for(k in h){if(!h[k])continue;
     var p=I[k].pos,st='color:'+cor+';filter:'+som+';-webkit-filter:'+som+';';
     if(p==='tc')st+='left:0;right:0;justify-content:center;top:48px';
-    else if(p==='bc'){var baixo=v&&(['logo','clima','relogio','noticias','insta','dolar'].some(function(z){return h[z]&&I[z].pos[0]==='b'}));st+='left:0;right:0;justify-content:center;bottom:'+(baixo?196:48)+'px'}
+    else if(p==='bc')st+='left:0;right:0;justify-content:center;bottom:48px';
     else st+=(p[0]==='t'?'top':'bottom')+':48px;'+(p[1]==='l'?'left':'right')+':48px';
-    o+='<div class="it" style="'+st+'">'+h[k]+'</div>'}
-  s.innerHTML=o;
+    o+='<div class="it" data-w="'+p+'" style="'+st+'">'+h[k]+'</div>'}
+  s.innerHTML=o;sobeCentro(s);
   var b=s.querySelector('[data-bg]');if(b){var u=b.getAttribute('data-bg'),t=new Image();b.style.backgroundImage='url("'+u.replace(/["\\\n]/g,encodeURIComponent)+'")';t.onerror=function(){b.style.display='none'};t.src=u}
   tique();
 }
-function manchetes(){
-  var n=C.noticias,l=[];
-  if(n.modo!=='manual')l=noticias.slice(0,10).map(function(x){return {t:x.t,img:x.img,f:fonteRss(C)}});
-  if(n.modo!=='rss')l=manuaisOk(C).map(function(x){return {t:x.t,img:x.img,f:txt(C.nome)}}).concat(l);
-  return l;
+/* O do centro do rodapé sobe quando não cabe entre os dos cantos. */
+function sobeCentro(s){
+  var c=s.querySelector('[data-w="bc"]'),m=c&&c.firstChild,alto=0;if(!m)return;var a=m.offsetLeft-24,b=a+m.offsetWidth+48;if(m.offsetParent!==c){a-=c.offsetLeft;b-=c.offsetLeft}
+  ['bl','br'].forEach(function(k){var e=s.querySelector('[data-w="'+k+'"]');if(!e)return;var w=Math.max(e.offsetWidth,e.querySelector('.logo img')?170:0),x=k==='bl'?48:VW-48-w;if(x<b&&x+w>a)alto=Math.max(alto,e.offsetHeight)});
+  if(alto)c.style.bottom=48+alto+28+'px';
 }
+function manchetes(){return listaNoticias(C,C.noticias.modo,noticias,0)}
 setInterval(function(){if(atual&&!pausado&&manchetes().length>1){nv++;sobrepoe()}},10000);
 
 /* ---------- telas divididas: banner lateral e rodapé ---------- */
@@ -674,7 +675,7 @@ function aplica(t){
   if(PREVIA||usaDolar(antes)!==usaDolar(C))puxaDolar();
   if(!PREVIA&&JSON.stringify([antes.posts,usaPosts(antes)])!==JSON.stringify([C.posts,usaPosts(C)]))puxaPosts();
   if(antes.cidade!==C.cidade){clima={};puxaClima()}
-  if(JSON.stringify([antes.noticias.rss,antes.noticias.rssLink])!==JSON.stringify([C.noticias.rss,C.noticias.rssLink]))puxaNoticias();
+  if(JSON.stringify(antes.noticias.fontes)!==JSON.stringify(C.noticias.fontes))puxaNoticias();
   if(PREVIA)return;
   if(tela==='home'){desenhaHome();conta()}
   if(tela==='show'&&atual){
@@ -687,7 +688,7 @@ function aplica(t){
 if(!PREVIA)fetch('/api/apps').then(function(r){return r.json()}).catch(function(){return []}).then(function(l){INST=l;if(!C.apps&&tela==='home')desenhaHome()});
 function carrega(){fetch('/api/config',{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){if(t!==bruto){var p=!bruto;aplica(t);if(p)comeca()}}).catch(function(){})}
 function puxaClima(){if(!txt(C.cidade))return;var q=C.cidade;fetch('/api/clima',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(q!==C.cidade)return;var a=JSON.stringify(clima);clima=j;if(a!==JSON.stringify(j)){if(tela==='home'&&!PREVIA)desenhaHome();else sobrepoe()}if(j.erro)setTimeout(puxaClima,65000)}).catch(function(){})}
-function puxaNoticias(){if(!C.noticias.rss){noticias=[];return}fetch('/api/noticias',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){noticias=j.itens||[];sobrepoe();if(PREVIA&&atual&&atual.t==='noticia')toca(atual)}).catch(function(){})}
+function puxaNoticias(){if(!fontesOk(C).length){noticias=[];return}fetch('/api/noticias',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){noticias=j.itens||[];sobrepoe();if(PREVIA&&atual&&atual.t==='noticia')toca(atual)}).catch(function(){})}
 setInterval(function(){if(!pausado)puxaClima()},600000);setInterval(function(){if(!pausado)puxaNoticias()},300000);
 function status(){if(!A||!A.status||tela!=='home')return;try{var j=JSON.parse(A.status());if(JSON.stringify(j)!==JSON.stringify(est)){est=j;desenhaHome()}}catch(e){}}
 setInterval(status,4000);

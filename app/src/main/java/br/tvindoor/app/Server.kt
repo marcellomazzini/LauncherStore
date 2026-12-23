@@ -182,7 +182,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     if (som.isEmpty()) notFound()
                     else newFixedLengthResponse(Response.Status.TEMPORARY_REDIRECT, "text/plain", "").apply { addHeader("Location", som); addHeader("Cache-Control", "no-store") }
                 }
-                uri == "/api/noticias" -> json(online.rss(rssUrls()).toString())
+                uri == "/api/noticias" -> json(noticias().toString())
                 uri == "/api/espaco" -> json(JSONObject().put("livre", midia.livre()).toString())
                 uri == "/api/guardar" && session.method == Method.GET -> json(midia.estado().toString())
                 uri == "/api/guardar" -> resultado(midia.escolhe(body(session).optString("local")))
@@ -363,11 +363,26 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
 
     private fun cfg(): JSONObject = try { JSONObject(cfgFile.readText()) } catch (e: Exception) { JSONObject() }
 
-    private fun rssUrls(): List<String> {
-        val n = cfg().optJSONObject("noticias") ?: return emptyList()
+    /** Todas as fontes cadastradas. Cada notícia leva em "o" o número da fonte; a TV alterna entre elas. */
+    private fun noticias(): JSONObject {
+        val n = cfg().optJSONObject("noticias") ?: JSONObject()
+        val fontes = n.optJSONArray("fontes") ?: JSONArray().put(JSONObject().put("id", 1).put("r", n.optString("rss")).put("link", n.optString("rssLink"))) // até a 1.6 era uma só
+        val itens = JSONArray(); val estado = JSONArray()
+        for (i in 0 until minOf(10, fontes.length())) {
+            val f = fontes.getJSONObject(i)
+            val urls = rssUrls(f.optString("r"), f.optString("link"))
+            if (urls.isEmpty()) continue
+            val r = online.rss(urls); val l = r.optJSONArray("itens") ?: JSONArray()
+            for (k in 0 until minOf(10, l.length())) itens.put(JSONObject(l.getJSONObject(k).toString()).put("o", f.opt("id")))
+            estado.put(JSONObject().put("id", f.opt("id")).put("n", l.length()).put("erro", if (l.length() == 0) r.optString("erro", "Nenhuma notícia nesse link") else ""))
+        }
+        return JSONObject().put("itens", itens).put("fontes", estado)
+    }
+
+    private fun rssUrls(r: String, link: String): List<String> {
         val eb = "https://agenciabrasil.ebc.com.br"
-        return when (val r = n.optString("rss")) {
-            "outro" -> n.optString("rssLink").trim().let { if (it.isEmpty()) emptyList() else listOf(if (it.startsWith("http")) it else "https://$it") }
+        return when (r) {
+            "outro" -> link.trim().let { if (it.isEmpty()) emptyList() else listOf(if (it.startsWith("http")) it else "https://$it") }
             "" -> emptyList()
             "economia", "esportes" -> listOf("$eb/rss/$r/feed.xml", "$eb/feed/$r/feed.xml")
             else -> listOf("$eb/rss/ultimasnoticias/feed.xml", "$eb/feed/ultimasnoticias/feed.xml")
