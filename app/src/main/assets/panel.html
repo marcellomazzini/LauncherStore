@@ -55,6 +55,8 @@ ol{margin:0;padding-left:20px;font-size:14px;line-height:1.5;color:#55555c}code{
 .st{display:inline-block;width:10px;height:10px;border-radius:5px;background:#a1a1a8;margin-right:8px;flex:none}.st.on{background:#34c759}.st.v{background:#e0322b}
 #ag{display:none;margin-top:10px}#ag .b{background:#2c2c2e;color:#fff;border-color:#48484a;min-height:44px}
 #junto{display:none;margin:10px -16px -12px;background:#fff4d6;color:#5c3b00;padding:12px 16px;font-size:14px;font-weight:600;text-align:center;line-height:1.4}#junto .g{max-width:520px;margin:10px auto 0}#junto.r{background:#fde3e1;color:#7a1712}
+.b small{display:block;font-size:12px;font-weight:500;line-height:1.3}
+.px{margin:14px 0 0}.px div{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;border-top:1px solid #dcdce0}.px dt{font-size:15px;font-weight:600}.px dd{margin:0;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
 #pe{text-align:center;font-size:12px;color:#55555c;padding:4px 0 12px}#pe a{color:inherit}
 @media(min-width:1000px){
  #junto{position:fixed;left:0;right:0;top:0;z-index:8;margin:0}#nav{display:none}#cab{position:static;padding:16px 32px}#tvb{display:none}
@@ -171,25 +173,26 @@ function pag1(){
 const TEMAS=[['cheia','Tela cheia','Um item de cada vez, na tela toda'],['dividida','Telas divididas','Galeria, banner lateral e rodapé ao mesmo tempo']];
 /* Desenho da tela com os quadros; usado na escolha do tema e na montagem. */
 function planta(c,rot){
-  const g=quadros(c),k=100/Math.max(g.W,g.H),r=(b,f,t)=>b?'<rect x="'+(b.x*k+.8)+'" y="'+(b.y*k+.8)+'" width="'+(b.w*k-1.6)+'" height="'+(b.h*k-1.6)+'" rx="2" fill="'+f+'"/>'+(rot?'<text x="'+(b.x+b.w/2)*k+'" y="'+((b.y+b.h/2)*k+1.6)+'" text-anchor="middle" font-size="4.6" font-weight="700" fill="'+(f==='#111113'?'#fff':'#111113')+'">'+t+'</text>':''):'';
+  const g=quadros(c),k=100/Math.max(g.W,g.H),r=(b,f,t)=>b?'<rect x="'+(b.x*k+.8)+'" y="'+(b.y*k+.8)+'" width="'+(b.w*k-1.6)+'" height="'+(b.h*k-1.6)+'" rx="2" fill="'+f+'"/>'+(rot?'<g transform="translate('+(b.x+b.w/2)*k+' '+(b.y+b.h/2)*k+')'+(b.w*k<22?' rotate(-90)':'')+'" text-anchor="middle" fill="'+(f==='#111113'?'#fff':'#111113')+'"><text y="'+(Math.min(b.w,b.h)*k>8?-.4:1.5)+'" font-size="4.4" font-weight="700">'+t+'</text>'+(Math.min(b.w,b.h)*k>8?'<text y="3.8" font-size="3.1" font-weight="600">'+b.w+' x '+b.h+'</text>':'')+'</g>':''):'';
   return '<svg viewBox="0 0 '+g.W*k+' '+g.H*k+'"'+(rot?' style="display:block;width:100%;max-width:'+(ehV(c)?'190px':'none')+';margin:14px auto 0"':'')+' role="img" aria-label="Desenho dos quadros">'+r(g.pri,'#111113','Principal')+r(g.lado,'#b9b9c0','Banner')+r(g.rod,'#dcdce0','Rodapé')+'</svg>';
 }
+const larQ=k=>Math.round((ehV(C)?1080:1920)*k/100)+' px',altQ=k=>Math.round((ehV(C)?1920:1080)*k/100)+' px';
 function pag5(){
   const d=C.div,div=C.tema==='dividida',g=quadros(C),px=b=>b.w+' x '+b.h+' px';
   let h='<div class="c">'+tit('Tema da TV','Como a propaganda aparece')+TEMAS.map(t=>'<button type="button" class="tm'+(C.tema===t[0]?' on':'')+'" data-a="tema:'+t[0]+'" aria-pressed="'+(C.tema===t[0])+'">'+planta(padrao(JSON.parse(JSON.stringify({orient:C.orient,tema:t[0],div:t[0]==='dividida'&&div?C.div:{}}))))+'<span>'+t[1]+'<small>'+t[2]+'</small>'+(C.tema===t[0]?'<em>Em uso</em>':'')+'</span></button>').join('')+'</div>';
   if(div){
     h+='<div class="c">'+tit('Montagem','Tamanho e lugar de cada quadro')+planta(C,true);
-    if(d.lado!=='nao')h+='<div class="d">Lado do banner</div>'+seg(2,[['esq','Esquerda'],['dir','Direita']],d.lado,'d.lado')+'<div class="d">Largura do banner</div>'+seg(4,[[15,'15%'],[20,'20%'],[25,'25%'],[30,'30%']],d.larg,'d.larg');
-    if(d.rod)h+='<div class="d">Altura do rodapé</div>'+seg(4,[[15,'15%'],[20,'20%'],[25,'25%'],[30,'30%']],d.alt,'d.alt');
+    if(d.lado!=='nao')h+='<div class="d">Lado do banner</div>'+seg(2,[['esq','Esquerda'],['dir','Direita']],d.lado,'d.lado')+'<div class="d">Largura do banner</div>'+seg(4,[15,20,25,30].map(k=>[k,k+'%<small>'+larQ(k)+'</small>']),d.larg,'d.larg');
+    if(d.rod)h+='<div class="d">Altura do rodapé</div>'+seg(4,[15,20,25,30].map(k=>[k,k+'%<small>'+altQ(k)+'</small>']),d.alt,'d.alt');
     if(d.lado!=='nao'&&d.rod){h+='<div class="d">Canto de baixo</div>'+seg(2,[['lado','Banner até embaixo'],['rod','Rodapé inteiro']],d.canto,'d.canto');if(d.larg!==d.alt)h+='<div class="d">Com a mesma porcentagem nos dois, o quadro principal mantém o formato da TV e nada é cortado.</div>'}
-    h+='</div><div class="c">'+tit('Quadro principal','Ideal: '+px(g.pri))+'<div class="d">Mostra a sua galeria: fotos, vídeos, YouTube e notícias, com '+C.galeria.length+(C.galeria.length===1?' item.':' itens.')+' Logotipo, clima e os outros itens aparecem sobre ele.</div>'+bt('Abrir a galeria','ir:1')+'</div>'+cartaQ('lado','Banner lateral',g.lado)+cartaQ('rod','Rodapé',g.rod);
+    h+='</div><div class="c">'+tit('Tamanho recomendado','Largura x altura, para criar as artes sem cortar')+'<dl class="px">'+[['Quadro principal',g.pri],['Banner lateral',g.lado],['Rodapé',g.rod]].filter(x=>x[1]).map(x=>'<div><dt>'+x[0]+'</dt><dd>'+px(x[1])+'</dd></div>').join('')+'</dl><div class="d">Os tamanhos mudam com as porcentagens acima. Em TV 4K, use o dobro para ficar mais nítido.</div></div><div class="c">'+tit('Quadro principal','Tamanho recomendado: '+px(g.pri))+'<div class="d">Mostra a sua galeria: fotos, vídeos, YouTube e notícias, com '+C.galeria.length+(C.galeria.length===1?' item.':' itens.')+' Logotipo, clima e os outros itens aparecem sobre ele.</div>'+bt('Abrir a galeria','ir:1')+'</div>'+cartaQ('lado','Banner lateral',g.lado)+cartaQ('rod','Rodapé',g.rod);
     const nv=['lado','rod'].filter(k=>g[k]&&d.q[k].tipo==='midia'&&itensQuadro(d.q[k]).some(x=>x.t==='video')).length;
     if(nv)h+='<div class="av">Vídeos ao mesmo tempo exigem mais da TV. Em TVs simples, um deles pode travar ou mostrar só a capa. Se acontecer, use fotos no banner e no rodapé.</div>';
   }
   $('#s5').innerHTML=h;
 }
 function cartaQ(k,nome,b){
-  const q=C.div.q[k],on=!!b;let h='<div class="c">'+topoAj(nome,on?'Ideal: '+b.w+' x '+b.h+' px':'Desligado, o espaço vai para os outros',on,'d.liga:'+k);
+  const q=C.div.q[k],on=!!b;let h='<div class="c">'+topoAj(nome,on?'Tamanho recomendado: '+b.w+' x '+b.h+' px':'Desligado, o espaço vai para os outros',on,'d.liga:'+k);
   if(!on)return h+'</div>';
   h+=seg(2,[['midia','Fotos e vídeos'],['posts','Instagram'],['noticias','Notícias'],['info','Informações']],q.tipo,'d.tipo:'+k);
   if(q.tipo==='posts')h+='<div class="d">'+(C.posts.on?(PO&&PO.itens.length?PO.itens.length+(PO.itens.length===1?' post do Instagram, sem legenda.':' posts do Instagram, sem legenda.'):'Nenhum post baixado ainda.'):'O Instagram está desligado.')+'</div>'+bt('Abrir Conteúdos automáticos','ir.auto')+'<div class="d">Se o post não tiver o formato do quadro</div>'+seg(2,[['cover','Preencher (corta)'],['contain','Mostrar inteiro']],q.ajuste,'d.aj:'+k);
@@ -224,7 +227,7 @@ function pag2(){
   const co=[['itens','Itens sobre a foto'],['titulo','Título da notícia'],['destaque','Destaque: fonte e botão'],['fundo','Fundo da notícia']];
   $('#s2').innerHTML='<div class="c">'+tit('Posição ocupada','O que fazer se já tiver um item no lugar')+seg(2,[['bloquear','Bloquear'],['trocar','Trocar os dois']],C.posModo,'posModo')+'</div>'+
   '<div class="c">'+tit('Cores da Marca','Toque na cor ou digite o código')+co.map(k=>'<div class="li"><span style="flex:1;font-size:15px">'+k[1]+'</span><input type="color" data-c="'+k[0]+'" value="'+(corOk(C.cores[k[0]])?C.cores[k[0]]:'#ffffff')+'" aria-label="'+k[1]+'"><input class="f" style="flex:none;width:104px" maxlength="7" data-cx="'+k[0]+'" value="'+esc(C.cores[k[0]])+'" aria-label="Código: '+k[1]+'"></div>').join('')+'<div class="er" id="avc" role="alert">'+avisoCor()+'</div>'+bt('Voltar às cores padrão','cores')+'</div>'+
-  '<div class="c">'+topoItem('logo')+'<div class="li">'+(C.logo?'<div class="lg"><img alt="Logotipo atual" src="'+esc(C.logo)+'"></div>':'')+'<div style="flex:1" class="g">'+bt(C.logo?'Trocar logotipo':'Enviar logotipo','logo.env')+(C.logo?bt('Remover','logo.tira'):'')+'</div></div><div class="d">PNG com fundo transparente. Sem logotipo, aparece o nome.</div>'+cx('Nome do negócio',C.nome,'nome','Seu Negócio')+lugares('logo')+'</div>'+
+  '<div class="c">'+topoItem('logo')+'<div class="li">'+(C.logo?'<div class="lg"><img alt="Logotipo atual" src="'+esc(C.logo)+'"></div>':'')+'<div style="flex:1" class="g">'+bt(C.logo?'Trocar logotipo':'Enviar logotipo','logo.env')+(C.logo?bt('Remover','logo.tira'):'')+'</div></div>'+(C.logo?'<div class="d">Fundo do logotipo</div>'+seg(3,[['orig','Original'],['sem','Sem fundo'],['miolo','Sem fundo e miolo']],C.logoM||'orig','logo.modo')+'<div class="d" role="status">'+(avLogo?esc(avLogo):'O miolo é o espaço dentro das letras, como no O e no A.')+'</div>':'<div class="d">O fundo sai sozinho ao enviar. Sem logotipo, aparece o nome.</div>')+cx('Nome do negócio',C.nome,'nome','Seu Negócio')+lugares('logo')+'</div>'+
   '<div class="c">'+topoItem('clima')+cx('Cidade e estado',C.cidade,'cidade','Em branco = oculto. Ex.: Santos, SP')+lugares('clima')+'<div class="d">Dados: <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0). Cidades: © OpenStreetMap.</div></div>'+
   '<div class="c">'+topoItem('relogio')+lugares('relogio')+'</div>'+
   '<div class="c">'+topoItem('insta')+cx('Seu @',C.insta,'insta','Em branco = oculto','autocapitalize="off"')+lugares('insta')+'</div>';
@@ -391,6 +394,45 @@ async function voltaCopia(l){if(!confirm('Substituir tudo o que está nesta TV p
   carregado=false;pend=briga=novaFora=false;clearTimeout(tS);await abre();alert('Cópia restaurada.')}
 function tudo(){pag1();pag5();pag2();pag3();pag4()}
 const estados=()=>$$('[data-e]').forEach(e=>{e.textContent=estado(e.dataset.e)});
+/* ---------- fundo do logotipo ---------- */
+let avLogo='';
+/* Apaga a cor lisa em volta do desenho, a partir das bordas. Com miolo, apaga também a mesma cor dentro das letras. */
+function semFundo(img,miolo){
+  const W=img.naturalWidth,H=img.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(img,0,0);
+  const o=x.getImageData(0,0,W,H),d=o.data,n=W*H,bd=[];let vaz=0;
+  for(let i=0;i<W;i++)bd.push(i,(H-1)*W+i);for(let i=0;i<H;i++)bd.push(i*W,i*W+W-1);
+  const op=bd.filter(i=>{if(d[i*4+3]<200){vaz++;return false}return true});
+  if(vaz>bd.length*.5)return {ja:true,c:apara(c,d)};
+  const med=k=>{const l=op.map(i=>d[i*4+k]).sort((a,b)=>a-b);return l[l.length>>1]},F=[med(0),med(1),med(2)],dist=i=>Math.hypot(d[i*4]-F[0],d[i*4+1]-F[1],d[i*4+2]-F[2]),T=42;
+  if(op.filter(i=>dist(i)<T).length<op.length*.8)return {ruim:true};
+  const f=new Uint8Array(n),q=new Int32Array(n);let a=0,b=0;const poe=i=>{if(!f[i]&&(d[i*4+3]<40||dist(i)<T)){f[i]=1;q[b++]=i}};
+  bd.forEach(poe);if(miolo)for(let i=0;i<n;i++)if(dist(i)<T*.6)poe(i);
+  while(a<b){const i=q[a++],X=i%W;if(X)poe(i-1);if(X<W-1)poe(i+1);if(i>=W)poe(i-W);if(i<n-W)poe(i+W)}
+  if(b>n*.995)return {ruim:true};
+  /* Contorno: a mistura com o fundo vira transparência, para não sobrar uma borda clara. */
+  const D=new Float32Array(n);for(let i=0;i<n;i++)D[i]=f[i]?0:dist(i);
+  const mud=[];
+  for(let y=0;y<H;y++)for(let X=0;X<W;X++){const i=y*W+X;if(f[i])continue;let perto=false,mx=D[i];
+    for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const yy=y+v,xx=X+u;if(yy<0||xx<0||yy>=H||xx>=W)continue;const j=yy*W+xx;if(f[j]){if(Math.abs(u)<2&&Math.abs(v)<2)perto=true}else if(D[j]>mx)mx=D[j]}
+    if(perto&&D[i]<mx*.92)mud.push(i,Math.max(.05,D[i]/mx))}
+  for(let k=0;k<mud.length;k+=2){const i=mud[k]*4,al=mud[k+1];for(let z=0;z<3;z++)d[i+z]=Math.max(0,Math.min(255,F[z]+(d[i+z]-F[z])/al));d[i+3]*=al}
+  for(let i=0;i<n;i++)if(f[i])d[i*4+3]=0;
+  x.putImageData(o,0,0);return {c:apara(c,d)};
+}
+/* Corta a sobra transparente em volta e mede se o desenho é escuro. */
+function apara(c,d){
+  const W=c.width,H=c.height;let x0=W,y0=H,x1=-1,y1=-1,s=0,m=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,al=d[i+3];if(al<24)continue;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(Math.max(d[i],d[i+1],d[i+2])<70)s+=al;m+=al}
+  if(x1<0)return c;const r=document.createElement('canvas');r.width=x1-x0+1;r.height=y1-y0+1;r.getContext('2d').drawImage(c,-x0,-y0);r.escuro=s/m>.35;return r;
+}
+async function fundoLogo(modo){
+  avLogo='';if(!C.logoO)C.logoO=C.logo;
+  if(modo==='orig'){C.logo=C.logoO;C.logoM='orig';return}
+  barra('Removendo o fundo…',.3);const r=semFundo(await abreImg(C.logoO),modo==='miolo');
+  if(r.ruim){C.logo=C.logoO;C.logoM='orig';avLogo='O fundo deste logotipo não é liso, por isso não dá para tirar sozinho. Envie um PNG com fundo transparente.';return}
+  const b=await new Promise(f=>r.c.toBlob(f,'image/png'));C.logo=await sobe(b,'logo','png','Removendo o fundo…');C.logoM=modo;
+  avLogo=r.c.escuro?'Este logotipo é escuro e pode sumir na tela preta. Se acontecer, envie a versão branca ou use o Original.':r.ja?'Este logotipo já tinha fundo transparente.':'';
+}
 /* ---------- imagens e envio ---------- */
 const abreImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Não foi possível abrir esta imagem. Use JPG ou PNG.'));i.src=src});
 async function reduz(file,max,tipo,q){
@@ -462,7 +504,8 @@ const AC={
   add:v=>{if(v==='foto')escolhe('image/*',true,l=>addFotos(l));else if(v==='video')escolhe('video/*',true,l=>addVideos(l));else if(v==='yt'){yt=yt?null:{l:'',e:''};pag1();if(yt)$('#ytl').focus()}else{const x={id:novoId(),t:'noticia',nome:'Notícia em tela cheia',seg:15,vis:true,qr:0,fonteN:0};const m=manuaisOk(C)[0];if(m&&(C.noticias.modo==='manual'||!C.noticias.rss))x.fonteN=m.id;C.galeria.push(x);sel=x.id;pag1();if(!m&&!C.noticias.rss)alert('Cadastre uma notícia ou escolha um RSS na aba Notícias e QR para esta página aparecer.');return 1}return 2},
   'yt.add':()=>{const l=txt(yt.l),id=ytId(l),sh=/\/shorts\//.test(l);yt.e=!id?'Cole um link do YouTube válido.':V()&&!sh?'A TV está na vertical: só aceita Shorts.':!V()&&sh?'A TV está na horizontal: não aceita Shorts.':'';if(yt.e){pag1();return 2}
     const x={id:novoId(),t:'youtube',nome:sh?'Shorts':'Vídeo do YouTube',yt:id,short:sh,som:false,vis:true,qr:0};C.galeria.push(x);sel=x.id;yt=null;pag1();return 1},
-  cores:()=>{C.cores=Object.assign({},CORES);pag2()},'logo.env':()=>{umaImg(800,'image/png','logo',u=>{C.logo=u});return 2},'logo.tira':()=>{C.logo='';pag2()},
+  cores:()=>{C.cores=Object.assign({},CORES);pag2()},'logo.env':()=>{escolhe('image/*',false,async l=>{barra('Preparando logotipo…',.1);const r=await reduz(l[0],800,'image/png');C.logoO=C.logo=await sobe(r.b,'logo','png','Enviando logotipo…');C.logoM='orig';await fundoLogo('sem');tudo();mudou()});return 2},
+  'logo.modo':v=>{if(v===(C.logoM||'orig'))return 2;fundoLogo(v).then(()=>{pag2();mudou()}).catch(e=>alert(e.message)).finally(()=>barra());return 2},'logo.tira':()=>{C.logo=C.logoO=C.logoM=avLogo='';pag2()},
   'i.liga':n=>{liga(n);pag2();pag3();if(aj==='auto')pag4();dolarSt()},'i.pos':v=>{const p=v.split('.');poe(p[0],p[1]);pag2();pag3();if(aj==='auto')pag4()},
   'n.add':()=>{C.noticias.manuais.push({id:novoId(),t:'',img:''});pag3()},'n.tira':i=>{C.noticias.manuais.splice(i,1);pag3();pag1()},'n.sobe':i=>{troca(C.noticias.manuais,i,-1);pag3()},'n.desce':i=>{troca(C.noticias.manuais,i,1);pag3()},
   'n.img':i=>{const m=C.noticias.manuais[i];if(m.img){m.img='';pag3();return}umaImg(1920,'image/jpeg','not',u=>{m.img=u});return 2},

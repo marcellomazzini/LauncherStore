@@ -11,7 +11,7 @@ function lum(h){function f(i){var c=parseInt(h.slice(i,i+2),16)/255;return c<=.0
 function contraste(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
 function padrao(c){
   c=c||{};
-  var d={orient:'h',galeria:[],trans:'fade',ytModo:'cheia',posModo:'bloquear',nome:'',logo:'',cidade:'',insta:'',qrs:[],inicio:'home',espera:10};
+  var d={orient:'h',galeria:[],trans:'fade',ytModo:'cheia',posModo:'bloquear',nome:'',logo:'',logoO:'',logoM:'',cidade:'',insta:'',qrs:[],inicio:'home',espera:10};
   for(var k in d)if(c[k]===undefined||c[k]===null)c[k]=d[k];
   c.cores=Object.assign({},CORES,c.cores||{});
   c.noticias=Object.assign({modo:'rss',rss:'',rssNome:'',rssLink:'',manuais:[]},c.noticias||{});

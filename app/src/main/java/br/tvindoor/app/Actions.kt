@@ -10,7 +10,9 @@ object Actions {
     private fun first(ctx: Context, vararg list: Intent): Boolean {
         for (i in list) {
             try {
-                ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                // Aberta pela nossa tela, a configuração fica por cima do launcher e o botão Voltar retorna para ele.
+                if (ctx !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ctx.startActivity(i)
                 return true
             } catch (e: Exception) { }
         }
@@ -43,7 +45,7 @@ object Actions {
     @Suppress("DEPRECATION")
     fun factory(ctx: Context) {
         try { ctx.packageManager.clearPackagePreferredActivities(ctx.packageName) } catch (e: Exception) { }
-        homeSettings(ctx)
+        homeSettings(MainActivity.inst ?: ctx)
         toast(ctx, "Escolha o launcher original da TV na lista. Se não abrir: Configurações, Apps, Apps padrão e Tela inicial")
     }
 
@@ -75,6 +77,6 @@ object Actions {
                 amzSettings("com.amazon.tv.settings.v2.tv.MainSettingsActivity"),
                 amzOld("com.amazon.tv.settings.tv.TvSettingsActivity"),
                 Intent("android.settings.SETTINGS")))
-            toast(ctx, "Não foi possível abrir as configurações")
+            toast(ctx, "Esta TV não deixa abrir as configurações por aqui. Use o botão de configurações do controle")
     }
 }

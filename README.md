@@ -20,6 +20,8 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 ## O que dá para fazer
 - **Galeria:** fotos, vídeos, YouTube e páginas de notícia misturados, com ordem, mostrar/ocultar, tempo por foto, som por vídeo e transição. Sem limite de quantidade: o limite é o espaço da TV.
 - **Temas:** tela cheia ou telas divididas, com a galeria no quadro principal, um banner lateral e um rodapé ao mesmo tempo. O banner e o rodapé podem mostrar fotos e vídeos, notícias ou informações (logotipo, hora, clima, @ e QR code).
+- **Ajustes na própria TV:** a engrenagem abre um menu por cima da tela inicial, com painel, Wi-Fi, Bluetooth, launcher padrão e atualização.
+- **Logotipo sem fundo:** o fundo liso sai sozinho ao enviar.
 - **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
 - **Itens por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
 - **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Cada foto ou vídeo escolhe o seu.

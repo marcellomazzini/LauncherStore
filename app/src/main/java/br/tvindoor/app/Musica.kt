@@ -45,7 +45,7 @@ object Musica {
 
     fun permite(c: Context) {
         try {
-            c.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + c.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            c.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + c.packageName)).apply { if (c !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
         } catch (e: Exception) { Actions.toast(c, "Esta TV não tem essa opção. Veja no painel como permitir pelo computador.") }
     }
 
