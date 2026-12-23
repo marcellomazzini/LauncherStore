@@ -227,7 +227,14 @@ class Online(private val ctx: Context) {
     @Suppress("DEPRECATION")
     private fun texto(s: String): String = Html.fromHtml(s).toString().replace(Regex("\\s+"), " ").trim()
 
-    private val imgTag = Regex("<img[^>]+src=[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE)
+    /** A primeira imagem que parece foto: pula logotipos em SVG e os pontos invisíveis de contagem de acesso. */
+    private fun fotoDo(html: String): String = imgTag.findAll(html).filter { m ->
+        val u = m.groupValues[1].lowercase()
+        !Regex("(width|height)\\s*[=:]\\s*[\"']?1(px)?[\"';\\s/>]", RegexOption.IGNORE_CASE).containsMatchIn(m.value) &&
+            !Regex("\\.svg|\\.gif|logo|pixel|track|count|/ebc\\.png|1x1|^data:").containsMatchIn(u)
+    }.firstOrNull()?.groupValues?.get(1) ?: ""
+
+    private val imgTag = Regex("<img[^>]+src=[\"']([^\"']+)[\"'][^>]*>?", RegexOption.IGNORE_CASE)
 
     private fun parse(body: ByteArray, base: String): JSONArray {
         val out = JSONArray()
@@ -266,8 +273,7 @@ class Online(private val ctx: Context) {
                         val n = p.name.lowercase()
                         if (n == "item" || n == "entry") {
                             dentro = false
-                            if (img.isEmpty()) img = imgTag.find(html)?.groupValues?.get(1)
-                                ?: imgTag.find(html.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\""))?.groupValues?.get(1) ?: ""
+                            if (img.isEmpty()) img = fotoDo(html).ifEmpty { fotoDo(html.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")) }
                             val t = texto(titulo)
                             if (img.isNotEmpty()) img = try { URL(URL(base), img.replace("&amp;", "&")).toString() } catch (e: Exception) { "" }
                             lk = try { URL(URL(base), lk.replace("&amp;", "&")).toString().takeIf { lk.isNotEmpty() } ?: "" } catch (e: Exception) { "" }

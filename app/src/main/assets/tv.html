@@ -121,12 +121,11 @@ button:focus{outline:0}
 .qn b{font-family:Bricolage,Inter,sans-serif;font-weight:800;font-size:50px;line-height:1.12;letter-spacing:-1px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .qn.co b{-webkit-line-clamp:9}.qn.co.q .i{height:30%}.qn.co.q b{font-size:44px;-webkit-line-clamp:7}.qn span{display:block;margin-top:18px;font-size:28px;font-weight:600}
 /* post do Instagram com legenda */
-.pfu{position:absolute;left:-6%;top:-6%;width:112%;height:112%;background-size:cover;background-position:center;-webkit-filter:blur(36px) brightness(.42);filter:blur(36px) brightness(.42)}
 .post{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 .post>img,.post>video{display:block;width:100%;height:100%;object-fit:contain}
 .post.cl>img,.post.cl>video{width:auto;max-width:58%;flex:none}
 .v .post.cl{flex-direction:column}.v .post.cl>img,.v .post.cl>video{width:100%;max-width:none;height:auto;max-height:71%}
-.leg{flex:1;min-width:0;padding:0 100px 0 84px;color:#fff}.v .leg{flex:none;width:100%;padding:56px 70px 0}
+.leg{flex:1;min-width:0;padding:0 100px 0 84px}.v .leg{flex:none;width:100%;padding:56px 70px 0}
 .pg{padding:150px 120px;display:flex;flex-direction:column;justify-content:space-between}
 .pg svg{display:block}.pg .ph{display:flex;justify-content:space-between;align-items:baseline;font-size:40px}.pg .ph b{font-size:52px;font-weight:700}
 .pg strong{display:block;font-weight:800;letter-spacing:-.025em;line-height:.9}
@@ -479,13 +478,12 @@ function toca(x){
   if(x.t==='foto')relogio=setTimeout(function(){if(n===vez&&!pronto)falhou()},20000);
 }
 function temLegenda(x){return !!(x&&x.post&&(x.leg===undefined?C.posts.legenda:x.leg)&&txt(x.legenda))}
-/* Post em tela cheia: a imagem inteira, sem corte, e ela mesma desfocada preenchendo o resto. */
+/* Post em tela cheia: a imagem inteira, sem corte. O que sobra fica na cor de fundo da marca. */
 function legenda(el,x){
-  var m=el.querySelector('img,video'),u=x.thumb||(x.t==='foto'?x.url:''),b=document.createElement('div'),w=document.createElement('div'),leg=temLegenda(x);
-  b.className='pfu';if(u)b.style.backgroundImage='url("'+u.replace(/["\\\n]/g,encodeURIComponent)+'")';
-  w.className='post'+(leg?' cl':'');w.appendChild(m);el.appendChild(b);el.appendChild(w);if(!leg)return;
-  var d=document.createElement('div');d.className='leg'+(x.legenda.length>260?' m':'');
-  d.innerHTML='<b>'+esc(arroba(C.insta)||(IGC?IGC:'Instagram'))+'</b><p>'+esc(x.legenda)+'</p>';w.appendChild(d);
+  var m=el.querySelector('img,video'),w=document.createElement('div'),leg=temLegenda(x);
+  el.style.background=corP('fundo');w.className='post'+(leg?' cl':'');w.appendChild(m);el.appendChild(w);if(!leg)return;
+  var d=document.createElement('div');d.className='leg'+(x.legenda.length>260?' m':'');d.style.color=corP('titulo');
+  d.innerHTML='<b style="color:'+corP('destaque')+'">'+esc(arroba(C.insta)||(IGC?IGC:'Instagram'))+'</b><p>'+esc(x.legenda)+'</p>';w.appendChild(d);
 }
 /* ---------- telas completas de clima e dólar ---------- */
 function corP(k){return corOk(C.cores[k])?C.cores[k]:CORES[k]}
@@ -681,7 +679,7 @@ function aplica(t){
   if(tela==='show'&&atual){
     atualizaQuadros();
     var x=achar(lista(),atual.id),giro=antes.orient!==C.orient||formaTema(antes)!==formaTema(C);
-    if(!x||giro||x.url!==atual.url||x.yt!==atual.yt||(pagina(atual)&&JSON.stringify([antes.cores,atual.qrN,atual.origem,atual.fonteN,atual.dt])!==JSON.stringify([C.cores,x.qrN,x.origem,x.fonteN,x.dt]))){if(!x)proximo();else toca(x)}
+    if(!x||giro||x.url!==atual.url||x.yt!==atual.yt||((pagina(atual)||atual.post)&&JSON.stringify([antes.cores,atual.qrN,atual.origem,atual.fonteN,atual.dt])!==JSON.stringify([C.cores,x.qrN,x.origem,x.fonteN,x.dt]))){if(!x)proximo();else toca(x)}
     else{if(x.som!==atual.som){var v=$('midia').querySelector('video');if(v)v.muted=mudo(x)}atual=x;sobrepoe()}
   }
 }
