@@ -440,10 +440,10 @@ function veLink(i){const l=C.musica.listas[C.musica.fonte],x=l&&l[i],e=$('[data-
   if(C.musica.fonte==='spotify'&&/spotify\.(app\.)?link/i.test(x.link))tLk=setTimeout(async()=>{let u='';try{u=(await(await envia('/api/musica/link',{link:txt(x.link)})).json()).link}catch(z){}
     if(u){x.link=u;pag4();mudou()}else if(e)e.textContent='Não consegui abrir este link curto. No Spotify do celular, abra a playlist no navegador e copie o endereço que começa com open.spotify.com.'},700)}
 async function mandaMus(cmd,ok){
-  if(!C.musica.on){alert('A música está desligada. Ligue no botão do topo, ao lado de Música ambiente.');return}
-  try{const j=await(await envia('/api/musica',{cmd})).json();if(j.erro){alert(j.erro);return}if(ok)ok();[900,4000,9000].forEach(t=>setTimeout(vivo,t))}
+  try{if(!C.musica.on&&cmd!=='pause'){C.musica.on=true;pag4();mudou();await new Promise(r=>setTimeout(r,1500))}
+    const j=await(await envia('/api/musica',{cmd})).json();if(j.erro){alert(j.erro);return}if(ok)ok();[900,4000,9000].forEach(t=>setTimeout(vivo,t))}
   catch(e){alert('A TV não respondeu. Confira se ela está ligada e no mesmo Wi-Fi.')}}
-const musAv=()=>C.musica.on&&!MS.tocando?esc(MS.erro||MS.aviso||''):'';
+const musAv=()=>!C.musica.on||MS.tocando?'':MS.tela===false?'O TV Indoor não está aberto na tela da TV.':esc(MS.erro||MS.aviso||'');
 const musSt=()=>!C.musica.on?'Desligada':MS.erro||(!MS.tocando&&MS.aviso)?esc(MS.erro||MS.aviso):MS.tocando?'Tocando'+(MS.nome?': '+esc(MS.nome):''):'Parada';
 const caixa=()=>!SOM?'Verificando…':SOM.btNome?'Conectada: '+esc(SOM.btNome):SOM.bt==='sem'?'Esta TV não tem Bluetooth':SOM.bt==='desligado'?'Bluetooth desligado':'Nenhuma caixa conectada';
 function nuvSt(){const n=NV;if(!n)return '<div class="d">Verificando…</div>';if(!C.nuvem.on)return '<div class="d">Desligada</div>';

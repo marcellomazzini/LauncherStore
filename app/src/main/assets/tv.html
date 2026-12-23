@@ -810,7 +810,7 @@ function acertaSom(){
 }
 function musAgora(){var x=musExt()?(MU.abriu?playlists(C).filter(function(p){return p.link===MU.link})[0]:null):musica[MU.i];return x&&x.id||0}
 if(!PREVIA)setInterval(function(){
-  if(!C.musica.on)return;
+  if(!C.musica.on){if(A&&A.musicaEstado)A.musicaEstado('{"tocando":false,"desligada":true}');return}
   if(musExt())musVigia();
   if(A&&A.musicaEstado)A.musicaEstado(JSON.stringify({tocando:musToca(),nome:musExt()?MU.nome||'':musica[MU.i]?musica[MU.i].nome:'',id:musAgora(),erro:MU.erro}));
 },2000);

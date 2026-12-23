@@ -45,7 +45,10 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
 
     companion object { @Volatile var inst: Server? = null }
 
-    fun musicaEstado(s: String) { musica = s }
+    @Volatile private var musicaVista = 0L
+    fun musicaEstado(s: String) { musica = s; musicaVista = android.os.SystemClock.elapsedRealtime() }
+    /** A página da TV dá notícia a cada 2 segundos. Sem notícia, ela não está aberta. */
+    private fun telaViva() = musicaVista > 0 && android.os.SystemClock.elapsedRealtime() - musicaVista < 20000
 
     @Volatile private var seen = 0
     private fun daTv(s: IHTTPSession) = (s.remoteIpAddress ?: "").removePrefix("::ffff:") in setOf("127.0.0.1", "::1", "0:0:0:0:0:0:0:1")
@@ -210,7 +213,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/atualiza" -> { session.parseBody(HashMap()); Atualiza.instala(ctx); OK() }
                 uri == "/api/copia" && session.method == Method.GET -> baixaCopia()
                 uri == "/api/copia" -> restaura(session)
-                uri == "/api/musica" && session.method == Method.GET -> json(Musica.estado(ctx, musica))
+                uri == "/api/musica" && session.method == Method.GET -> json(JSONObject(Musica.estado(ctx, musica)).put("tela", telaViva()).toString())
                 uri == "/api/musica" -> {
                     val c = body(session).optString("cmd")
                     val abre = Regex("(tocar|abrir):\\d{1,16}").matches(c)
