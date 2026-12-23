@@ -41,9 +41,13 @@ object Musica {
     fun ativa(c: Context): Boolean = try { am(c).isMusicActive } catch (e: Exception) { false }
     private fun podeCobrir(c: Context): Boolean = try { Settings.canDrawOverlays(c) } catch (e: Exception) { false }
 
-    fun estado(c: Context, tv: String): String = JSONObject(tv).put("cobre", podeCobrir(c)).put("aviso", aviso).toString()
+    fun estado(c: Context, tv: String): String = JSONObject(tv).put("cobre", podeCobrir(c)).put("fire", fire).put("aviso", aviso).toString()
+
+    /** A Fire TV não tem a tela dessa permissão: só dá para liberar por ADB, a partir de um computador. */
+    val fire: Boolean get() = "Amazon".equals(Build.MANUFACTURER, true)
 
     fun permite(c: Context) {
+        if (fire) { Actions.toast(c, "A Fire TV não tem essa tela. Siga os passos no painel do celular."); return }
         try {
             c.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + c.packageName)).apply { if (c !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
         } catch (e: Exception) { Actions.toast(c, "Esta TV não tem essa opção. Veja no painel como permitir pelo computador.") }
@@ -143,7 +147,7 @@ object Musica {
                 if (n != vez) return@postDelayed
                 if (meios >= 6 && ativa(a)) {
                     prefs(a).edit().putString("link", link).apply()
-                    aviso = "Tocando. Se a TV não voltar sozinha, aperte Home."
+                    aviso = "Tocando. Se a TV não voltar sozinha, aperte " + (if (fire) "Voltar." else "Home.")
                     h.postDelayed({ if (n == vez) volta(a) }, 3000)
                     h.postDelayed({ if (n == vez) aviso = "" }, 20000)
                 } else if (meios < 360) olha(meios + 1)

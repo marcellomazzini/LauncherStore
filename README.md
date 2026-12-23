@@ -32,7 +32,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Música ambiente:** rádio online, arquivos MP3, Spotify ou YouTube Music. Vídeos com som ficam mudos enquanto a música toca.
 - **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
 - **Programação de Conteúdo (em Ajustes):** horários como almoço e jantar, com conteúdo próprio, que entram por cima e saem sozinhos.
-- **Ao vivo:** live do YouTube pelo link ou automática, em uma TV ou em todas do mesmo Wi-Fi, com volta automática.
+- **Ao vivo:** live do YouTube pelo link, em uma TV ou em todas do mesmo Wi-Fi, com volta automática.
 - **Instagram:** escolha posts para misturar com as suas fotos ou use só o feed, atualizado sozinho.
 - **Dólar** comercial e turismo, em Itens.
 - **Outras TVs:** copie a montagem para as TVs do mesmo Wi-Fi.
@@ -55,10 +55,7 @@ Dali dá para abrir cada TV, enviar a mesma montagem para várias, entrar ao viv
 A TV verifica a pasta no intervalo escolhido e segue a ordem do nome dos arquivos. A chave fica só na TV e não volta para o painel. Sem internet, a TV continua com o que já baixou.
 
 ## Live do YouTube
-1. No projeto da sua chave do Google, ative a **YouTube Data API v3** e libere essa API nas restrições da chave.
-2. No painel, cole a chave em **Ajustes > Contas e chaves (API)** e o link do canal em **Conteúdo > Ao Vivo do YouTube**.
-
-Cada TV confere o canal sozinha e entra ao vivo. No fim, ou se a internet cair, a programação volta. O canal precisa permitir a incorporação da live. Cada verificação gasta 2 unidades das 10 mil diárias da chave. **Entrar agora** e **Encerrar** valem para as TVs do mesmo Wi-Fi.
+No painel, em **Conteúdo > Ao Vivo do YouTube**, cole o link da live, escolha todas as TVs do Wi-Fi ou só uma e toque em **Entrar ao vivo**. Não precisa de chave. No fim, ou se a internet cair, a programação volta. A live precisa ser pública ou não listada e permitir a incorporação.
 
 ## Posts do Instagram
 Funciona com conta profissional (empresa ou criador). Em developers.facebook.com, crie um app com o produto Instagram, adicione a conta, gere o token e cole em **Ajustes > Contas e chaves (API)**. O código fica só na TV, que o renova toda semana. Se a TV ficar mais de 60 dias desligada, gere outro. Posts com mídia protegida por direitos autorais podem não vir.
@@ -70,7 +67,10 @@ As músicas e as playlists tocam na ordem do painel. No fim da última, volta pa
 
 O Spotify e o YouTube Music precisam estar instalados na TV, com a conta aberta. Eles tocam em segundo plano. Na primeira vez, use **Abrir na TV** para entrar na conta e dar play. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Ajustes > Música ambiente > Permitir na TV**. Se a TV não tiver essa opção:
 
+Na Fire TV não existe essa tela: a permissão só sai por ADB, de um computador. Sem ela, use **Abrir na TV** e ligue a repetição no Spotify.
+
 ```
+adb connect IP-DA-TV:5555
 adb shell appops set br.tvindoor.app SYSTEM_ALERT_WINDOW allow
 ```
 

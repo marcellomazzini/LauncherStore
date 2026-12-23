@@ -20,11 +20,11 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     private val cfgFile = File(ctx.filesDir, "config.json")
     private val online = Online(ctx)
     private val nuvem = Nuvem(ctx, midia) { cfg() }
-    private val live = Live(ctx, { cfg() }, { nuvem.chave() }) { o -> Thread { try { tvs.avisa("/api/live", o) } catch (e: Throwable) { } }.start() }
+    private val live = Live(ctx)
     private val posts = Posts(ctx, midia) { cfg() }
     private val tvs: Tvs = Tvs(midia, { cfg() }) { parte ->
         if (parte == "nuvem") listOf("/api/nuvem/chave" to nuvem.chave())
-        else listOf("/api/live/chave" to live.chavePropria().ifEmpty { nuvem.chave() }, "/api/posts/chave" to posts.chave())
+        else listOf("/api/posts/chave" to posts.chave())
     }
     private val agencia = Agencia(ctx, tvs)
     private val presenca = Presenca()
@@ -81,16 +81,9 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 b.getJSONArray("ids").let { a -> for (i in 0 until a.length()) ids.add(a.getString(i)) }
                 val entra = b.optString("cmd") == "entrar"
                 val aqui = agencia.id in ids
-                var link = b.optString("link")
-                if (entra && link.isNotBlank() && !aqui) {
-                    if (!Regex("(?:[?&]v=|youtu\\.be/|/live/|/embed/|/shorts/)[A-Za-z0-9_-]{11}").containsMatchIn(link)) return resultado("Cole o link de uma live do YouTube.")
-                } else if (entra) {
-                    // Procura a live por esta TV e manda o vídeo certo para as outras.
-                    val antes = live.atual()
-                    live.entra(link)?.let { return resultado(it) }
-                    link = "https://youtu.be/" + live.atual()
-                    if (!aqui && antes.isEmpty()) live.encerra()
-                } else if (aqui) live.encerra()
+                val link = b.optString("link")
+                if (entra && Live.video(link) == null) return resultado("Cole o link de uma live do YouTube.")
+                if (aqui) { if (entra) live.entra(link) else live.encerra() }
                 val n = agencia.live(ids, JSONObject().put("cmd", if (entra) "entrar" else "sair").put("link", if (entra) link else "")) + (if (aqui) 1 else 0)
                 return json(JSONObject().put("ok", true).put("n", n).put("de", ids.size).toString())
             }
@@ -209,7 +202,6 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/posts/pega" && session.method == Method.POST -> posts.pega(body(session).optString("ref").trim()).let { if (it.has("error")) resultado(it.getString("error")) else json(it.toString()) }
                 uri == "/api/live" && session.method == Method.GET -> json(live.estado().toString())
                 uri == "/api/live" -> aoVivo(body(session))
-                uri == "/api/live/chave" && session.method == Method.POST -> { live.salvaChave(body(session).optString("chave")); OK() }
                 uri == "/api/tvs" -> json(tvs.procura().toString())
                 uri == "/api/copiar" && session.method == Method.GET -> json(tvs.estado().toString())
                 uri == "/api/copiar" -> { val b = body(session); resultado(tvs.copia(b.getJSONArray("tvs"), b.getJSONObject("partes"))) }
@@ -281,11 +273,10 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     /** cmd: entrar, sair (com "todas" repassa às TVs do mesmo Wi-Fi), acabou, erro. */
     private fun aoVivo(b: JSONObject): Response {
         val cmd = b.optString("cmd")
-        var recado = live.aviso("sair", true)
+        val era = live.atual()
         when (cmd) {
-            "entrar" -> { live.entra(b.optString("link"))?.let { return resultado(it) }; recado = live.aviso("entrar", true) }
-            "outra" -> live.deOutra(b.optString("id"), b.optBoolean("forca"))
-            "sairSe" -> if (b.optString("id") == live.atual()) live.encerra()
+            "entrar" -> live.entra(b.optString("link"))?.let { return resultado(it) }
+            "sairSe" -> live.acabou(b.optString("id"))
             "sair" -> live.encerra()
             "acabou" -> live.acabou(b.optString("id"))
             "erro" -> live.falhou(b.optString("id"))
@@ -294,7 +285,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         if (b.optBoolean("todas") && (cmd == "entrar" || cmd == "sair")) {
             live.diz("Avisando as outras TVs...")
             Thread {
-                val n = tvs.avisa("/api/live", recado)
+                val n = tvs.avisa("/api/live", if (cmd == "entrar") JSONObject().put("cmd", cmd).put("link", b.optString("link")) else JSONObject().put("cmd", "sairSe").put("id", era))
                 live.diz(if (n == 0) "Nenhuma outra TV foi encontrada neste Wi-Fi." else if (n == 1) "Mais 1 TV avisada." else "Mais $n TVs avisadas.")
             }.start()
         }
