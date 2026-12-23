@@ -113,11 +113,16 @@ class Live(private val ctx: Context, private val cfg: () -> JSONObject, private 
         }
     }
 
+    private var rodada = 0
+
+    /** Reveza entre os envios (UU) e as transmissões (UULV) do canal: live agendada há tempos some do começo dos envios. */
+    private fun procura(): Boolean = procura(if (rodada++ % 2 == 0) "UU" else "UULV")
+
     /** true se achou uma live e colocou no ar. */
     @Synchronized
-    private fun procura(): Boolean {
+    private fun procura(qual: String): Boolean {
         tentou = System.currentTimeMillis()
-        val lista = try { pede("playlistItems?part=contentDetails&maxResults=10&playlistId=UU" + canal().drop(2)).optJSONArray("items") }
+        val lista = try { pede("playlistItems?part=contentDetails&maxResults=50&playlistId=" + qual + canal().drop(2)).optJSONArray("items") }
             catch (e: Falha) { if (e.message == "404") null else throw e }
         viu = System.currentTimeMillis()
         if (lista == null || lista.length() == 0) return false
@@ -142,7 +147,7 @@ class Live(private val ctx: Context, private val cfg: () -> JSONObject, private 
         if (chave().isEmpty()) return "Cole o link da live ou salve a chave do Google."
         if (live().optString("canal").isBlank()) return "Cole o link do canal ou da live."
         acabadas.clear()
-        return try { if (procura()) { msg = ""; null } else "O canal não está ao vivo agora." }
+        return try { if (procura("UU") || procura("UULV")) { msg = ""; null } else "O canal não está ao vivo agora." }
             catch (e: Falha) { e.message } catch (e: Exception) { "Sem internet ou YouTube fora do ar." }
     }
 

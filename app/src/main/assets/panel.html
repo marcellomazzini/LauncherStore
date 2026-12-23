@@ -206,7 +206,7 @@ function pagLive(){
   h+='<div class="c">'+topoAj('Entrar sozinha','Opcional: a TV percebe quando o canal está ao vivo',l.on,'v.on').replace('data-a="v.on"','data-a="v.on"'+(tem||l.on?'':' disabled'));
   if(!tem)h+=semChave('Para a TV entrar sem colar o link, cadastre a chave do Google.');
   if(tem||l.on)h+=cx('Link do canal',l.canal,'live.canal','https://youtube.com/@seucanal','inputmode="url" autocapitalize="off"')+'<div class="g g2"><label>Pode entrar das<input class="f" type="time" data-p="live.de" value="'+esc(l.de)+'"></label><label>até as<input class="f" type="time" data-p="live.ate" value="'+esc(l.ate)+'"></label></div><div class="d">Em branco, entra em qualquer horário.</div>'+
-    '<label>Verificar o canal a cada<select class="f" data-nn="live.cada">'+[[1,'1 minuto (até 7 TVs por chave)'],[2,'2 minutos (até 14 TVs)'],[5,'5 minutos (até 35 TVs)']].map(o=>op(o[0],o[1],l.cada)).join('')+'</select></label>';
+    '<label>Verificar o canal a cada<select class="f" data-nn="live.cada">'+[[1,'1 minuto (até 3 TVs por chave)'],[2,'2 minutos (até 6 TVs)'],[5,'5 minutos (até 17 TVs)']].map(o=>op(o[0],o[1],l.cada)).join('')+'</select></label>';
   $('#s1b').innerHTML=h+'</div>';
 }
 function pag1(){
