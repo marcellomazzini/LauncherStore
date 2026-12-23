@@ -100,7 +100,7 @@ object Musica {
         h.postDelayed({
             if (n == vez && !ativa(a)) {
                 if (podeCobrir(a) && endereco(fonte, link) != null) troca(a, fonte, link)
-                else aviso = "O ${nome(fonte)} não começou. Toque em Abrir na TV para dar play uma vez."
+                else aviso = "O ${nome(fonte)} não começou. No painel, use Tocar na TV ou Abrir na TV para dar play uma vez."
             }
         }, 7000)
     }
@@ -185,7 +185,7 @@ object Musica {
             if (!toca && meios == 22) reserva(fonte, link)?.let { u -> pacote(a, fonte)?.let { p -> try { (MainActivity.inst ?: a).startActivity(via(p, u)) } catch (e: Exception) { } } }
             if (toca || meios >= 60) {
                 if (toca) prefs(a).edit().putString("link", link).apply()
-                else aviso = "O ${nome(fonte)} abriu, mas não começou a tocar. Toque em Abrir na TV e veja se ele pede conta, perfil ou play."
+                else aviso = "O ${nome(fonte)} abriu, mas não começou a tocar. Use o botão Tocar ou Abrir na TV e veja se ele pede conta, perfil ou play."
                 h.postDelayed({ volta(a); mostra(a, 0) }, if (toca) 1000 else 0)
             } else espera(a, n, meios + 1, fonte, link)
         }, 500)
