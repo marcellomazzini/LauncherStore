@@ -25,6 +25,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Logotipo sem fundo:** o fundo liso sai sozinho ao enviar.
 - **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
 - **Widgets por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
+- **Telas completas de Clima e Dólar:** entram na sequência do conteúdo, na horizontal e na vertical. Clima com a previsão de 3 dias; dólar comercial, turismo ou os dois.
 - **Notícia em tela cheia** com imagem, título e fonte, do RSS, manual ou das duas, uma por vez. O QR Code da notícia completa é opcional.
 - **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Cada foto ou vídeo escolhe o seu.
 - **Tela inicial** com até 6 apps, Wi-Fi e Bluetooth reais. Ordem padrão: TV ao Vivo, YouTube, Netflix, Spotify, Arquivos e Google Drive.
@@ -92,7 +93,7 @@ Uma barra com os botões aparece por 3 segundos. No YouTube as teclas funcionam,
 - A tela se ajusta sozinha a HD, Full HD e 4K. Em TVs que rodam o Android em 4K, as fotos são enviadas em até 3840 pixels.
 - Telas divididas: o painel mostra a medida ideal de cada quadro. Vídeos em vários quadros ao mesmo tempo podem travar em TVs simples; nesse caso, use fotos no banner e no rodapé.
 - Vídeos: prefira MP4 (H.264) em até 1080p. Outros formatos dependem da TV; o que não tocar é pulado.
-- YouTube: TV horizontal aceita só vídeos normais; vertical, só Shorts. O YouTube não permite nada por cima do player, então em tela cheia os widgets somem até o vídeo acabar. Título, logo ou anúncios do YouTube podem aparecer. Para tela limpa, envie o arquivo do vídeo.
+- YouTube: TV horizontal aceita só vídeos normais; vertical, só Shorts. O YouTube não permite nada por cima do player, então os widgets somem até o vídeo acabar. YouTube, posts do Instagram e lives ocupam sempre a TV toda, mesmo no tema de telas divididas. Título, logo ou anúncios do YouTube podem aparecer. Para tela limpa, envie o arquivo do vídeo.
 
 ## Gerar o APK
 Cada envio para o ramo `main` gera o APK no GitHub Actions e atualiza a página Releases.

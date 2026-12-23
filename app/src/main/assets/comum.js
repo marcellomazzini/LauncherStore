@@ -26,7 +26,7 @@ function lum(h){function f(i){var c=parseInt(h.slice(i,i+2),16)/255;return c<=.0
 function contraste(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
 function padrao(c){
   c=c||{};
-  var d={orient:'h',galeria:[],trans:'fade',ytModo:'cheia',posModo:'bloquear',nome:'',logo:'',logoO:'',logoM:'',cidade:'',insta:'',qrs:[],inicio:'home',espera:10};
+  var d={orient:'h',galeria:[],trans:'fade',posModo:'bloquear',nome:'',logo:'',logoO:'',logoM:'',cidade:'',insta:'',qrs:[],inicio:'home',espera:10};
   for(var k in d)if(c[k]===undefined||c[k]===null)c[k]=d[k];
   c.cores=Object.assign({},CORES,c.cores||{});
   c.noticias=Object.assign({modo:'rss',rss:'',rssNome:'',rssLink:'',manuais:[]},c.noticias||{});
@@ -45,6 +45,7 @@ function padrao(c){
   if(c.posts.galeria!==undefined){if(c.galeria.length)c.posts.on=false;delete c.posts.galeria}
   c.prog=(c.prog||[]).map(function(p){return Object.assign({nome:'',on:true,de:'',ate:'',dias:[0,1,2,3,4,5,6],itens:[]},p)});
   c.dolar=Object.assign({tipo:'ambos',info:false},c.dolar||{});
+  delete c.ytModo;
   if(c.tema!=='dividida')c.tema='cheia';
   var dv=c.div=Object.assign({lado:'dir',larg:25,rod:true,alt:25,canto:'lado'},c.div||{}),dq=dv.q||{};dv.q={};
   ['lado','rod'].forEach(function(k){dv.q[k]=Object.assign({tipo:'midia',ajuste:'cover',qr:0,trans:'fade'},dq[k]||{});dv.q[k].itens=(dv.q[k].itens||[])});
@@ -87,6 +88,9 @@ function versao(s){var m=/(\d+)\.(\d+)/.exec(s||'');return m?[+m[1],+m[2]]:null}
 function postsTv(c,ig){return (ig||[]).map(function(x){return Object.assign({vis:true,som:false,qr:0,seg:c.posts.seg,post:true},x)})}
 /* Só o Instagram: enquanto nada foi baixado, continua o conteúdo de sempre. */
 function todos(c,nuv,ig){return c.posts.on&&(ig||[]).length?postsTv(c,ig):base(c,nuv)}
+/* Itens do quadro principal e dos horários programados. */
+function tudoDe(c){return c.prog.reduce(function(l,p){return l.concat(p.itens)},c.galeria)}
+function usaDolar(c){return c.itens.dolar.on||c.dolar.info||tudoDe(c).some(function(x){return x.t==='dolar'})}
 function usaPosts(c){return c.posts.on||(c.tema==='dividida'&&(c.div.q.lado.tipo==='posts'||c.div.q.rod.tipo==='posts'))}
 /* Programação: o primeiro horário ligado que vale agora. Pode atravessar a meia-noite. */
 function minutos(s){var m=/^(\d{1,2}):(\d{2})/.exec(s||'');return m?+m[1]*60+ +m[2]:-1}
