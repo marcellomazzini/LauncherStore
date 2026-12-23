@@ -130,12 +130,13 @@ class Tvs(private val midia: Midia, private val cfg: () -> JSONObject, private v
         if (partes.optBoolean("auto")) campos += listOf("live", "posts", "dolar")
         for (k in campos) if (meu.has(k)) leva.put(k, meu.get(k))
         // Sem levar os QR codes ou as notícias, as ligações com eles não existem do outro lado.
-        leva.optJSONArray("galeria")?.let { g ->
-            for (i in 0 until g.length()) g.optJSONObject(i)?.let { x ->
+        val dq = leva.optJSONObject("div")?.optJSONObject("q")
+        for (g in listOf(leva.optJSONArray("galeria"), dq?.optJSONObject("lado")?.optJSONArray("itens"), dq?.optJSONObject("rod")?.optJSONArray("itens")))
+            if (g != null) for (i in 0 until g.length()) g.optJSONObject(i)?.let { x ->
                 if (!partes.optBoolean("qrs")) x.put("qr", 0)
                 if (!partes.optBoolean("noticias") && x.has("fonteN")) x.put("fonteN", 0)
             }
-        }
+        if (!partes.optBoolean("qrs")) for (k in listOf("lado", "rod")) dq?.optJSONObject(k)?.put("qr", 0)
         val nomes = LinkedHashSet<String>()
         arquivos(leva, nomes)
         var texto = leva.toString()

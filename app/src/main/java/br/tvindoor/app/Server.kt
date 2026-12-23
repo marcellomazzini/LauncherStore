@@ -34,6 +34,9 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         inst = this
         File(ctx.filesDir, "pin.txt").delete(); File(ctx.filesDir, "tg.json").delete() // versões antigas tinham PIN
         Thread { Thread.sleep(20_000); midia.arruma() }.start()
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor().scheduleWithFixedDelay({
+            try { synchronized(this) { val t = cfgFile.readText(); if (JSONObject(t).has("galeria")) faxina(t) } } catch (e: Throwable) { }
+        }, 5, 60, java.util.concurrent.TimeUnit.MINUTES)
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
             .scheduleWithFixedDelay({ try { nuvem.tique() } catch (e: Throwable) { } }, 20, 60, java.util.concurrent.TimeUnit.SECONDS)
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
@@ -253,10 +256,16 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
 
     private fun grava(text: String) {
         JSONObject(text) // valida
+        val antes = try { cfgFile.readText() } catch (e: Exception) { "" }
         val novo = File(ctx.filesDir, "config.novo")
         novo.writeText(text)
         if (!novo.renameTo(cfgFile)) cfgFile.writeText(text) // troca de uma vez: queda de luz não estraga o arquivo
-        // limpa arquivos que não são mais usados (ignora os enviados há menos de 10 min)
+        // O que saiu da configuração foi excluído no painel: apaga já. O que nunca entrou pode ser um envio em andamento: espera 1 hora.
+        midia.exclui(Regex("[a-z0-9]{1,12}-\\d{10,16}-\\d{3}\\.[a-z0-9]{1,5}").findAll(antes).map { it.value }.filter { !text.contains(it) }.toSet())
+        faxina(text)
+    }
+
+    private fun faxina(text: String) {
         midia.limpa({ !it.startsWith("nuvem-") && !it.startsWith("insta-") && !text.contains(it) }, 3_600_000)
     }
 

@@ -142,14 +142,30 @@ class Midia(private val ctx: Context) {
     }
 
     fun limpa(sobra: (String) -> Boolean, idade: Long) {
-        lista().forEach { if (sobra(it.name) && System.currentTimeMillis() - it.lastModified() > idade && it.delete()) achados.remove(it.name) }
+        lista().forEach { if (sobra(it.name) && System.currentTimeMillis() - it.lastModified() > idade) apaga(it) }
+    }
+
+    /** Excluído no painel: sai do disco na hora, em qualquer pasta em que esteja. */
+    fun exclui(nomes: Set<String>) { if (nomes.isNotEmpty()) lista().forEach { if (it.name in nomes) apaga(it) } }
+
+    private fun apaga(f: File) {
+        achados.remove(f.name)
+        f.delete()
+        if (f.exists()) return // a faxina de hora em hora tenta de novo
+        if (f.parentFile == interna) return
+        // Até o Android 10, o índice de mídia guarda a miniatura de arquivos apagados: tira de lá também.
+        try {
+            if (android.os.Build.VERSION.SDK_INT <= 29)
+                ctx.contentResolver.delete(android.provider.MediaStore.Files.getContentUri("external"), "_data=?", arrayOf(f.path))
+        } catch (e: Throwable) { }
     }
 
     fun estado(): JSONObject {
         val (l, b) = atual()
         val ls = locais()
         val quero = escolhido()
-        return JSONObject().put("escolhido", quero).put("emUso", l?.id ?: "interna").put("falta", ls.none { it.id == quero })
+        val meusArq = lista().filter { visivel(it.name) && !it.name.endsWith(".part") }
+        return JSONObject().put("arquivos", meusArq.size).put("ocupa", meusArq.sumOf { it.length() }).put("escolhido", quero).put("emUso", l?.id ?: "interna").put("falta", ls.none { it.id == quero })
             .put("caminho", if (l == null) "Pasta interna do app" else if (l.id == TV) b.name else b.path.removePrefix(l.raiz.path + "/"))
             .put("doApp", l != null && l.id != TV && b == l.doApp)
             .put("mudando", mudando).put("feitos", feitos).put("total", total).put("erro", erro)

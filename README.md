@@ -1,6 +1,6 @@
 # TV Indoor
 
-Launcher para Android TV, Google TV e TV Box que transforma a TV do seu negócio em mídia indoor: fotos, vídeos, YouTube, notícias, clima, QR codes e Instagram, tudo gerenciado pelo celular no mesmo Wi-Fi. Sem conta: fotos, vídeos e configurações ficam na própria TV. Se quiser, a galeria também vem de uma pasta do Google Drive.
+Launcher para Android TV, Google TV e TV Box que transforma a TV do seu negócio em mídia indoor: fotos, vídeos, YouTube, notícias, clima, QR codes e Instagram, tudo gerenciado pelo celular no mesmo Wi-Fi. Sem conta: fotos, vídeos e configurações ficam na própria TV. Se quiser, o conteúdo também vem de uma pasta do Google Drive.
 
 Feito a partir da [Tela de Boas-Vindas](https://github.com/marcellomazzini/Launcher-Airbnb-Booking). Os dois podem ficar instalados na mesma TV (o TV Indoor usa a porta 8090).
 
@@ -11,21 +11,23 @@ Feito a partir da [Tela de Boas-Vindas](https://github.com/marcellomazzini/Launc
 2. Abra o arquivo e permita instalar de fontes desconhecidas.
 3. Abra o **TV Indoor**. Aparecem um QR code e um endereço, como `192.168.0.10:8090`.
 4. Com o celular no mesmo Wi-Fi, aponte a câmera ou digite o endereço no navegador. A tela da TV fecha sozinha.
-5. Monte a galeria. Tudo é salvo sozinho.
+5. Em **Ajustes > Tema e posição da TV**, escolha o tema. Depois monte a aba **Conteúdo**, que muda conforme ele. Tudo é salvo sozinho.
 6. Em **Ajustes**, se quiser, use o TV Indoor como launcher padrão para abrir junto com a TV.
 
 ## Quem pode mexer
 O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da TV pode mudar tudo. Deixe a TV em uma rede separada da rede dos clientes.
 
 ## O que dá para fazer
-- **Galeria:** fotos, vídeos, YouTube e páginas de notícia misturados, com ordem, mostrar/ocultar, tempo por foto, som por vídeo e transição. Sem limite de quantidade: o limite é o espaço da TV.
-- **Temas:** tela cheia ou telas divididas, com a galeria no quadro principal, um banner lateral e um rodapé ao mesmo tempo. O banner e o rodapé podem mostrar fotos e vídeos, notícias ou informações (logotipo, hora, clima, @ e QR code).
+- **Conteúdo:** fotos, vídeos, YouTube e páginas de notícia misturados, com ordem, mostrar/ocultar, tempo por foto, som por vídeo e transição. Sem limite de quantidade: o limite é o espaço da TV.
+- **Temas (em Ajustes):** tela cheia ou telas divididas, com o conteúdo no quadro principal, um banner lateral e um rodapé ao mesmo tempo. O banner e o rodapé podem mostrar fotos e vídeos, notícias ou informações (logotipo, hora, clima, @ e QR code).
 - **Ajustes na própria TV:** a engrenagem abre um menu por cima da tela inicial, com painel, Wi-Fi, Bluetooth, launcher padrão e atualização.
 - **Logotipo sem fundo:** o fundo liso sai sozinho ao enviar.
 - **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
 - **Itens por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
 - **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Cada foto ou vídeo escolhe o seu.
 - **Tela inicial** com até 6 apps, Wi-Fi e Bluetooth reais. Ordem padrão: TV ao Vivo, YouTube, Netflix, Spotify, Arquivos e Google Drive.
+- **Banner e rodapé** aceitam as mesmas opções do quadro principal: fotos, vídeos, YouTube, notícias, QR code, tempo, som e transição. Quadro em pé aceita só Shorts; deitado, só vídeos normais.
+- **Remover** um item no painel apaga o arquivo e a miniatura da TV na hora.
 - **Onde guardar:** fotos em `Download/Imagens`, vídeos em `Download/Vídeos` e músicas em `Download/Músicas`, na memória da TV, em um pendrive ou em um cartão. Ao trocar, os arquivos são movidos. Algumas TVs não liberam o pendrive para os apps.
 - **Música ambiente:** rádio online, arquivos MP3, Spotify ou YouTube Music. Vídeos com som ficam mudos enquanto a música toca.
 - **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
@@ -53,7 +55,7 @@ A TV verifica a pasta no intervalo escolhido e segue a ordem do nome dos arquivo
 1. No projeto da sua chave do Google, ative a **YouTube Data API v3** e libere essa API nas restrições da chave.
 2. No painel: **Ajustes > Conteúdos automáticos**. Cole o link do canal e a chave (ou use a da Pasta na nuvem).
 
-Cada TV confere o canal sozinha e entra ao vivo. No fim, ou se a internet cair, a galeria volta. O canal precisa permitir a incorporação da live. Cada verificação gasta 2 unidades das 10 mil diárias da chave. **Entrar ao vivo agora** e **Encerrar em todas** valem para as TVs do mesmo Wi-Fi.
+Cada TV confere o canal sozinha e entra ao vivo. No fim, ou se a internet cair, a programação volta. O canal precisa permitir a incorporação da live. Cada verificação gasta 2 unidades das 10 mil diárias da chave. **Entrar ao vivo agora** e **Encerrar em todas** valem para as TVs do mesmo Wi-Fi.
 
 Lives do Instagram não têm exibição oficial fora do app: transmita também para o YouTube.
 

@@ -37,7 +37,7 @@ function padrao(c){
   c.dolar=Object.assign({tipo:'com',info:false},c.dolar||{});
   if(c.tema!=='dividida')c.tema='cheia';
   var dv=c.div=Object.assign({lado:'dir',larg:25,rod:true,alt:25,canto:'lado'},c.div||{}),dq=dv.q||{};dv.q={};
-  ['lado','rod'].forEach(function(k){dv.q[k]=Object.assign({tipo:'midia',ajuste:'cover',qr:0},dq[k]||{});dv.q[k].itens=(dv.q[k].itens||[])});
+  ['lado','rod'].forEach(function(k){dv.q[k]=Object.assign({tipo:'midia',ajuste:'cover',qr:0,trans:'fade'},dq[k]||{});dv.q[k].itens=(dv.q[k].itens||[])});
   if(c.tvNome===undefined)c.tvNome='';if(c.avisar===undefined)c.avisar=true;
   var it={logo:'tl',relogio:'tc',clima:'tr',noticias:'bl',qr:'bc',insta:'br',dolar:'tr'},o=c.itens||{};c.itens={};
   for(var n in it)c.itens[n]=Object.assign({on:n!=='dolar',pos:it[n]},o[n]||{});
@@ -86,4 +86,6 @@ function quadros(c){
   if(r)o.rod={x:e&&!int?l:0,y:H-r,w:int?W:W-l,h:r};
   return o;
 }
-function itensQuadro(q){return q.itens.filter(function(x){return x.vis!==false&&x.url})}
+/* No banner e no rodapé vale o formato do quadro: em pé, só Shorts; deitado, só vídeo normal. */
+function cabeQ(x,b){return x.t!=='youtube'||!!x.short===(b.h>b.w)}
+function itensQuadro(q,b){return q.itens.filter(function(x){return x.vis!==false&&(x.t==='noticia'||(x.t==='youtube'?!!x.yt&&cabeQ(x,b):!!x.url))})}
