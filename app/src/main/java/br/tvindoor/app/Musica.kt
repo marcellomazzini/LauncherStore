@@ -41,7 +41,12 @@ object Musica {
     fun ativa(c: Context): Boolean = try { am(c).isMusicActive } catch (e: Exception) { false }
     fun podeCobrir(c: Context): Boolean = try { Settings.canDrawOverlays(c) } catch (e: Exception) { false }
 
-    fun estado(c: Context, tv: String): String = JSONObject(tv).put("cobre", podeCobrir(c)).put("fire", fire).put("aviso", aviso).toString()
+    fun estado(c: Context, tv: String): String = JSONObject(tv).put("cobre", podeCobrir(c)).put("fire", fire).put("aviso", aviso)
+        .put("ja", org.json.JSONArray(listOf("spotify", "ytm").filter { jaTocou(c, it) })).toString()
+
+    /** Já tocou uma vez nesta TV: a conta está pronta e dá para trocar de playlist sem mostrar o app. */
+    private fun jaTocou(c: Context, fonte: String) = prefs(c).getBoolean("ja_$fonte", false) ||
+        (prefs(c).getString("link", "") ?: "").contains(if (fonte == "spotify") "spotify" else "youtube")
 
     /** A Fire TV não tem a tela dessa permissão: só dá para liberar por ADB, a partir de um computador. */
     val fire: Boolean get() = "Amazon".equals(Build.MANUFACTURER, true)
@@ -106,14 +111,14 @@ object Musica {
     }
 
     /** "Play" direto para o app, quando o Android não sabe a quem entregar a tecla. */
-    private fun botaoDireto(c: Context, p: String) {
+    private fun botaoDireto(c: Context, p: String, tecla: Int = KeyEvent.KEYCODE_MEDIA_PLAY) {
         try {
             for (r in c.packageManager.queryBroadcastReceivers(Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(p), 0)) {
                 for (acao in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
                     c.sendBroadcast(Intent(Intent.ACTION_MEDIA_BUTTON)
                         .setComponent(ComponentName(r.activityInfo.packageName, r.activityInfo.name))
                         .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-                        .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(acao, KeyEvent.KEYCODE_MEDIA_PLAY)))
+                        .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(acao, tecla)))
                 }
                 break
             }
@@ -146,7 +151,7 @@ object Musica {
             h.postDelayed({
                 if (n != vez) return@postDelayed
                 if (meios >= 6 && ativa(a)) {
-                    prefs(a).edit().putString("link", link).apply()
+                    prefs(a).edit().putString("link", link).putBoolean("ja_$fonte", true).apply()
                     aviso = "Tocando. Se a TV não voltar sozinha, aperte " + (if (fire) "Voltar." else "Home.")
                     h.postDelayed({ if (n == vez) volta(a) }, 3000)
                     h.postDelayed({ if (n == vez) aviso = "" }, 20000)
@@ -184,7 +189,7 @@ object Musica {
             if (!toca && meios in setOf(14, 34, 46)) tecla(a, "play")
             if (!toca && meios == 22) reserva(fonte, link)?.let { u -> pacote(a, fonte)?.let { p -> try { (MainActivity.inst ?: a).startActivity(via(p, u)) } catch (e: Exception) { } } }
             if (toca || meios >= 60) {
-                if (toca) prefs(a).edit().putString("link", link).apply()
+                if (toca) prefs(a).edit().putString("link", link).putBoolean("ja_$fonte", true).apply()
                 else aviso = "O ${nome(fonte)} abriu, mas não começou a tocar. Use o botão Tocar ou Abrir na TV e veja se ele pede conta, perfil ou play."
                 h.postDelayed({ volta(a); mostra(a, 0) }, if (toca) 1000 else 0)
             } else espera(a, n, meios + 1, fonte, link)
@@ -248,7 +253,22 @@ object Musica {
         } catch (e: Exception) { }
     }
 
+    private val foco = AudioManager.OnAudioFocusChangeListener { }
+
+    /** A pausa não chegou ao outro app: manda direto e, se preciso, toma a vez do som, o que obriga ele a parar. */
+    @Suppress("DEPRECATION")
+    private fun para(c: Context) {
+        for (p in SPOTIFY + YTM) botaoDireto(c, p, KeyEvent.KEYCODE_MEDIA_PAUSE)
+        val n = vez
+        h.postDelayed({
+            if (n == vez && ativa(c)) try { am(c).requestAudioFocus(foco, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) } catch (e: Exception) { }
+        }, 1200)
+    }
+
+    @Suppress("DEPRECATION")
     fun tecla(c: Context, cmd: String) {
+        if (cmd == "para") { para(c); return }
+        if (cmd == "play") try { am(c).abandonAudioFocus(foco) } catch (e: Exception) { }
         val k = when (cmd) {
             "play" -> KeyEvent.KEYCODE_MEDIA_PLAY
             "pause" -> KeyEvent.KEYCODE_MEDIA_PAUSE

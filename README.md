@@ -20,6 +20,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 ## O que dá para fazer
 - **Conteúdo:** fotos, vídeos, YouTube e páginas de notícia misturados, com ordem, mostrar/ocultar, tempo por foto, som por vídeo e transição. Sem limite de quantidade: o limite é o espaço da TV.
 - **Temas (em Ajustes):** tela cheia ou telas divididas, com o conteúdo no quadro principal, um banner lateral e um rodapé ao mesmo tempo. O banner e o rodapé podem mostrar fotos e vídeos, notícias ou informações (logotipo, hora, clima, @ e QR code).
+- **Player na TV:** na propaganda, OK abre a barra com Voltar, Anterior, Pausar, Próximo e Mudo (só a música). As setas escolhem. Na tela inicial, o ícone de som também para e retoma a música.
 - **Ajustes na própria TV:** a engrenagem abre um menu por cima da tela inicial, com painel, Wi-Fi, Bluetooth, launcher padrão e atualização.
 - **Logotipo sem fundo:** o fundo liso sai sozinho ao enviar.
 - **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
@@ -65,11 +66,11 @@ O Spotify não permite uso em lojas, bares e restaurantes. Tocar música em púb
 
 As músicas e as playlists tocam na ordem do painel. No fim da última, volta para a primeira; se houver só uma, ela recomeça. Para a TV perceber o fim da playlist, desligue a repetição e a reprodução automática no Spotify ou no YouTube Music. A troca acontece depois de cerca de 30 segundos de silêncio.
 
-O Spotify e o YouTube Music precisam estar instalados na TV, com a conta aberta. Eles tocam em segundo plano. Na primeira vez, use **Abrir na TV** para entrar na conta e dar play. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Ajustes > Música ambiente > Permitir na TV**. Se a TV não tiver essa opção:
+O Spotify e o YouTube Music precisam estar instalados na TV, com a conta aberta. Eles tocam em segundo plano. Na primeira vez, **Tocar** mostra o app na TV para entrar na conta e dar play. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Ajustes > Música ambiente > Permitir na TV**. Se a TV não tiver essa opção:
 
 **Fire TV:** a Amazon não deixa trocar o launcher, então o TV Indoor abre sozinho quando ela liga ou acorda (**Ajustes > Abrir ao ligar a TV**). Na Fire OS 7 é direto. Na Fire OS 8, precisa da permissão abaixo. O botão Home sempre vai para a tela da Amazon.
 
-Na Fire TV não existe essa tela: a permissão só sai por ADB, de um computador. Sem ela, use **Tocar na TV** e ligue a repetição no Spotify.
+Na Fire TV não existe essa tela: a permissão só sai por ADB, de um computador. Sem ela, use **Tocar** e ligue a repetição no Spotify.
 
 ```
 adb connect IP-DA-TV:5555

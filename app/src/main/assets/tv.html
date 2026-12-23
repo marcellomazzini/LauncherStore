@@ -97,7 +97,7 @@ button:focus{outline:0}
 #barra.on{opacity:1}
 #barra div{display:flex;padding:18px 24px;border-radius:40px;background:rgba(17,17,19,.88)}
 #barra span{display:flex;flex-direction:column;align-items:center;width:150px;padding:14px 0 10px;border-radius:26px;font-size:22px;font-weight:600}
-#barra span.on{background:#fff;color:#111113}
+#barra span{white-space:nowrap}#barra span.on{background:#fff;color:#111113}
 #barra svg{width:52px;height:52px;margin-bottom:8px;display:block}
 /* telas divididas */
 #pri{position:absolute;overflow:hidden;background:#000}#pin{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden}
@@ -242,6 +242,7 @@ function icones(){
   else w='<svg viewBox="0 0 24 24"><path d="'+f+'" fill="#fff" fill-opacity=".35"/><path d="M4 3L20 21" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
   h+='<button id="bW" aria-label="Wi-Fi '+(est.rede==='nao'?'desconectado':'conectado')+'">'+w+'</button>';
   if(est.bt!=='sem')h+='<button id="bB" aria-label="Bluetooth '+est.bt+'"><svg viewBox="0 0 24 24" '+P+'><path d="M7 7.500L16.500 16.500L12 21V3L16.500 7.500L7 16.500"'+(est.bt==='desligado'?' stroke-opacity=".35"':'')+'/>'+(est.bt==='conectado'?'<circle cx="4" cy="12" r="1.300" fill="#fff" stroke="none"/><circle cx="20" cy="12" r="1.300" fill="#fff" stroke="none"/>':est.bt==='desligado'?'<path d="M4 3L20 21"/>':'')+'</svg></button>';
+  if(C.musica.on)h+='<button id="bM" aria-label="'+(musToca()?'Parar a música':'Tocar a música')+'"><svg viewBox="0 0 24 24" '+P+'><path d="'+IC[musToca()?'musica':'mudo']+'"/></svg></button>';
   h+='<button id="bC" aria-label="Conectar o celular"><svg viewBox="0 0 24 24" '+P+'><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg></button>';
   h+='<button id="bA" aria-label="Ajustes"><svg viewBox="0 0 24 24" '+P+'><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 00.3 1.900l.1.1a2 2 0 11-2.800 2.800l-.1-.1a1.700 1.700 0 00-2.900 1.200V21a2 2 0 11-4 0v-.1a1.700 1.700 0 00-2.900-1.200l-.1.1a2 2 0 11-2.800-2.800l.1-.1A1.700 1.700 0 003.100 14H3a2 2 0 110-4h.1a1.700 1.700 0 001.200-2.900l-.1-.1a2 2 0 112.800-2.800l.1.1A1.700 1.700 0 0010 3.100V3a2 2 0 114 0v.1a1.700 1.700 0 002.900 1.200l.1-.1a2 2 0 112.800 2.800l-.1.1a1.700 1.700 0 001.200 2.900h.1a2 2 0 110 4h-.1a1.700 1.700 0 00-1.500 1z"/></svg></button>';
   return h;
@@ -253,6 +254,7 @@ function desenhaHome(){
     var re='<div class="hr"><b data-h></b><span data-d="g"></span></div>',pi='<div class="pill">'+icones()+'</div>',c=wx();
     $('topos').innerHTML=v?'<div class="topo">'+marca+pi+'</div><div class="topo">'+re+c+'</div>':'<div class="topo">'+marca+c+re+pi+'</div>';
     $('bW').onclick=function(){A&&A.wifi()};if($('bB'))$('bB').onclick=function(){A&&A.bluetooth()};
+    if($('bM'))$('bM').onclick=function(){mutar();desenhaHome()};
     $('bC').onclick=conectar;$('bA').onclick=abreMenu;
     var des=corOk(C.cores.destaque)?C.cores.destaque:CORES.destaque,tx=lum(des)>.2?'#111113':'#fff';
     var b=$('play');b.style.background=des;b.style.color=tx;b.innerHTML='<svg width="40" height="44" viewBox="0 0 40 44"><path d="M4 3L37 22L4 41Z" fill="'+tx+'"/></svg>Iniciar propaganda';
@@ -283,6 +285,7 @@ function linhas(){
   if(!est.fire)l.push(['casa','Launcher padrão','Abrir o TV Indoor junto com a TV',s('<path d="M4 11l8-7 8 7v8.500a1 1 0 01-1 1h-4.500v-6h-5v6H5a1 1 0 01-1-1z"/>')]);
   l.push(['nova','Atualização',avNova||'Procurar versão nova',s('<path d="M20 12a8 8 0 11-2.300-5.700M20 3.500v4h-4"/>')]);
   l.push(['tv','Configurações da TV',est.fire?'Da Fire TV. Voltar retorna para cá':'Do próprio Android. Voltar retorna para cá',s('<rect x="2.500" y="4" width="19" height="13" rx="2"/><path d="M8 21h8"/>')]);
+  l.push(['volta','Voltar','Para a tela inicial',s('<path d="M20 12H5M11 6l-6 6 6 6"/>')]);
   return l;
 }
 function desenhaMenu(){
@@ -291,7 +294,7 @@ function desenhaMenu(){
   [].slice.call($('ml').children).forEach(function(b){b.onclick=function(){MENU[b.getAttribute('data-m')]()}});
   var n=(f&&$('ml').querySelector('[data-m="'+f+'"]'))||$('ml').firstChild;n.focus();
 }
-var MENU={
+var MENU={volta:function(){fechaMenu()},
   cel:function(){conectar()},wifi:function(){A&&A.wifi()},bt:function(){A&&A.bluetooth()},casa:function(){A&&A.setDefault()},tv:function(){A&&A.settings()},
   nova:function(){avNova='Procurando...';desenhaMenu();fetch('/api/atualiza?forca=1',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
     if(tela!=='menu')return;if(j.nova){avNova='';nvMostra(j);return}avNova=j.fase==='erro'&&j.msg?j.msg:'Você tem a versão mais nova ('+j.atual+')';desenhaMenu()}).catch(function(){if(tela==='menu'){avNova='Sem internet agora';desenhaMenu()}})}
@@ -365,6 +368,19 @@ window.controle=function(c){
   if(tela==='vivo'){if(c==='voltar')irInicio();return}
   if(tela!=='show')return;
   if(c==='voltar'){irInicio();return}
+  /* Barra aberta: as setas escolhem e o OK aperta. Fechada: as setas já trocam o conteúdo. */
+  if(c==='esq'||c==='dir'){
+    if(BF<0)c=c==='dir'?'proximo':'anterior';
+    else{BF=Math.max(0,Math.min(botoes().length-1,BF+(c==='dir'?1:-1)));barra('x');return}
+  }
+  if(c==='abre'){if(BF<0)BF=2;barra('x');return}
+  if(c==='ok'){
+    if(BF>=0)c=(botoes()[BF]||['x'])[0];
+    else if(atual&&atual.t==='youtube')c='alterna';
+    else{BF=2;barra('x');return}
+    if(c==='voltar'){irInicio();return}
+  }
+  if(c==='musica'){mutar();barra('x');return}
   if(c==='alterna')c=parado?'play':'pause';
   if(c==='pause'){parado=true;congela()}
   else if(c==='play'){parado=false;descongela()}
@@ -372,15 +388,21 @@ window.controle=function(c){
   else if(c==='anterior')vizinho(-1);
   barra(c);
 };
-var tB=0,IC={voltar:'M20 11H7l5-5M7 11l5 5',anterior:'M18 6L9 12l9 6zM6 6v12',play:'M8 5l11 7-11 7z',pause:'M8 5v14M16 5v14',proximo:'M6 6l9 6-9 6zM18 6v12'};
+var tB=0,BF=-1,IC={mudo:'M11 5L6 9H3v6h3l5 4zM16 9.500l5 5M21 9.500l-5 5',musica:'M11 5L6 9H3v6h3l5 4zM15 9a4.500 4.500 0 010 6M18 6a9 9 0 010 12',voltar:'M20 11H7l5-5M7 11l5 5',anterior:'M18 6L9 12l9 6zM6 6v12',play:'M8 5l11 7-11 7z',pause:'M8 5v14M16 5v14',proximo:'M6 6l9 6-9 6zM18 6v12'};
+function botoes(){
+  var l=[['voltar','Voltar'],['anterior','Anterior'],[parado?'play':'pause',parado?'Continuar':'Pausar'],['proximo','Próximo']];
+  if(C.musica.on)l.push(['musica',musToca()?'Mudo':'Tocar música',musToca()?'mudo':'musica']);return l;
+}
+/* Para ou retoma só a música. A propaganda continua. */
+function mutar(){if(C.musica.on)musicaCmd(musToca()?'pause':'play')}
 function barra(c){
   var b=$('barra');clearTimeout(tB);
   /* O YouTube não permite nada por cima do player: ali os botões funcionam, sem a barra. */
-  if(!c||(atual&&atual.t==='youtube')){b.className='';return}
-  var m=parado?'play':'pause',f=c==='play'||c==='pause';
-  b.firstChild.innerHTML=[['voltar','Voltar'],['anterior','Anterior'],[m,parado?'Continuar':'Pausar'],['proximo','Próximo']].map(function(o,i){
-    return '<span'+((i===2&&(f||parado))||o[0]===c?' class="on"':'')+'><svg viewBox="0 0 24 24" fill="'+(o[0]==='voltar'?'none':'currentColor')+'" stroke="currentColor" stroke-width="'+(o[0]==='pause'?4:2)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+IC[o[0]]+'"/></svg>'+o[1]+'</span>'}).join('');
-  b.className='on';if(!parado)tB=setTimeout(function(){b.className=''},3000);
+  if(!c||(atual&&atual.t==='youtube')){b.className='';BF=-1;return}
+  var f=c==='play'||c==='pause',l=botoes();if(BF>=l.length)BF=l.length-1;
+  b.firstChild.innerHTML=l.map(function(o,i){
+    return '<span'+((BF>=0?i===BF:(i===2&&(f||parado))||o[0]===c)?' class="on"':'')+'><svg viewBox="0 0 24 24" fill="'+(o[0]==='voltar'||o[0]==='musica'?'none':'currentColor')+'" stroke="currentColor" stroke-width="'+(o[0]==='pause'?4:2)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+IC[o[2]||o[0]]+'"/></svg>'+o[1]+'</span>'}).join('');
+  b.className='on';if(!parado||BF>=0)tB=setTimeout(function(){BF=-1;if(parado)barra('x');else b.className=''},BF>=0?7000:3000);
 }
 function proximo(){
   if(tela!=='show'&&!PREVIA)return;
@@ -785,8 +807,15 @@ window.musicaCmd=function(c,r){
     if(!A)return;
     if(q){var id=+q[1];playlists(C).forEach(function(x,i){if(x.id!==id)return;MU.tent=0;if(c.charAt(0)==='a'){MU.abriu=true;musMarca(x,i);MU.ate=Date.now()+180000;acertaSom();if(A.musicaMostra)A.musicaMostra(C.musica.fonte,x.link)}else musPl({i:i})});return}
     if(c==='play'&&!MU.abriu){musAbre();return}
-    if(c==='pause'){MU.parada=true;MU.parou=Date.now()}else{MU.parada=false;MU.cala=0}
-    A.musicaTecla(c);return;
+    if(c==='pause'){MU.parada=true;MU.parou=Date.now();
+      /* Nem todo aparelho entrega a tecla de pausa ao outro app: se continuar tocando, insiste. */
+      setTimeout(function(){if(MU.parada&&!(atual&&atual.som)&&A.musicaAtiva())A.musicaTecla('para')},1500)}else{
+      MU.parada=false;MU.cala=0;
+      if(c==='play'){MU.ext=true;MU.ate=Date.now()+25000;clearTimeout(MU.re);
+        /* O outro app pode ter sido fechado: se não retomar, começa a playlist de novo. */
+        MU.re=setTimeout(function(){if(!MU.parada&&MU.ext&&!comSom()&&!A.musicaAtiva()){var l=playlists(C),k=0;l.forEach(function(x,i){if(x.link===MU.link)k=i});if(l.length)musPl({i:k})}},6000)}
+    }
+    A.musicaTecla(c);acertaSom();return;
   }
   if(q){musica.forEach(function(x,i){if(x.id===+q[1]){MU.parada=false;MU.i=i;musFaixa(0)}});return}
   if(c==='pause'){MU.parada=true;if(MU.el)MU.el.pause()}
@@ -808,10 +837,12 @@ function acertaSom(){
   if(v&&v.muted!==m)v.muted=m;
   if(y&&y._yt)try{if(y._yt.isMuted()!==m){if(m)y._yt.mute();else y._yt.unMute()}}catch(e){}
 }
+var musIcone=false;
 function musAgora(){var x=musExt()?(MU.abriu?playlists(C).filter(function(p){return p.link===MU.link})[0]:null):musica[MU.i];return x&&x.id||0}
 if(!PREVIA)setInterval(function(){
   if(!C.musica.on){if(A&&A.musicaEstado)A.musicaEstado('{"tocando":false,"desligada":true}');return}
   if(musExt())musVigia();
+  if(musIcone!==musToca()){musIcone=musToca();if(tela==='home')desenhaHome();else if($('barra').className)barra('x')}
   if(A&&A.musicaEstado)A.musicaEstado(JSON.stringify({tocando:musToca(),nome:musExt()?MU.nome||'':musica[MU.i]?musica[MU.i].nome:'',id:musAgora(),erro:MU.erro}));
 },2000);
 
@@ -873,8 +904,8 @@ function anda(d){
 if(!PREVIA)addEventListener('keydown',function(e){
   var M={MediaPlayPause:'alterna',MediaPlay:'play',MediaPause:'pause',MediaTrackNext:'proximo',MediaTrackPrevious:'anterior',MediaStop:'voltar'}[e.key];if(M&&(tela==='show'||tela==='vivo')){e.preventDefault();controle(M);return}
   if(tela==='home'){falta=Math.max(3,+C.espera||10);conta()}
-  if(DIR[e.key]){e.preventDefault();if(tela==='con')teclaSegredo(e.key.charAt(5));if(tela==='show'){if(e.key==='ArrowRight')controle('proximo');else if(e.key==='ArrowLeft')controle('anterior');else barra('x');return}anda(DIR[e.key]);return}
-  if(e.key==='Enter'||e.keyCode===13||e.keyCode===23||(e.key===' '&&tela==='show')){e.preventDefault();if(tela==='show'){controle('alterna');return}var a=document.activeElement;if(a&&a.tagName==='BUTTON'&&a.offsetParent!==null)a.click();return}
+  if(DIR[e.key]){e.preventDefault();if(tela==='con')teclaSegredo(e.key.charAt(5));if(tela==='show'){controle(e.key==='ArrowRight'?'dir':e.key==='ArrowLeft'?'esq':'abre');return}anda(DIR[e.key]);return}
+  if(e.key==='Enter'||e.keyCode===13||e.keyCode===23||(e.key===' '&&tela==='show')){e.preventDefault();if(tela==='show'){controle(e.key===' '?'alterna':'ok');return}var a=document.activeElement;if(a&&a.tagName==='BUTTON'&&a.offsetParent!==null)a.click();return}
   if(e.key==='Escape'||e.key==='GoBack'||e.key==='BrowserBack'){e.preventDefault();voltar();return}
 });
 
