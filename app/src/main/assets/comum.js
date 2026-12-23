@@ -32,15 +32,19 @@ function padrao(c){
   var ml=c.musica.listas=Object.assign({spotify:[],ytm:[]},c.musica.listas||{});
   ['spotify','ytm'].forEach(function(f,i){var l=c.musica[f];if(typeof l==='string'&&l&&!ml[f].length)ml[f].push({id:i+1,nome:'',link:l});delete c.musica[f]});
   delete c.quiosque;
-  c.live=Object.assign({on:false,canal:'',som:true,de:'',ate:'',cada:1},c.live||{});
-  c.posts=Object.assign({on:false,qtd:10,tipo:'ambos',galeria:true,legenda:true,seg:12},c.posts||{});
-  c.dolar=Object.assign({tipo:'com',info:false},c.dolar||{});
+  c.live=Object.assign({on:false,canal:'',som:true,de:'',ate:'',cada:1,todas:false},c.live||{});
+  c.liveIg=Object.assign({on:false,som:true,de:'',ate:'',todas:false},c.liveIg||{});
+  /* posts.on: o feed do Instagram entra no lugar do conteúdo. Até a 1.5 ele se somava à galeria. */
+  c.posts=Object.assign({on:false,qtd:10,tipo:'ambos',legenda:true,seg:12},c.posts||{});
+  if(c.posts.galeria!==undefined){if(c.galeria.length)c.posts.on=false;delete c.posts.galeria}
+  c.prog=(c.prog||[]).map(function(p){return Object.assign({nome:'',on:true,de:'',ate:'',dias:[0,1,2,3,4,5,6],itens:[]},p)});
+  c.dolar=Object.assign({tipo:'ambos',info:false},c.dolar||{});
   if(c.tema!=='dividida')c.tema='cheia';
   var dv=c.div=Object.assign({lado:'dir',larg:25,rod:true,alt:25,canto:'lado'},c.div||{}),dq=dv.q||{};dv.q={};
   ['lado','rod'].forEach(function(k){dv.q[k]=Object.assign({tipo:'midia',ajuste:'cover',qr:0,trans:'fade'},dq[k]||{});dv.q[k].itens=(dv.q[k].itens||[])});
   if(c.tvNome===undefined)c.tvNome='';if(c.avisar===undefined)c.avisar=true;
   var it={logo:'tl',relogio:'tc',clima:'tr',noticias:'bl',qr:'bc',insta:'br',dolar:'tr'},o=c.itens||{};c.itens={};
-  for(var n in it)c.itens[n]=Object.assign({on:n!=='dolar',pos:it[n]},o[n]||{});
+  for(var n in it)c.itens[n]=Object.assign({on:false,pos:it[n]},o[n]||{});
   return c;
 }
 function ehV(c){return c.orient!=='h'}
@@ -66,8 +70,19 @@ function arroba(s){s=txt(s).replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').
 function achar(l,id){for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null}
 function versao(s){var m=/(\d+)\.(\d+)/.exec(s||'');return m?[+m[1],+m[2]]:null}
 /* Galeria da TV mais a pasta da nuvem. "so" sem nada baixado ainda usa a galeria, para a TV não ficar vazia. */
-function postsTv(c,ig){return c.posts.on?(ig||[]).map(function(x){return Object.assign({vis:true,som:false,qr:0,seg:c.posts.seg,post:true},x)}):[]}
-function todos(c,nuv,ig){var l=base(c,nuv);return c.posts.galeria?l.concat(postsTv(c,ig)):l}
+function postsTv(c,ig){return (ig||[]).map(function(x){return Object.assign({vis:true,som:false,qr:0,seg:c.posts.seg,post:true},x)})}
+/* Só o Instagram: enquanto nada foi baixado, continua o conteúdo de sempre. */
+function todos(c,nuv,ig){return c.posts.on&&(ig||[]).length?postsTv(c,ig):base(c,nuv)}
+function usaPosts(c){return c.posts.on||(c.tema==='dividida'&&(c.div.q.lado.tipo==='posts'||c.div.q.rod.tipo==='posts'))}
+/* Programação: o primeiro horário ligado que vale agora. Pode atravessar a meia-noite. */
+function minutos(s){var m=/^(\d{1,2}):(\d{2})/.exec(s||'');return m?+m[1]*60+ +m[2]:-1}
+function valeAgora(p,d){
+  var a=minutos(p.de),b=minutos(p.ate),n=d.getHours()*60+d.getMinutes(),w=d.getDay();
+  if(!p.on||a<0||b<0||a===b)return false;
+  if(a<b)return n>=a&&n<b&&p.dias.indexOf(w)>=0;
+  return n>=a?p.dias.indexOf(w)>=0:n<b&&p.dias.indexOf((w+6)%7)>=0;
+}
+function progAgora(c,d){for(var i=0;i<c.prog.length;i++)if(valeAgora(c.prog[i],d||new Date()))return c.prog[i];return null}
 function base(c,nuv){
   var n=c.nuvem;if(!n.on)return c.galeria;
   var l=(nuv||[]).map(function(x){return Object.assign({vis:true,som:false,qr:n.qr,seg:n.seg},x)});

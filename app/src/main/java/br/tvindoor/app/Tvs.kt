@@ -122,16 +122,17 @@ class Tvs(private val midia: Midia, private val cfg: () -> JSONObject, private v
         val dela = pede(ip, "GET", "/api/config", null)
         val leva = JSONObject()
         val campos = ArrayList<String>()
-        if (partes.optBoolean("galeria")) campos += listOf("galeria", "trans", "ytModo", "tema", "div")
-        if (partes.optBoolean("itens")) campos += listOf("itens", "cores", "logo", "logoO", "logoM", "nome", "cidade", "insta", "posModo")
+        if (partes.optBoolean("galeria")) campos += listOf("galeria", "prog", "trans", "ytModo", "tema", "div")
+        if (partes.optBoolean("itens")) campos += listOf("itens", "cores", "logo", "logoO", "logoM", "nome", "cidade", "insta", "posModo", "dolar")
         if (partes.optBoolean("qrs")) campos += "qrs"
         if (partes.optBoolean("noticias")) campos += "noticias"
         if (partes.optBoolean("nuvem")) campos += "nuvem"
-        if (partes.optBoolean("auto")) campos += listOf("live", "posts", "dolar")
+        if (partes.optBoolean("auto")) campos += listOf("live", "liveIg", "posts")
         for (k in campos) if (meu.has(k)) leva.put(k, meu.get(k))
         // Sem levar os QR codes ou as notícias, as ligações com eles não existem do outro lado.
         val dq = leva.optJSONObject("div")?.optJSONObject("q")
-        for (g in listOf(leva.optJSONArray("galeria"), dq?.optJSONObject("lado")?.optJSONArray("itens"), dq?.optJSONObject("rod")?.optJSONArray("itens")))
+        val pr = leva.optJSONArray("prog")
+        for (g in (0 until (pr?.length() ?: 0)).map { pr!!.optJSONObject(it)?.optJSONArray("itens") } + listOf(leva.optJSONArray("galeria"), dq?.optJSONObject("lado")?.optJSONArray("itens"), dq?.optJSONObject("rod")?.optJSONArray("itens")))
             if (g != null) for (i in 0 until g.length()) g.optJSONObject(i)?.let { x ->
                 if (!partes.optBoolean("qrs")) x.put("qr", 0)
                 if (!partes.optBoolean("noticias") && x.has("fonteN")) x.put("fonteN", 0)

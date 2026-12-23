@@ -20,11 +20,11 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     private val cfgFile = File(ctx.filesDir, "config.json")
     private val online = Online(ctx)
     private val nuvem = Nuvem(ctx, midia) { cfg() }
-    private val live = Live(ctx, { cfg() }) { nuvem.chave() }
+    private val live = Live(ctx, { cfg() }, { nuvem.chave() }) { o -> Thread { try { tvs.avisa("/api/live", o) } catch (e: Throwable) { } }.start() }
     private val posts = Posts(ctx, midia) { cfg() }
-    private val tvs = Tvs(midia, { cfg() }) { parte ->
+    private val tvs: Tvs = Tvs(midia, { cfg() }) { parte ->
         if (parte == "nuvem") listOf("/api/nuvem/chave" to nuvem.chave())
-        else listOf("/api/live/chave" to live.chavePropria().ifEmpty { nuvem.chave() }, "/api/posts/chave" to posts.chave())
+        else listOf("/api/live/chave" to live.chavePropria().ifEmpty { nuvem.chave() }, "/api/posts/chave" to posts.chave(), "/api/live/chaveig" to live.chaveIg())
     }
     private val agencia = Agencia(ctx, tvs)
     private val presenca = Presenca()
@@ -88,6 +88,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     // Procura a live por esta TV e manda o vídeo certo para as outras.
                     val antes = live.atual()
                     live.entra(link)?.let { return resultado(it) }
+                    if (live.atual().startsWith("ig")) return resultado("Cole o link da live do YouTube.")
                     link = "https://youtu.be/" + live.atual()
                     if (!aqui && antes.isEmpty()) live.encerra()
                 } else if (aqui) live.encerra()
@@ -199,10 +200,15 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/nuvem" && session.method == Method.GET -> json(nuvem.estado().toString())
                 uri == "/api/nuvem" -> { session.parseBody(HashMap()); nuvem.agora(); OK() }
                 uri == "/api/nuvem/chave" && session.method == Method.POST -> { nuvem.salvaChave(body(session).optString("chave")); OK() }
-                uri == "/api/dolar" -> json(online.dolar(cfg().optJSONObject("dolar")?.optString("tipo") == "tur").toString())
+                uri == "/api/dolar" -> json(online.dolar().toString())
                 uri == "/api/posts" && session.method == Method.GET -> json(posts.estado().toString())
                 uri == "/api/posts" -> { session.parseBody(HashMap()); posts.agora(); OK() }
                 uri == "/api/posts/chave" && session.method == Method.POST -> { posts.salvaChave(body(session).optString("chave")); OK() }
+                uri == "/api/posts/feed" -> json(posts.pagina(session.parms["depois"] ?: "").toString())
+                uri == "/api/posts/capa" -> posts.capa(session.parms["id"] ?: "")?.let {
+                    newFixedLengthResponse(Response.Status.OK, "image/jpeg", it.inputStream(), it.size.toLong()).apply { addHeader("Cache-Control", "max-age=3600") } } ?: notFound()
+                uri == "/api/posts/pega" && session.method == Method.POST -> posts.pega(body(session).optString("ref").trim()).let { if (it.has("error")) resultado(it.getString("error")) else json(it.toString()) }
+                uri == "/api/live/chaveig" && session.method == Method.POST -> { live.salvaChaveIg(body(session).optString("chave")); OK() }
                 uri == "/api/live" && session.method == Method.GET -> json(live.estado().toString())
                 uri == "/api/live" -> aoVivo(body(session))
                 uri == "/api/live/chave" && session.method == Method.POST -> { live.salvaChave(body(session).optString("chave")); OK() }
@@ -277,20 +283,22 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     /** cmd: entrar, sair (com "todas" repassa às TVs do mesmo Wi-Fi), acabou, erro. */
     private fun aoVivo(b: JSONObject): Response {
         val cmd = b.optString("cmd")
-        val era = live.atual()
+        val ig = b.optBoolean("ig")
+        var recado = live.aviso("sair", true)
         when (cmd) {
-            "entrar" -> live.entra(b.optString("link"))?.let { return resultado(it) }
+            "entrar" -> { (if (ig) live.entraIg() else live.entra(b.optString("link")))?.let { return resultado(it) }; recado = live.aviso("entrar", true) }
+            "outra" -> live.deOutra(b.optString("id"), b.optString("url"), b.optBoolean("forca"))
+            "sairSe" -> if (b.optString("id") == live.atual()) live.encerra()
             "sair" -> live.encerra()
             "acabou" -> live.acabou(b.optString("id"))
             "erro" -> live.falhou(b.optString("id"))
             else -> return notFound()
         }
         if (b.optBoolean("todas") && (cmd == "entrar" || cmd == "sair")) {
-            live.diz("Avisando as outras TVs...")
-            val o = JSONObject().put("cmd", cmd).put("link", if (cmd == "entrar") "https://youtu.be/" + live.atual() else "").put("id", era)
+            live.diz("Avisando as outras TVs...", ig)
             Thread {
-                val n = tvs.avisa("/api/live", o)
-                live.diz(if (n == 0) "Nenhuma outra TV foi encontrada neste Wi-Fi." else if (n == 1) "Mais 1 TV avisada." else "Mais $n TVs avisadas.")
+                val n = tvs.avisa("/api/live", recado)
+                live.diz(if (n == 0) "Nenhuma outra TV foi encontrada neste Wi-Fi." else if (n == 1) "Mais 1 TV avisada." else "Mais $n TVs avisadas.", ig)
             }.start()
         }
         return OK()

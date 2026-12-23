@@ -118,35 +118,39 @@ class Online(private val ctx: Context) {
     private val dolarFile = File(ctx.filesDir, "dolar.json")
     private var dolarRetry = 0L
 
-    /** AwesomeAPI; se ela falhar, o último boletim do Banco Central (só o comercial). */
+    /** Comercial e turismo pela AwesomeAPI; se ela falhar, o comercial vem do último boletim do Banco Central. */
     @Synchronized
-    fun dolar(turismo: Boolean): JSONObject {
+    fun dolar(): JSONObject {
         val now = System.currentTimeMillis()
         val cache = read(dolarFile)
-        val mesmo = cache.has("v") && cache.optBoolean("tur") == turismo
-        if (mesmo && now < cache.optLong("ate")) return cache
-        if (now >= dolarRetry || !mesmo) {
-            val par = if (turismo) "USD-BRLT" else "USD-BRL"
-            var o: JSONObject? = null
+        if (cache.has("com") && now < cache.optLong("ate")) return cache
+        if (now >= dolarRetry) {
+            val o = JSONObject()
             try {
-                val j = JSONObject(String(get("https://economia.awesomeapi.com.br/json/last/$par").body, Charsets.UTF_8)).getJSONObject(par.replace("-", ""))
-                o = JSONObject().put("v", j.getString("bid").toDouble()).put("p", j.optString("pctChange").toDoubleOrNull() ?: 0.0)
-                    .put("t", j.getString("timestamp").toLong() * 1000).put("fonte", "AwesomeAPI")
+                val j = JSONObject(String(get("https://economia.awesomeapi.com.br/json/last/USD-BRL,USD-BRLT").body, Charsets.UTF_8))
+                for ((k, n) in listOf("com" to "USDBRL", "tur" to "USDBRLT")) j.optJSONObject(n)?.let { x ->
+                    o.put(k, JSONObject().put("v", x.getString("bid").toDouble()).put("p", x.optString("pctChange").toDoubleOrNull() ?: 0.0)
+                        .put("t", x.getString("timestamp").toLong() * 1000).put("fonte", "AwesomeAPI"))
+                }
             } catch (e: Exception) { }
-            if (o == null && !turismo) try {
+            if (!o.has("com")) try {
                 val dia = SimpleDateFormat("MM-dd-yyyy", Locale.US)
                 val a = JSONObject(String(get("https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?@dataInicial='" +
                     dia.format(now - 7 * 86400_000L) + "'&@dataFinalCotacao='" + dia.format(now) + "'&\$format=json").body, Charsets.UTF_8)).getJSONArray("value")
                 val u = (0 until a.length()).map { a.getJSONObject(it) }.sortedBy { it.getString("dataHoraCotacao") }.last()
                 val h = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
                 h.timeZone = TimeZone.getTimeZone("America/Sao_Paulo")
-                o = JSONObject().put("v", u.getDouble("cotacaoVenda")).put("t", h.parse(u.getString("dataHoraCotacao").take(19))?.time ?: now).put("fonte", "Banco Central")
+                o.put("com", JSONObject().put("v", u.getDouble("cotacaoVenda")).put("t", h.parse(u.getString("dataHoraCotacao").take(19))?.time ?: now).put("fonte", "Banco Central"))
             } catch (e: Exception) { }
-            if (o != null) { o.put("tur", turismo).put("ate", now + 10 * 60_000L); dolarFile.writeText(o.toString()); return o }
+            if (o.has("com")) {
+                // Sem o turismo de agora, o de poucas horas atrás ainda serve.
+                if (!o.has("tur")) cache.optJSONObject("tur")?.let { if (now - it.optLong("t") < 6 * 3600_000L) o.put("tur", it) }
+                o.put("ate", now + 10 * 60_000L); dolarFile.writeText(o.toString()); return o
+            }
             dolarRetry = now + 2 * 60_000
         }
         // Cotação velha confunde mais do que ajuda.
-        return if (mesmo && now - cache.optLong("ate") < 6 * 3600_000L) cache else JSONObject().put("erro", "Cotação indisponível agora")
+        return if (cache.has("com") && now - cache.optLong("ate") < 6 * 3600_000L) cache else JSONObject().put("erro", "Cotação indisponível agora")
     }
 
     // ------------------------------------------------------------- notícias
