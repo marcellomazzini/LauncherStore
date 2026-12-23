@@ -67,7 +67,7 @@ O Spotify não permite uso em lojas, bares e restaurantes. Tocar música em púb
 
 As músicas e as playlists tocam na ordem do painel. No fim da última, volta para a primeira; se houver só uma, ela recomeça. Para a TV perceber o fim da playlist, desligue a repetição e a reprodução automática no Spotify ou no YouTube Music. A troca acontece depois de cerca de 30 segundos de silêncio.
 
-O Spotify e o YouTube Music precisam estar instalados na TV, com a conta aberta. Eles tocam em segundo plano. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Ajustes > Música ambiente > Permitir na TV**. Se a TV não tiver essa opção:
+O Spotify e o YouTube Music precisam estar instalados na TV, com a conta aberta. Eles tocam em segundo plano. Na primeira vez, use **Abrir na TV** para entrar na conta e dar play. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Ajustes > Música ambiente > Permitir na TV**. Se a TV não tiver essa opção:
 
 ```
 adb shell appops set br.tvindoor.app SYSTEM_ALERT_WINDOW allow

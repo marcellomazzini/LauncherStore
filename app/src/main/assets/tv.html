@@ -761,10 +761,10 @@ function musVigia(){
 }
 window.musicaCmd=function(c){
   if(!C.musica.on)return;
-  var q=/^tocar:(\d+)$/.exec(c);
+  var q=/^(?:tocar|abrir):(\d+)$/.exec(c);
   if(musExt()){
     if(!A)return;
-    if(q){var id=+q[1];playlists(C).forEach(function(x,i){if(x.id===id){MU.tent=0;musPl({i:i})}});return}
+    if(q){var id=+q[1];playlists(C).forEach(function(x,i){if(x.id!==id)return;MU.tent=0;if(c.charAt(0)==='a'){MU.abriu=true;musMarca(x,i);MU.ate=Date.now()+180000;acertaSom();if(A.musicaMostra)A.musicaMostra(C.musica.fonte,x.link)}else musPl({i:i})});return}
     if(c==='play'&&!MU.abriu){musAbre();return}
     if(c==='pause'){MU.parada=true;MU.parou=Date.now()}else{MU.parada=false;MU.cala=0}
     A.musicaTecla(c);return;

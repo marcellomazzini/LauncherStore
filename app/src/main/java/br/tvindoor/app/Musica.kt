@@ -57,6 +57,30 @@ object Musica {
         Regex("(playlist|album|artist)[/:]([A-Za-z0-9]+)").find(link)?.let { "spotify:" + it.groupValues[1] + ":" + it.groupValues[2] + ":play" }
         else Regex("[?&]list=([A-Za-z0-9_-]+)").find(link)?.let { "https://music.youtube.com/watch?list=" + it.groupValues[1] }
 
+    /** O celular às vezes copia um link curto (spotify.link). Descobre o link da playlist por trás dele. */
+    fun linkInteiro(curto: String): String {
+        val alvo = Regex("https://open\\.spotify\\.com/(?:intl-[a-z-]+/)?(playlist|album|artist)/([A-Za-z0-9]+)")
+        var u = curto.trim()
+        try {
+            for (i in 0 until 6) {
+                alvo.find(u)?.let { return "https://open.spotify.com/" + it.groupValues[1] + "/" + it.groupValues[2] }
+                val x = java.net.URL(u)
+                if (x.protocol != "https" || !(x.host == "spotify.link" || x.host == "spotify.app.link" || x.host.endsWith(".spotify.com"))) return ""
+                val c = x.openConnection() as java.net.HttpURLConnection
+                c.instanceFollowRedirects = false; c.connectTimeout = 8000; c.readTimeout = 8000
+                val l = if (c.responseCode in 300..399) c.getHeaderField("Location") else null
+                if (l == null) {
+                    val b = ByteArray(262144); var n = 0
+                    c.inputStream.use { e -> while (n < b.size) { val r = e.read(b, n, b.size - n); if (r < 0) break; n += r } }
+                    return alvo.find(java.net.URLDecoder.decode(String(b, 0, n, Charsets.UTF_8).replace("%(?![0-9a-fA-F]{2})".toRegex(), "%25"), "UTF-8"))
+                        ?.let { "https://open.spotify.com/" + it.groupValues[1] + "/" + it.groupValues[2] } ?: ""
+                }
+                u = java.net.URL(x, java.net.URLDecoder.decode(l, "UTF-8").let { d -> alvo.find(d)?.value ?: l }).toString()
+            }
+        } catch (e: Exception) { }
+        return ""
+    }
+
     private fun nome(fonte: String) = if (fonte == "spotify") "Spotify" else "YouTube Music"
 
     /** Começo da propaganda: tenta tocar sem abrir nada. */
@@ -72,7 +96,7 @@ object Musica {
         h.postDelayed({
             if (n == vez && !ativa(a)) {
                 if (podeCobrir(a) && endereco(fonte, link) != null) troca(a, fonte, link)
-                else aviso = "O ${nome(fonte)} não começou. Dê play nele uma vez na TV e volte, ou permita cobrir a tela."
+                else aviso = "O ${nome(fonte)} não começou. Toque em Abrir na TV para dar play uma vez."
             }
         }, 7000)
     }
@@ -92,6 +116,42 @@ object Musica {
         } catch (e: Exception) { }
     }
 
+    private fun via(p: String, u: String) = Intent(Intent.ACTION_VIEW, Uri.parse(u)).setPackage(p).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+
+    /** Segundo formato de link: algumas versões do Spotify de TV só entendem este. */
+    private fun reserva(fonte: String, link: String): String? = if (fonte != "spotify") null
+        else Regex("(playlist|album|artist)[/:]([A-Za-z0-9]+)").find(link)?.let { "https://open.spotify.com/" + it.groupValues[1] + "/" + it.groupValues[2] }
+
+    /** Primeira vez: abre o app à vista, para entrar na conta, escolher o perfil e dar play. Não precisa de permissão. */
+    fun mostraApp(a: Activity, fonte: String, link: String) {
+        val n = ++vez
+        descobre()
+        val p = pacote(a, fonte)
+        val u = endereco(fonte, link)
+        if (p == null) { aviso = "Instale o ${nome(fonte)} nesta TV."; return }
+        if (u == null) { aviso = "O link não é de uma playlist."; return }
+        if (ativa(a)) tecla(a, "pause")
+        aviso = "Olhe para a TV: se a playlist não tocar sozinha, dê play com o controle."
+        try { a.startActivity(via(p, u)) }
+        catch (e: Exception) {
+            val i = a.packageManager.getLeanbackLaunchIntentForPackage(p) ?: a.packageManager.getLaunchIntentForPackage(p)
+            try { a.startActivity(i!!); aviso = "O ${nome(fonte)} abriu sem a playlist. Escolha a playlist na TV e dê play." }
+            catch (x: Exception) { aviso = "O ${nome(fonte)} desta TV não abriu."; return }
+        }
+        fun olha(meios: Int) {
+            h.postDelayed({
+                if (n != vez) return@postDelayed
+                if (meios >= 6 && ativa(a)) {
+                    prefs(a).edit().putString("link", link).apply()
+                    aviso = "Tocando. Se a TV não voltar sozinha, aperte Home."
+                    h.postDelayed({ if (n == vez) volta(a) }, 3000)
+                    h.postDelayed({ if (n == vez) aviso = "" }, 20000)
+                } else if (meios < 360) olha(meios + 1)
+            }, 500)
+        }
+        olha(0)
+    }
+
     /** Troca de playlist com a tela coberta. */
     fun troca(a: Activity, fonte: String, link: String) {
         val n = ++vez
@@ -104,21 +164,24 @@ object Musica {
         cobre(a) { coberta ->
             if (!coberta || n != vez) { descobre(); return@cobre }
             try {
-                a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).setPackage(p).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
+                // Cala a anterior, senão ela seria confundida com a nova já tocando.
+                if (ativa(a)) tecla(a, "pause")
+                a.startActivity(via(p, u))
                 espera(a, n, 0, fonte, link)
             } catch (e: Exception) { aviso = "O ${nome(fonte)} desta TV não abriu a playlist."; descobre() }
         }
     }
 
-    /** Volta assim que a música começa, ou em 14 segundos. */
+    /** Volta assim que a música começa, ou em 30 segundos: TV simples demora para abrir o Spotify. */
     private fun espera(a: Activity, n: Int, meios: Int, fonte: String, link: String) {
         h.postDelayed({
             if (n != vez) return@postDelayed
             val toca = meios >= 6 && ativa(a)
-            if (meios == 14 && !toca) tecla(a, "play")
-            if (toca || meios >= 28) {
+            if (!toca && meios in setOf(14, 34, 46)) tecla(a, "play")
+            if (!toca && meios == 22) reserva(fonte, link)?.let { u -> pacote(a, fonte)?.let { p -> try { (MainActivity.inst ?: a).startActivity(via(p, u)) } catch (e: Exception) { } } }
+            if (toca || meios >= 60) {
                 if (toca) prefs(a).edit().putString("link", link).apply()
-                else aviso = "O ${nome(fonte)} abriu, mas não começou a tocar. Confira a conta e o link."
+                else aviso = "O ${nome(fonte)} abriu, mas não começou a tocar. Toque em Abrir na TV e veja se ele pede conta, perfil ou play."
                 h.postDelayed({ volta(a); mostra(a, 0) }, if (toca) 1000 else 0)
             } else espera(a, n, meios + 1, fonte, link)
         }, 500)
