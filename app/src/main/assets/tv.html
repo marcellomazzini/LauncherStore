@@ -66,18 +66,16 @@ button:focus{outline:0}
 .demo .tx{width:760px}.demo h2{margin:0;font-size:120px;line-height:1;letter-spacing:-4px;white-space:nowrap}
 .demo .arte{width:860px;height:696px;margin-left:50px;flex:none}
 .v .demo.dv{flex-direction:column;padding-bottom:270px;text-align:center}.v .demo.dv .arte{margin:40px 0 0}
+/* Notícia: o título ocupa o maior tamanho que couber (cabeTitulo), para ler de longe. */
 .nt{display:flex}.v .nt{flex-direction:column}
-.nt .im{flex:none;width:1060px;height:100%;background-size:cover;background-position:center}
-.v .nt .im{width:100%;height:50%}
-.nt .c{position:relative;flex:1;min-width:0;padding:0 80px 0 72px;display:flex;flex-direction:column;justify-content:center}
-.nt.si .c{padding:0 200px}
-.v .nt .c{padding:64px 64px 0;justify-content:flex-start}.v .nt.si .c{justify-content:center;padding:0 90px}
-.nt h2{margin:0;font-size:84px;line-height:1.05;letter-spacing:-2px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7}
-.nt.m h2{font-size:68px}.nt.l h2{font-size:56px}.nt.si h2{font-size:112px}.nt.si.l h2{font-size:84px}
-.v .nt h2{-webkit-line-clamp:5}
-.nt p{margin:36px 0 0;font-size:36px;font-weight:600}
-.nt.cq h2{font-size:64px;-webkit-line-clamp:5}.nt.cq.m h2{font-size:56px}.nt.cq.l h2{font-size:48px;-webkit-line-clamp:6}.nt.cq.si h2{font-size:80px}
-.nt.cq .c{padding-bottom:300px;padding-top:60px}.v .nt.cq .c{padding-top:64px;padding-bottom:0}.qn1{position:absolute;left:72px;bottom:80px;display:flex;align-items:center;font-size:30px;font-weight:600;line-height:1.3}.qn1 .qr{flex:none;width:210px;padding:14px;margin-right:28px}.qn1 span{max-width:300px}.v .qn1{left:64px;bottom:150px}
+.nt .im{flex:none;width:820px;height:100%;background-size:cover;background-position:center}.v .nt .im{width:100%;height:42%}
+.nt .c{flex:1;min-width:0;min-height:0;padding:80px;display:flex;flex-direction:column}.v .nt .c{padding:64px 60px 80px}
+.nt.si .c{padding:110px 140px}.v .nt.si .c{padding:150px 70px 110px}
+.nt.lt .c{padding-top:150px}.nt.lb .c{padding-bottom:150px}
+.nt .tx{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}.v .nt .tx{justify-content:flex-start}.v .nt.si .tx{justify-content:center}
+.nt h2{flex:none;margin:0;font-size:92px;line-height:1.04;letter-spacing:-.022em;overflow-wrap:break-word}
+.nt p{flex:none;margin:38px 0 0;font-size:50px;font-weight:700}
+.qn1{flex:none;display:flex;align-items:center;margin-top:40px;font-size:46px;font-weight:700;line-height:1.2}.qn1 .qr{flex:none;width:236px;padding:14px;margin-right:36px}.qn1 span{max-width:260px}
 .it{position:absolute;display:flex}
 /* Discreto, como o selo de um canal de TV. */
 .it .logo{display:flex;align-items:center;font-size:32px;letter-spacing:-.5px;height:72px;white-space:nowrap;opacity:.85}
@@ -87,10 +85,10 @@ button:focus{outline:0}
 .it .hr.col{flex-direction:column;justify-content:center}.it .hr.col b{margin:0;line-height:1.1}.it .hr.col i{display:inline}
 .it .wx{height:112px}.it .wx b{font-size:60px;letter-spacing:-2px}
 .it .wx.pq svg{width:60px;height:60px;margin-right:12px}.it .wx.pq b{margin-right:12px}.it .wx.pq span{font-size:21px;max-width:140px}
-.ntc{display:flex;align-items:center;width:640px;min-height:120px}.v .ntc{width:560px}
-.ntc div.i{flex:none;width:160px;height:124px;border-radius:22px;background-size:cover;background-position:center;margin-right:24px}
-.ntc b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:27px;font-weight:600;line-height:1.22}
-.ntc span{display:block;margin-top:4px;font-size:21px;font-weight:700}
+.ntc{display:flex;align-items:center;width:860px;min-height:150px}.v .ntc{width:640px}
+.ntc div.i{flex:none;width:200px;height:156px;border-radius:22px;background-size:cover;background-position:center;margin-right:24px}
+.ntc b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:40px;font-weight:700;line-height:1.16;letter-spacing:-.01em}.v .ntc b{font-size:34px}.v .ntc div.i{width:150px;height:150px}
+.ntc span{display:block;margin-top:8px;font-size:28px;font-weight:700}
 .ins{display:flex;align-items:center;height:88px;font-size:36px;font-weight:600;white-space:nowrap}.ins svg{width:52px;height:52px;margin-right:18px}
 .qr{width:230px;padding:16px 16px 12px;border-radius:28px;background:#fff;color:#111113;text-align:center}
 .qr svg,.qr img{display:block;width:100%;height:auto}.qr div{margin-top:10px;font-size:26px;font-weight:700;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
@@ -120,14 +118,13 @@ button:focus{outline:0}
 .qn.co{flex-direction:column;align-items:stretch}.qn.co .i{height:36%}.qn.co .x{flex:1;padding:44px 40px;display:flex;flex-direction:column;justify-content:center}.qn.co .i+.x{justify-content:flex-start}
 .qn b{font-family:Bricolage,Inter,sans-serif;font-weight:800;font-size:50px;line-height:1.12;letter-spacing:-1px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .qn.co b{-webkit-line-clamp:9}.qn.co.q .i{height:30%}.qn.co.q b{font-size:44px;-webkit-line-clamp:7}.qn span{display:block;margin-top:18px;font-size:28px;font-weight:600}
-/* post do Instagram com legenda */
+/* post do Instagram: só a foto ou o vídeo e, se quiser, o perfil */
 .post{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.perf{position:absolute;left:48px;bottom:48px;display:flex;align-items:center;font-size:46px;font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,.45)}.perf svg{width:60px;height:60px;margin-right:18px}.perf.troca{left:auto;right:48px}
+.v .perf{left:0;right:0;bottom:84px;justify-content:center;font-size:54px}.v .perf.troca{bottom:auto;top:84px}
 .post>img,.post>video{display:block;width:100%;height:100%;object-fit:contain}
-.post.cl>img,.post.cl>video{width:auto;max-width:58%;flex:none}
-.v .post.cl{flex-direction:column}.v .post.cl>img,.v .post.cl>video{width:100%;max-width:none;height:auto;max-height:71%}
-.leg{flex:1;min-width:0;padding:0 100px 0 84px}.v .leg{flex:none;width:100%;padding:56px 70px 0}
 .pg{padding:150px 120px;display:flex;flex-direction:column;justify-content:space-between}
-.pg svg{display:block}.pg .ph{display:flex;justify-content:space-between;align-items:baseline;font-size:40px}.pg .ph b{font-size:52px;font-weight:700}
+.pg svg{display:block}.pg .ph{display:flex;justify-content:space-between;align-items:baseline;font-size:46px}.pg .ph b{font-size:60px;font-weight:700}
 .pg strong{display:block;font-weight:800;letter-spacing:-.025em;line-height:.9}
 .pg .pf{font-size:24px;opacity:.6}
 .pm{display:flex;align-items:center;justify-content:space-between}.pm strong{font-size:340px;margin-left:-14px}.pm p{margin:26px 0 0;font-size:64px;font-weight:600}.pm svg{width:330px;height:330px;margin-right:40px}
@@ -138,9 +135,6 @@ button:focus{outline:0}
 .v .pm{display:block}.v .pm svg{width:400px;height:400px;margin:0 0 50px -14px}.v .pm strong{font-size:440px}.v .pm p{font-size:72px}
 .v .pd{display:block;padding-top:14px}.v .pd>div{padding:20px 0;font-size:52px}.v .pd b{flex:1}.v .pd svg{margin:0 70px}.v .pd span{width:230px;text-align:right}
 .v .pv{display:block}.v .pv>div+div{border-left:0;border-top:2px solid rgba(128,128,128,.45);padding:90px 0 0;margin-top:90px}.v .pv strong{font-size:300px}
-.leg b{display:block;font-size:40px;font-weight:700;margin-bottom:26px}
-.leg p{margin:0;font-size:44px;font-weight:500;line-height:1.32;white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:11}
-.leg.m p{font-size:36px;-webkit-line-clamp:13}.v .leg p{-webkit-line-clamp:5}.v .leg.m p{-webkit-line-clamp:6}
 .din{display:flex;align-items:center;white-space:nowrap}.it .din{height:112px}.d2 .din{height:60px!important}.d2 .din b{font-size:44px;min-width:150px;margin-right:16px}.d2 .din span{font-size:22px;line-height:1.2}
 .din b{font-size:60px;font-weight:700;letter-spacing:-2px;margin-right:18px}.din span{display:block;font-size:26px;font-weight:600;line-height:1.3}.din i{display:block;font-style:normal;font-weight:500}
 /* versão nova */
@@ -467,23 +461,30 @@ function toca(x){
   }else if(x.t==='noticia'){
     var d=noticiaDe(x);if(!d){falhou();return}
     var qd=qrNot(x,d),c=C.cores,fu=corOk(c.fundo)?c.fundo:CORES.fundo,mostraN=function(img){
-      el.innerHTML='<div class="cheio nt '+(img?'':'si ')+(d.t.length>130?'l':d.t.length>75?'m':'')+(qd?' cq':'')+'" style="background:'+fu+';color:'+(corOk(c.titulo)?c.titulo:CORES.titulo)+'">'+(img?'<div class="im"></div>':'')+'<div class="c"><h2 class="t">'+esc(d.t)+'</h2>'+(d.f?'<p style="color:'+(corOk(c.destaque)?c.destaque:CORES.destaque)+'">'+esc(d.f)+'</p>':'')+(qd?'<div class="qn1"><div class="qr">'+qd+'</div><span>Leia a notícia completa no celular</span></div>':'')+'</div></div>';
+      var lg=C.itens.logo.on&&(C.logo||txt(C.nome))?C.itens.logo.pos:'',v=ehV(C),dir=lg.charAt(1)==='r'||v||!img;
+      el.innerHTML='<div class="cheio nt '+(img?'':'si ')+(lg.charAt(0)==='t'&&dir&&!(v&&img)?'lt ':'')+(lg.charAt(0)==='b'&&dir&&!qd?'lb':'')+'" style="background:'+fu+';color:'+corP('titulo')+'">'+(img?'<div class="im"></div>':'')+'<div class="c"><div class="tx"><h2 class="t">'+esc(d.t)+'</h2>'+(d.f?'<p style="color:'+corP('destaque')+'">'+esc(d.f)+'</p>':'')+'</div>'+(qd?'<div class="qn1"><div class="qr">'+qd+'</div><span>Leia no celular</span></div>':'')+'</div></div>';
+      if(n===vez&&!el.parentNode)$('midia').appendChild(el);cabeTitulo(el,img?132:168);
       if(img)el.querySelector('.im').style.backgroundImage='url("'+img.replace(/["\\\n]/g,encodeURIComponent)+'")';
       entra();if(n===vez)agenda(x,n)};
     if(d.img){var i2=new Image(),feito=false,ok=function(u){if(!feito){feito=true;mostraN(u)}};i2.onload=function(){ok(d.img)};i2.onerror=function(){ok('')};i2.src=d.img;setTimeout(function(){ok('')},8000)}else mostraN('');
   }else if(x.t==='clima'||x.t==='dolar'){el.innerHTML=x.t==='clima'?telaClima():telaDolar(x);entra();agenda(x,n)}
   else{el.innerHTML='<div class="cheio demo dv">'+DEMO+'</div>';entra();agenda({seg:10},n)}
-  if(x.post&&(x.t==='foto'||x.t==='video'))legenda(el,x);
+  if(x.post&&(x.t==='foto'||x.t==='video'))inteiro(el,x);
   $('midia').appendChild(el);
   if(x.t==='foto')relogio=setTimeout(function(){if(n===vez&&!pronto)falhou()},20000);
 }
-function temLegenda(x){return !!(x&&x.post&&(x.leg===undefined?C.posts.legenda:x.leg)&&txt(x.legenda))}
+function cabeTitulo(el,max){
+  var h=el.querySelector('h2'),t=h.parentNode,p=t.querySelector('p'),f=max,sobra=p?p.offsetHeight+38:0;
+  for(;f>48;f-=4){h.style.fontSize=f+'px';if(h.offsetHeight+sobra<=t.clientHeight&&h.scrollWidth<=h.clientWidth+1)break}
+}
 /* Post em tela cheia: a imagem inteira, sem corte. O que sobra fica na cor de fundo da marca. */
-function legenda(el,x){
-  var m=el.querySelector('img,video'),w=document.createElement('div'),leg=temLegenda(x);
-  el.style.background=corP('fundo');w.className='post'+(leg?' cl':'');w.appendChild(m);el.appendChild(w);if(!leg)return;
-  var d=document.createElement('div');d.className='leg'+(x.legenda.length>260?' m':'');d.style.color=corP('titulo');
-  d.innerHTML='<b style="color:'+corP('destaque')+'">'+esc(arroba(C.insta)||(IGC?IGC:'Instagram'))+'</b><p>'+esc(x.legenda)+'</p>';w.appendChild(d);
+var INSTA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900"><rect x="3" y="3" width="18" height="18" rx="5.500"/><circle cx="12" cy="12" r="4.200"/><circle cx="17" cy="7" r=".8" fill="currentColor"/></svg>';
+function inteiro(el,x){
+  var m=el.querySelector('img,video'),w=document.createElement('div'),u=arroba(C.insta)||IGC,qb=C.itens.qr;
+  el.style.background=corP('fundo');w.className='post';w.appendChild(m);el.appendChild(w);
+  if(!C.posts.perfil||!u)return;
+  var d=document.createElement('div'),q=qb.on&&x.qr&&qrBom(achar(C.qrs,x.qr))?qb.pos:'';
+  d.className='perf'+(q&&(ehV(C)?q.charAt(0)==='b':q==='bl')?' troca':'');d.style.color=corP('titulo');d.innerHTML=INSTA+esc(u);el.appendChild(d);
 }
 /* ---------- telas completas de clima e dólar ---------- */
 function corP(k){return corOk(C.cores[k])?C.cores[k]:CORES[k]}
@@ -548,7 +549,7 @@ function sobrepoe(){
   if(I.relogio.on)h.relogio='<div class="hr'+(v&&rc?' col':'')+'"><b data-h></b><span data-d="'+(v&&rc?'c':'p')+'"></span></div>';
   if(I.dolar.on)h.dolar=din();
   if(I.clima.on)h.clima=wx(v&&rc?'pq':'');
-  if(I.insta.on&&arroba(C.insta)&&!temLegenda(atual))h.insta='<div class="ins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900"><rect x="3" y="3" width="18" height="18" rx="5.500"/><circle cx="12" cy="12" r="4.200"/><circle cx="17" cy="7" r=".8" fill="currentColor"/></svg>'+esc(arroba(C.insta))+'</div>';
+  if(I.insta.on&&arroba(C.insta))h.insta='<div class="ins">'+INSTA+esc(arroba(C.insta))+'</div>';
   if(I.noticias.on&&!nt){var l=manchetes();if(l.length){var m=l[nv%l.length];h.noticias='<div class="ntc">'+(m.img?'<div class="i" data-bg="'+esc(m.img)+'"></div>':'')+'<div><b>'+esc(m.t)+'</b>'+(m.f?'<span>'+esc(m.f)+'</span>':'')+'</div></div>'}}
   var q=I.qr.on&&atual.qr?achar(C.qrs,atual.qr):null;
   if(qrBom(q)){var g=q.img?'<img alt="" src="'+esc(q.img)+'">':qrSvg(qrTexto(q));if(g)h.qr='<div class="qr">'+g+'<div>'+esc(q.t)+'</div></div>'}

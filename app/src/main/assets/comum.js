@@ -43,7 +43,8 @@ function padrao(c){
   var lv=c.live||{};c.live={som:lv.som!==false,todas:!!lv.todas};
   delete c.liveIg;
   /* posts.on: o feed do Instagram entra no lugar do conteúdo. Até a 1.5 ele se somava à galeria. */
-  c.posts=Object.assign({on:false,qtd:10,tipo:'ambos',legenda:true,seg:12},c.posts||{});
+  c.posts=Object.assign({on:false,qtd:10,tipo:'ambos',perfil:true,seg:12},c.posts||{});
+  delete c.posts.legenda;
   if(c.posts.galeria!==undefined){if(c.galeria.length)c.posts.on=false;delete c.posts.galeria}
   c.prog=(c.prog||[]).map(function(p){return Object.assign({nome:'',on:true,de:'',ate:'',dias:[0,1,2,3,4,5,6],itens:[]},p)});
   c.dolar=Object.assign({tipo:'ambos',info:false},c.dolar||{});
