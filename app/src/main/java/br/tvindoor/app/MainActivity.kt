@@ -117,6 +117,10 @@ class MainActivity : Activity() {
 
     /** Durante a propaganda, as teclas do controle comandam a galeria (mesmo se o YouTube pegar o foco). */
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        if (e.keyCode == KeyEvent.KEYCODE_MENU) { // botão de três linhas do controle: abre os ajustes
+            if (e.action == KeyEvent.ACTION_UP) web.evaluateJavascript("if(window.teclaMenu)teclaMenu()", null)
+            return true
+        }
         val c = if (!tocando) null else when (e.keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_REWIND -> "anterior"
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> "proximo"
@@ -144,6 +148,8 @@ class MainActivity : Activity() {
         fun launch(pkg: String) {
             runOnUiThread {
                 val i = packageManager.getLeanbackLaunchIntentForPackage(pkg)
+                    ?: packageManager.getLeanbackLaunchIntentForPackage(Actions.equivale(pkg))
+                    ?: packageManager.getLaunchIntentForPackage(Actions.equivale(pkg))
                     ?: packageManager.getLaunchIntentForPackage(pkg)
                 if (i != null) try { startActivity(i) } catch (e: Exception) { } else Actions.semApp(this@MainActivity, pkg)
             }

@@ -280,9 +280,9 @@ function linhas(){
   l.push(['cel','Painel no celular','Conteúdo, tema, música e tudo mais',s('<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>')]);
   l.push(['wifi',est.rede==='cabo'?'Rede':'Wi-Fi',est.rede==='cabo'?'Conectada por cabo':est.rede==='nao'?'Sem conexão':'Conectado',s('<path d="M2.500 9a14 14 0 0119 0M5.800 12.700a9 9 0 0112.400 0M9 16.300a4.500 4.500 0 016 0M12 19.800h.01"/>')]);
   if(est.bt!=='sem')l.push(['bt','Bluetooth',est.btNome?'Conectado: '+est.btNome:est.bt==='conectado'?'Conectado':est.bt==='desligado'?'Desligado':'Nenhuma caixa conectada',s('<path d="M7 7.500L16.500 16.500L12 21V3L16.500 7.500L7 16.500"/>')]);
-  l.push(['casa','Launcher padrão','Abrir o TV Indoor junto com a TV',s('<path d="M4 11l8-7 8 7v8.500a1 1 0 01-1 1h-4.500v-6h-5v6H5a1 1 0 01-1-1z"/>')]);
+  if(!est.fire)l.push(['casa','Launcher padrão','Abrir o TV Indoor junto com a TV',s('<path d="M4 11l8-7 8 7v8.500a1 1 0 01-1 1h-4.500v-6h-5v6H5a1 1 0 01-1-1z"/>')]);
   l.push(['nova','Atualização',avNova||'Procurar versão nova',s('<path d="M20 12a8 8 0 11-2.300-5.700M20 3.500v4h-4"/>')]);
-  l.push(['tv','Configurações da TV','Do próprio Android. Voltar retorna para cá',s('<rect x="2.500" y="4" width="19" height="13" rx="2"/><path d="M8 21h8"/>')]);
+  l.push(['tv','Configurações da TV',est.fire?'Da Fire TV. Voltar retorna para cá':'Do próprio Android. Voltar retorna para cá',s('<rect x="2.500" y="4" width="19" height="13" rx="2"/><path d="M8 21h8"/>')]);
   return l;
 }
 function desenhaMenu(){
@@ -298,6 +298,7 @@ var MENU={
 };
 function abreMenu(){avNova='';mostra('menu');desenhaMenu()}
 function fechaMenu(){irInicio();var b=$('bA');if(b)b.focus()}
+window.teclaMenu=function(){if(tela==='show'||tela==='vivo')irInicio();if(tela==='home')abreMenu();else if(tela==='menu')fechaMenu()};
 var falta=0;
 function irInicio(){parar();mostra('home');falta=Math.max(3,+C.espera||10);desenhaHome();conta();$('play').focus()}
 window.irInicio=irInicio;

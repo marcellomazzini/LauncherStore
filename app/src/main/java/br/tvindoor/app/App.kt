@@ -10,5 +10,6 @@ class App : Application() {
         } catch (e: Exception) {
             e.printStackTrace()
         }
+        try { Ligou.vigia(this) } catch (e: Exception) { }
     }
 }

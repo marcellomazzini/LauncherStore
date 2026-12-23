@@ -67,6 +67,8 @@ As músicas e as playlists tocam na ordem do painel. No fim da última, volta pa
 
 O Spotify e o YouTube Music precisam estar instalados na TV, com a conta aberta. Eles tocam em segundo plano. Na primeira vez, use **Abrir na TV** para entrar na conta e dar play. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Ajustes > Música ambiente > Permitir na TV**. Se a TV não tiver essa opção:
 
+**Fire TV:** a Amazon não deixa trocar o launcher, então o TV Indoor abre sozinho quando ela liga ou acorda (**Ajustes > Abrir ao ligar a TV**). Na Fire OS 7 é direto. Na Fire OS 8, precisa da permissão abaixo. O botão Home sempre vai para a tela da Amazon.
+
 Na Fire TV não existe essa tela: a permissão só sai por ADB, de um computador. Sem ela, use **Tocar na TV** e ligue a repetição no Spotify.
 
 ```

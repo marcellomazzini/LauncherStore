@@ -37,6 +37,7 @@ object Actions {
 
     /** Pede ao Android para tornar este launcher o padrão. */
     fun setDefault(ctx: Context) {
+        if (Musica.fire) { toast(ctx, "A Fire TV não permite trocar o launcher. No painel, veja Ajustes, Abrir ao ligar a TV"); return }
         val a = MainActivity.inst
         if (a != null) a.runOnUiThread { a.requestHome() } else homeSettings(ctx)
     }
@@ -55,10 +56,14 @@ object Actions {
         }
     }
 
+    /** O YouTube da Fire TV é outro aplicativo, feito para a Amazon. */
+    fun equivale(pkg: String): String = if (Musica.fire && pkg.startsWith("com.google.android.youtube")) "com.amazon.firetv.youtube" else pkg
+
     /** O app do ícone não está instalado: abre o equivalente do Android ou a loja. */
     fun semApp(ctx: Context, pkg: String) {
         fun ver(u: String) = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u))
-        val ok = when (pkg) {
+        val ok = if (Musica.fire && pkg != "@tv") first(ctx, ver(if (pkg == "@arquivos") "amzn://apps/android?s=file%20manager" else "amzn://apps/android?p=" + equivale(pkg)))
+        else when (pkg) {
             "@tv" -> first(ctx, Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.Channels.CONTENT_URI))
             "@arquivos" -> first(ctx, Intent(Intent.ACTION_VIEW).setDataAndType(android.net.Uri.parse("content://com.android.externalstorage.documents/root/primary"), "vnd.android.document/root"),
                 ver("market://search?q=gerenciador%20de%20arquivos&c=apps"))

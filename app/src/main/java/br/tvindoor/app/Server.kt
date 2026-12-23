@@ -161,7 +161,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     page("panel.html")
                 }
                 uri == "/api/status" ->
-                    json(JSONObject().put("seen", seen)
+                    json(JSONObject().put("seen", seen).put("fire", Musica.fire).put("sdk", android.os.Build.VERSION.SDK_INT).put("cobre", Musica.podeCobrir(ctx))
                     .put("px", ctx.resources.displayMetrics.let { maxOf(it.widthPixels, it.heightPixels) }).toString())
                 uri == "/api/config" && session.method == Method.GET ->
                     synchronized(this) { json(if (cfgFile.exists()) cfgFile.readText() else "{}").apply { addHeader("X-Rev", rev()) } }

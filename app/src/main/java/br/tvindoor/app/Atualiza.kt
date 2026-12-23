@@ -109,7 +109,7 @@ object Atualiza {
             return
         }
         if (Build.VERSION.SDK_INT >= 26 && !pm.canRequestPackageInstalls()) {
-            fase = "erro"; msg = "Na TV, permita que o TV Indoor instale apps e toque em Atualizar de novo."
+            fase = "erro"; msg = if (Musica.fire) "Na Fire TV, abra Configurações, Minha Fire TV, Opções do desenvolvedor, Instalar apps desconhecidos e ligue o TV Indoor. Depois, toque em Atualizar de novo." else "Na TV, permita que o TV Indoor instale apps e toque em Atualizar de novo."
             abre(ctx, Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName)))
             return
         }

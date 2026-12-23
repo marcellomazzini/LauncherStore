@@ -19,7 +19,7 @@ object Status {
             ctx.checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != PackageManager.PERMISSION_GRANTED
 
     fun json(ctx: Context): String = JSONObject()
-        .put("rede", rede(ctx)).put("sinal", sinal(ctx)).put("bt", bt(ctx)).put("btNome", btNome(ctx)).toString()
+        .put("rede", rede(ctx)).put("sinal", sinal(ctx)).put("bt", bt(ctx)).put("btNome", btNome(ctx)).put("fire", Musica.fire).toString()
 
     /** wifi | cabo | nao */
     private fun rede(ctx: Context): String = try {

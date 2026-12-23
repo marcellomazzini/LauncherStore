@@ -39,7 +39,7 @@ object Musica {
     private fun prefs(c: Context) = c.getSharedPreferences("musica", Context.MODE_PRIVATE)
 
     fun ativa(c: Context): Boolean = try { am(c).isMusicActive } catch (e: Exception) { false }
-    private fun podeCobrir(c: Context): Boolean = try { Settings.canDrawOverlays(c) } catch (e: Exception) { false }
+    fun podeCobrir(c: Context): Boolean = try { Settings.canDrawOverlays(c) } catch (e: Exception) { false }
 
     fun estado(c: Context, tv: String): String = JSONObject(tv).put("cobre", podeCobrir(c)).put("fire", fire).put("aviso", aviso).toString()
 
