@@ -149,6 +149,7 @@ button:focus{outline:0}
 .lm i{display:block;font-style:normal;font-size:27px;font-weight:500;color:#b4b4bb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lm:focus{background:#fff;color:#000}.lm:focus i{color:#48484a}
 /* conectar */
+#vivo{align-items:center;justify-content:center}#vivo p{margin:0;font-size:40px;font-weight:600;color:#d2d2d7}
 #con{background:#000;padding:0 160px;align-items:center;justify-content:space-between}
 .v #con{flex-direction:column;justify-content:center;padding:0 90px}
 #con .l{flex:1;min-width:0;margin-right:120px}.v #con .l{flex:none;margin:0 0 80px}
@@ -357,27 +358,40 @@ if(!PREVIA)setInterval(function(){
   if(!PG.id)PG.volta=atual?atual.id:0;PG.id=i;falhas=0;
   var l=lista();if(l.length)toca((!i&&achar(l,PG.volta))||l[0]);else proximo();
 },5000);
-/* Cada passagem mostra a notícia seguinte. O que já passou fica guardado na TV: nem reabrir o app recomeça do zero.
-   Os itens de tela cheia dividem a mesma conta (t); o widget e o quadro de notícias têm a deles (w). */
+/* Cada passagem mostra a notícia seguinte. O que já passou fica guardado na TV, em uma conta só para o widget e o conteúdo:
+   notícia de RSS que já apareceu em um não volta no outro, nem depois de reabrir o app. */
 var NX={},NE={};
-try{if(!PREVIA)NE=JSON.parse(localStorage.getItem('not')||'{}')||{}}catch(e){NE={}}
-['t','w'].forEach(function(k){var e=NE[k];if(!e||!e.u||!e.v||!e.v.indexOf)NE[k]={u:{},v:[]}});
+try{if(!PREVIA)NE=JSON.parse(localStorage.getItem('not2')||'{}')||{}}catch(e){NE={}}
+if(!NE.u||!NE.v||!NE.v.indexOf)NE={u:{},v:[]};
 var WN={id:'w',t:'noticia'};
+function lugarN(x){return x.id==='w'?'w':'t'}
+/* Tem notícia que ainda não passou? */
+function novaNot(x){return !!proximaNot(filasDe(C,x,noticias),NE,lugarN(x),C.noticias.rep)}
+/* O conteúdo repete a mais antiga só quando não há mais nada para mostrar. O widget some até sair uma nova. */
+function escolheNot(x){var f=filasDe(C,x,noticias),g=lugarN(x);return proximaNot(f,NE,g,C.noticias.rep)||(x.id!=='w'||temQuadro('noticias')?proximaNot(f,NE,g,true):null)}
 function noticiaDe(x){
   var fs=filasDe(C,x,noticias),n=NX[x.id],i,j;
   if(n){for(i=0;i<fs.length;i++)for(j=0;j<fs[i].l.length;j++)if(fs[i].l[j].k===n.n.k)return fs[i].l[j];
-    if(n.n.f&&origemDe(x)!=='manual'&&fontesOk(C).some(function(f){return String(f.id)===n.fi}))return n.n}
-  n=proximaNot(fs,NE[x.id==='w'?'w':'t'],origemDe(x));return n?n.n:null;
+    if(n.n.f&&!x.fonteN&&fontesOk(C).some(function(f){return String(f.id)===n.fi&&noLugar(f,lugarN(x))}))return n.n}
+  n=escolheNot(x);return n?n.n:null;
 }
 function outraNot(x){
   if(x.t!=='noticia'||(PREVIA&&x!==WN))return;
-  var e=NE[x.id==='w'?'w':'t'],o=origemDe(x),n=proximaNot(filasDe(C,x,noticias),e,o);if(!n){delete NX[x.id];return}
-  NX[x.id]=n;passouNot(e,o,n);if(!PREVIA)try{localStorage.setItem('not',JSON.stringify(NE))}catch(z){}
+  var n=escolheNot(x);if(!n){delete NX[x.id];return}
+  NX[x.id]=n;passouNot(NE,lugarN(x),n);if(!PREVIA)try{localStorage.setItem('not2',JSON.stringify(NE))}catch(z){}
 }
-function manchete(){WN.origem=C.noticias.modo;if(!NX.w)outraNot(WN);return noticiaDe(WN)}
+function manchete(){if(!NX.w){outraNot(WN);WN.s=0}return NX.w?noticiaDe(WN):null}
+/* O próximo da lista. Página de notícia sem novidade perde a vez. */
+function depoisDe(l,i){for(var s=1;s<=l.length;s++){var x=l[(i+s)%l.length];if(x.t!=='noticia'||novaNot(x))return x}return l[(i+1)%l.length]}
+/* QR code do widget: o escolhido no item ou o padrão do widget. qr: 0 = padrão, -1 = nenhum. No post do Instagram, só o escolhido. */
+var QV=0;
+function qrDe(x){
+  if(!C.itens.qr.on||x.qr===-1)return null;var q=x.qr?achar(C.qrs,x.qr):null;if(qrBom(q))return q;if(x.post)return null;
+  q=C.qrPad?achar(C.qrs,C.qrPad):null;if(qrBom(q))return q;var l=C.qrs.filter(qrBom);return l.length?l[QV%l.length]:null;
+}
 function qrNot(x,d){return x.qrN&&d&&d.l?qrSvg(d.l):''}
 function avisaTv(s){if(A&&A.tocando)A.tocando(s)}
-function iniciar(){mostra('show');monta();PG.id=idProg();avisaTv(true);document.activeElement&&document.activeElement.blur();falhas=0;var l=lista(),x=l[0]||{t:'demo',id:0};if(!(C.musica.som==='pausa'&&x.som))musAbre();toca(x)}
+function iniciar(){mostra('show');monta();PG.id=idProg();avisaTv(true);document.activeElement&&document.activeElement.blur();falhas=0;var l=lista(),x=l.length?depoisDe(l,-1):{t:'demo',id:0};if(!x.som)musAbre();toca(x)}
 function limpaTimers(){ate=resta=0;clearTimeout(relogio);clearInterval(vigia)}
 function solta(el){
   if(!el)return;
@@ -454,13 +468,13 @@ function proximo(){
   if(tela!=='show'&&!PREVIA)return;
   var l=lista();if(!l.length){if(!atual||atual.t!=='demo')toca({t:'demo',id:0});else relogio=setTimeout(proximo,5000);return}
   var i=-1;for(var k=0;k<l.length;k++)if(atual&&l[k].id===atual.id)i=k;
-  toca(l[(i+1)%l.length]);
+  toca(depoisDe(l,i),true);
 }
 function falhou(){falhas++;limpaTimers();var n=vez;relogio=setTimeout(function(){if(n===vez)proximo()},falhas>=Math.max(1,lista().length)?5000:300)}
-function toca(x){
+function toca(x,segue){
   parado=false;congelado=pausado;if($('barra').className)barra('x');
-  vez++;var n=vez,velho=$('midia').lastChild,mesmo=atual&&atual.id===x.id&&lista().length===1;
-  limpaTimers();musAntes(x);outraNot(x);
+  vez++;var n=vez,velho=$('midia').lastChild,mesmo=atual&&atual.id===x.id&&(segue||lista().length===1);
+  QV++;limpaTimers();musAntes(x);outraNot(x);
   var ch=JSON.stringify([x,x.t==='noticia'?noticiaDe(x):x.t==='clima'?clima:x.t==='dolar'?dolar:0]);
   if(mesmo&&(x.t==='foto'||x.t==='demo'||pagina(x))&&velho&&velho._t===x.t&&velho._k===ch&&velho.style.visibility!=='hidden'){atual=x;sobrepoe();agenda(x,n);return}
   var nat=NAT&&C.player==='tv'&&x.t==='video'&&!(NAO[x.url]>Date.now());
@@ -546,7 +560,7 @@ function inteiro(el,x){
   var m=el.querySelector('img,video'),w=document.createElement('div'),u=arroba(C.insta)||IGC,qb=C.itens.qr;
   el.style.background=corP('fundo');w.className='post';if(m)w.appendChild(m);el.appendChild(w);
   if(!C.posts.perfil||!u)return;
-  var d=document.createElement('div'),q=qb.on&&x.qr&&qrBom(achar(C.qrs,x.qr))?qb.pos:'';
+  var d=document.createElement('div'),q=qrDe(x)?qb.pos:'';
   d.className='perf'+(q&&(ehV(C)?q.charAt(0)==='b':q==='bl')?' troca':'');d.style.color=corP('titulo');d.innerHTML=INSTA+esc(u);el.appendChild(d);
 }
 /* ---------- telas completas de clima e dólar ---------- */
@@ -638,8 +652,8 @@ function sobrepoe(){
   if(I.clima.on)h.clima=wx(v&&rc?'pq':'');
   if(I.insta.on&&arroba(C.insta))h.insta='<div class="ins">'+INSTA+esc(arroba(C.insta))+'</div>';
   if(I.noticias.on&&!nt){var m=manchete();if(m){h.noticias='<div class="ntc">'+(m.img?'<div class="i" data-bg="'+esc(m.img)+'"></div>':'')+'<div><b>'+esc(m.t)+'</b>'+(m.f?'<span>'+esc(m.f)+'</span>':'')+'</div></div>'}}
-  var q=I.qr.on&&atual.qr?achar(C.qrs,atual.qr):null;
-  if(qrBom(q)){var g=q.img?'<img alt="" src="'+esc(q.img)+'">':qrSvg(qrTexto(q));if(g)h.qr='<div class="qr">'+g+'<div>'+esc(q.t)+'</div></div>'}
+  var q=qrDe(atual);
+  if(q){var g=q.img?'<img alt="" src="'+esc(q.img)+'">':qrSvg(qrTexto(q));if(g)h.qr='<div class="qr">'+g+'<div>'+esc(q.t)+'</div></div>'}
   /* O que já está em um quadro próprio não se repete por cima da foto. */
   if(temQuadro('info')){h.logo=h.relogio=h.clima=h.insta='';if(C.dolar.info)h.dolar=''}if(temQuadro('noticias'))h.noticias='';
   /* Post e páginas próprias ficam limpos: nos posts, só o QR code escolhido; nas páginas, só o logotipo. */
@@ -663,7 +677,7 @@ function sobeCentro(s){
 }
 /* Só anda quando está na tela: assim nenhuma notícia passa sem ser vista. */
 function temManchete(){var q=C.tema==='dividida'&&quadros(C);return (C.itens.noticias.on&&!pagina(atual)&&atual.t!=='youtube')||(q&&['lado','rod'].some(function(k){return q[k]&&C.div.q[k].tipo==='noticias'}))}
-setInterval(function(){if(atual&&!pausado&&tela==='show'&&temManchete()){WN.origem=C.noticias.modo;outraNot(WN);sobrepoe()}},10000);
+setInterval(function(){if(atual&&!pausado&&tela==='show'&&temManchete()&&(WN.s=(WN.s||0)+1)>=C.noticias.cada){WN.s=0;outraNot(WN);sobrepoe()}},1000);
 
 /* ---------- telas divididas: banner lateral e rodapé ---------- */
 var QS={lado:{n:0},rod:{n:0}};
@@ -677,7 +691,7 @@ function atualizaQuadros(){
     var q=QS[k],c=C.div.q[k];if(!g[k]){if(q.chave)paraQuadro(k);return}
     var e=$('q-'+k);e.style.background=corOk(C.cores.fundo)?C.cores.fundo:CORES.fundo;e.style.color=corOk(C.cores.titulo)?C.cores.titulo:CORES.titulo;
     if(c.tipo!=='midia'&&c.tipo!=='posts'){if(q.chave!==c.tipo){paraQuadro(k);q.chave=c.tipo}(c.tipo==='info'?quadroInfo:quadroNot)(e,g[k],c,k);return}
-    var l=itensDe(c,k),ch=JSON.stringify([l.map(function(x){return [x.id,x.url||x.yt||'',x.fonteN||0,x.origem||'',x.qrN?1:0,x.som?1:0,x.qr?achar(C.qrs,x.qr):0,x.seg]}),c.ajuste,c.trans]);
+    var l=itensDe(c,k),ch=JSON.stringify([l.map(function(x){return [x.id,x.url||x.yt||'',x.fonteN||0,x.qrN?1:0,x.som?1:0,x.qr?achar(C.qrs,x.qr):0,x.seg]}),c.ajuste,c.trans]);
     if(q.chave===ch)return;
     paraQuadro(k);q.chave=ch;
     if(l.length)passaQuadro(k);
@@ -693,7 +707,7 @@ function itensDe(c,k){return c.tipo==='posts'?postsTv(C,IG):itensQuadro(c,quadro
 function mudoQ(x){return PREVIA||!x.som||musToca()}
 function passaQuadro(k){
   var q=QS[k],c=C.div.q[k],l=itensDe(c,k),e=$('q-'+k),b=quadros(C)[k],n=q.n;if(!l.length||!b)return;
-  q.i=(q.i+1)%l.length;q.f=null;var x=l[q.i],so=l.length===1,cam=document.createElement('div'),dentro=false;cam.className='cam';cam.style.background=e.style.background;q.cam=cam;q.x=x;clearTimeout(q.w);
+  var px=depoisDe(l,q.i);q.i=l.indexOf(px);q.f=null;var x=px,so=l.length===1,cam=document.createElement('div'),dentro=false;cam.className='cam';cam.style.background=e.style.background;q.cam=cam;q.x=x;clearTimeout(q.w);
   function vale(){return n===q.n&&q.cam===cam}
   function entra(){if(!vale()||dentro)return;dentro=true;poeQr();
     var de={lado:{transform:'translateX(100%)'},cima:{transform:'translateY(100%)'},zoom:{opacity:0,transform:'scale(1.2)'}}[c.trans];if(c.trans!=='fade')cam.style.transition='none';
@@ -705,7 +719,7 @@ function passaQuadro(k){
   /* Um vídeo por quadro de cada vez: solta o anterior antes de abrir outro. */
   if(x.t==='video'||x.t==='youtube'){[].slice.call(e.children).forEach(function(o){if(o._yt||o.querySelector('video'))limpaCam(o)})}
   e.appendChild(cam);
-  function poeQr(){var z=x.qr&&x.t!=='youtube'?achar(C.qrs,x.qr):null;if(!qrBom(z))return;var g=z.img?'<img alt="" src="'+esc(z.img)+'">':qrSvg(qrTexto(z));if(!g)return;
+  function poeQr(){var z=x.qr>0&&x.t!=='youtube'?achar(C.qrs,x.qr):null;if(!qrBom(z))return;var g=z.img?'<img alt="" src="'+esc(z.img)+'">':qrSvg(qrTexto(z));if(!g)return;
     var d=document.createElement('div'),pe=b.h>=b.w*.6,w=pe?Math.min(230,Math.round(b.w*.6)):Math.min(230,b.h-40);d.className='qr';d.style.cssText='position:absolute;width:'+w+'px;'+(pe?'bottom:28px;left:'+Math.round((b.w-w)/2)+'px':'top:'+Math.round((b.h-w)/2)+'px;right:24px;padding:14px');
     d.innerHTML=g+(pe?'<div>'+esc(z.t)+'</div>':'');cam.appendChild(d)}
   if(x.t==='noticia'){outraNot(x);var nx=noticiaDe(x);cam.innerHTML=htmlNot(b,c,k,nx,qrNot(x,nx));fundoNot(cam,nx);entra();esperaQuadro(k,Math.max(so?60:1,+x.seg||15)*1000);return}
@@ -769,7 +783,7 @@ function aplica(t){
   if(tela==='show'&&atual){
     atualizaQuadros();
     var x=achar(lista(),atual.id),giro=antes.orient!==C.orient||formaTema(antes)!==formaTema(C);
-    if(!x||giro||x.url!==atual.url||x.yt!==atual.yt||((pagina(atual)||atual.post)&&JSON.stringify([antes.cores,atual.qrN,atual.origem,atual.fonteN,atual.dt])!==JSON.stringify([C.cores,x.qrN,x.origem,x.fonteN,x.dt]))){if(!x)proximo();else toca(x)}
+    if(!x||giro||x.url!==atual.url||x.yt!==atual.yt||((pagina(atual)||atual.post)&&JSON.stringify([antes.cores,atual.qrN,atual.fonteN,atual.dt])!==JSON.stringify([C.cores,x.qrN,x.fonteN,x.dt]))){if(!x)proximo();else toca(x)}
     else{if(x.som!==atual.som){var v=$('midia').querySelector('video');if(v)v.muted=mudo(x);if(NAT&&natEl())A.videoMudo(mudo(x));v=ytEl();if(v)try{if(mudo(x))v._yt.mute();else v._yt.unMute()}catch(e){}}atual=x;sobrepoe()}
   }
 }
@@ -785,7 +799,7 @@ function comeca(){
   if(vazio)conectar();else if(C.inicio==='vitrine'&&temAlgo())iniciar();
 }
 window.aoSair=function(){pausado=true;congela();if(LO.f)LO.f.pausa();if(MU.el)MU.el.pause();if(VI.p)try{VI.p.pauseVideo()}catch(e){}};
-window.aoVoltar=function(){pausado=false;if(VI.id){var w=VI.id,s=VI.som;fechaVivo();entraVivo(w,s)}ajusta();if(LO.on)LO.f.play();if(MU.el&&!MU.parada&&!MU.segura)tocaEl();if(tela==='home'){falta=Math.max(3,+C.espera||10);status();conta();if(document.activeElement===document.body)$('play').focus()}if(tela==='menu'){status();desenhaMenu()}descongela()};
+window.aoVoltar=function(){pausado=false;if(VI.id)abreVivo();olhaVivo();ajusta();if(LO.on)LO.f.play();if(MU.el&&!MU.parada&&!MU.segura)tocaEl();if(tela==='home'){falta=Math.max(3,+C.espera||10);status();conta();if(document.activeElement===document.body)$('play').focus()}if(tela==='menu'){status();desenhaMenu()}descongela()};
 
 /* ---------- pasta da nuvem ---------- */
 function puxaNuvem(){
@@ -824,52 +838,79 @@ function puxaPosts(){
 setInterval(function(){if(!pausado&&usaPosts(C))puxaPosts()},20000);
 
 /* ---------- live do YouTube ---------- */
-var VI={id:'',p:null,ign:'',vez:-1,espera:0,som:false,v:0};
+var VI={id:'',p:null,ign:'',vez:-1,espera:0,som:false,v:0,n:0,tent:0,foi:false};
 function contaLive(o){fetch('/api/live',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(o)}).catch(function(){})}
-function fechaVivo(){
-  clearInterval(VI.v);if(VI.p)try{VI.p.destroy()}catch(e){}VI.p=null;VI.id='';VI.n=(VI.n||0)+1;$('vivo').innerHTML='';
-  if(VI.som){VI.som=false;musSolta()}
-}
-/* Fim da live, queda da internet ou erro: a programação volta sozinha. */
+function largaVivo(){clearInterval(VI.v);VI.n++;if(VI.p)try{VI.p.destroy()}catch(e){}VI.p=null;$('vivo').innerHTML=''}
+function fechaVivo(){largaVivo();VI.id='';if(VI.som){VI.som=false;musSolta()}}
+/* Fim da live, botão Encerrar, queda da internet ou erro: a programação volta sozinha. */
 function saiVivo(){fechaVivo();if(temAlgo())iniciar();else irInicio()}
+/* Acabou de vez: avisa o servidor da TV e não entra de novo nesta. */
+function fimVivo(o){VI.ign=o.id=VI.id;contaLive(o);saiVivo()}
 function entraVivo(id,som){
   parar();mostra('vivo');avisaTv(true);document.activeElement&&document.activeElement.blur();
+  if(A&&A.musicaLarga)A.musicaLarga(); /* nada de abrir o Spotify por cima da live */
   if(LO.f){if(som&&LO.on){locFim(false,true);MU.segura=true}else locFim(false)}
-  VI.id=id;VI.som=!!som;VI.n=(VI.n||0)+1;
-  if(som&&C.musica.on&&!MU.segura){if(musToca()){if(musExt()){A&&A.musicaTecla('pause');MU.ext=false}else MU.el.pause()}MU.segura=true}
-  var n=VI.n,d=caixaYt($('vivo'),ehV(C)?1080:1920,ehV(C)?1920:1080),andou=false,par=0,ult=-1;
-  var cai=function(ms){if(n!==VI.n)return;VI.espera=Date.now()+ms;saiVivo()};
+  VI.id=id;VI.som=!!som;VI.tent=0;VI.foi=false;
+  if(som&&C.musica.on)musSegura();
+  contaLive({cmd:'fase',id:id,fase:'abrindo'});abreVivo();
+}
+/* Monta o player. Se não andar, monta de novo uma vez em qualidade menor antes de desistir. */
+function abreVivo(){
+  largaVivo();var n=VI.n,id=VI.id,som=VI.som,quando=Date.now(),andou=false,par=0,ult=-1,quedas=0,d;
+  $('vivo').innerHTML='<p>Abrindo a live…</p>';
+  function vale(){return n===VI.n}
+  function cai(){
+    if(!vale())return;
+    if(++VI.tent<2){if(yq<NIV.length-1)yq++;abreVivo();return}
+    if(VI.foi){VI.espera=Date.now()+60000;saiVivo()}else fimVivo({cmd:'erro',cod:0});
+  }
+  /* O som só entra quando a imagem já anda e a música calou: os dois juntos fazem o Android pausar a live. */
+  function abreSom(){
+    if(!vale()||!som)return;
+    if(A&&A.musicaAtiva&&C.musica.on&&musExt()&&A.musicaAtiva()&&Date.now()-quando<8000){A.musicaTecla('para');setTimeout(abreSom,1500);return}
+    try{VI.p.unMute();VI.p.setVolume(100)}catch(e){}
+  }
+  function comecou(){
+    if(andou)return;andou=true;contaLive({cmd:'fase',id:id,fase:'noar'});abreSom();VI.foi=true;
+  }
   VI.v=setInterval(function(){
-    if(n!==VI.n||pausado)return;var t=-1;try{t=VI.p.getCurrentTime()}catch(e){}
-    if(t!==ult&&t>0){ult=t;par=0;return}
-    if(++par>(andou?45:40))cai(60000);
+    if(!vale()||pausado)return;var t=-1;try{t=VI.p.getCurrentTime()}catch(e){}
+    if(t!==ult&&t>0){if(ult>=0)comecou();ult=t;par=0;if(Date.now()-quando>90000)VI.tent=0;return}
+    if(++par>(andou?30:25))cai();
   },1000);
   comYt(function(){
-    if(n!==VI.n)return;
-    VI.p=new YT.Player(d._i,{width:'100%',height:'100%',videoId:id,
-      playerVars:YV,
-      events:{
-        onReady:function(e){if(n!==VI.n)return;e.target.getIframe().tabIndex=-1;semCc(e.target);e.target.mute();e.target.playVideo()},
-        onApiChange:function(e){semCc(e.target)},
-        onStateChange:function(e){if(n!==VI.n)return;olhaYt(d,e.data,andou);if(e.data===1)semCc(e.target);if(e.data===1&&!andou){andou=true;if(som){e.target.unMute();e.target.setVolume(100)}}if(e.data===0){contaLive({cmd:'acabou',id:id});saiVivo()}},
-        onError:function(e){if(n!==VI.n)return;if(e.data===5){cai(60000);return}contaLive({cmd:'erro',id:id});saiVivo()}}});
-  },function(){cai(60000)});
+    if(!vale())return;d=caixaYt($('vivo'),ehV(C)?1080:1920,ehV(C)?1920:1080);
+    VI.p=new YT.Player(d._i,{width:'100%',height:'100%',videoId:id,playerVars:YV,events:{
+      onReady:function(e){if(!vale())return;e.target.getIframe().tabIndex=-1;semCc(e.target);e.target.mute();e.target.playVideo()},
+      onApiChange:function(e){semCc(e.target)},
+      onStateChange:function(e){
+        if(!vale())return;olhaYt(d,e.data,andou);
+        if(e.data===1){semCc(e.target);comecou()}
+        /* Pausou sem ninguém pedir: outro app tomou o som. Continua; se insistir, segue sem som para não travar a imagem. */
+        if(e.data===2&&!pausado)setTimeout(function(){if(!vale()||pausado)return;if(++quedas>=4)try{e.target.mute()}catch(z){}try{e.target.playVideo()}catch(z){}},700);
+        if(e.data===0&&andou)fimVivo({cmd:'acabou'})},
+      onError:function(e){if(!vale())return;if(e.data===5){cai();return}fimVivo({cmd:'erro',cod:e.data})}}});
+  },cai);
 }
+/* Chamada a cada 4 segundos e, na hora, pelo botão do painel. */
 function olhaVivo(){
-  if(PREVIA||pausado||!tela)return;
+  if(PREVIA||pausado||!tela)return;var pedida=VI.id;
   fetch('/api/live',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    if(pausado||VI.id!==pedida)return;
     if(j.vez!==VI.vez){VI.vez=j.vez;VI.ign='';VI.espera=0}
     if(VI.id&&j.id!==VI.id){saiVivo();return}
     if(j.id&&!VI.id&&j.id!==VI.ign&&Date.now()>VI.espera&&(tela==='show'||tela==='home'))entraVivo(j.id,C.live.som);
   }).catch(function(){});
 }
+window.olhaVivo=olhaVivo;
 if(!PREVIA)setInterval(olhaVivo,4000);
 
 /* ---------- música ambiente ---------- */
 var MU={el:null,i:0,parada:false,ext:false,abriu:false,segura:false,erro:''},musica=[];
 function musExt(){var f=musFonte(C.musica);return f==='spotify'||f==='ytm'}
 function musToca(){return !PREVIA&&C.musica.on&&(LO.on||(musExt()?MU.ext&&!MU.parada:!!(MU.el&&!MU.el.paused&&!MU.parada)))}
-function mudo(x){return PREVIA||!x.som||(musToca()&&C.musica.som==='mudo')}
+/* Vídeo com som pausa a música. A exceção é a locução: ela fala até o fim e o vídeo espera mudo. */
+function mudo(x){return PREVIA||!x.som||LO.on}
 function comSom(){return !!(atual&&atual.som&&(atual.t==='video'||atual.t==='youtube')&&!mudo(atual))}
 /* antes: configuração anterior. Mudar a ordem, o nome ou outra opção não interrompe o que está tocando. */
 function musLiga(antes){
@@ -992,11 +1033,11 @@ window.musicaCmd=function(c,r){
     if(c==='play'&&!MU.abriu){musAbre();return}
     if(c==='pause'){MU.parada=true;MU.parou=Date.now();
       /* Nem todo aparelho entrega a tecla de pausa ao outro app: se continuar tocando, insiste. */
-      setTimeout(function(){if(MU.parada&&!(atual&&atual.som)&&A.musicaAtiva())A.musicaTecla('para')},1500)}else{
+      setTimeout(function(){if(MU.parada&&!VI.id&&!(atual&&atual.som)&&A.musicaAtiva())A.musicaTecla('para')},1500)}else{
       MU.parada=false;MU.cala=0;
       if(c==='play'){MU.ext=true;MU.ate=Date.now()+25000;clearTimeout(MU.re);
         /* O outro app pode ter sido fechado: se não retomar, começa a playlist de novo. */
-        MU.re=setTimeout(function(){if(!MU.parada&&MU.ext&&!comSom()&&!A.musicaAtiva()){var l=playlists(C),k=0;l.forEach(function(x,i){if(x.link===MU.link)k=i});if(l.length)musPl({i:k})}},6000)}
+        MU.re=setTimeout(function(){if(!MU.parada&&!MU.segura&&!VI.id&&MU.ext&&!comSom()&&!A.musicaAtiva()){var l=playlists(C),k=0;l.forEach(function(x,i){if(x.link===MU.link)k=i});if(l.length)musPl({i:k})}},6000)}
     }
     A.musicaTecla(c);acertaSom();return;
   }
@@ -1066,7 +1107,7 @@ function locFim(segue,calada){
   if(!on)return;
   if(calada||MU.parada){clearInterval(LO.v);if(!musExt()&&MU.el){MU.el.pause();MU.el.volume=1}acertaSom();return}
   /* Um vídeo com som começou durante a locução: é a vez dele, e a música volta depois. */
-  if(C.musica.som==='pausa'&&tela==='show'&&atual&&atual.som&&(atual.t==='video'||atual.t==='youtube')){MU.segura=true;clearInterval(LO.v);if(musExt())MU.ext=false;else if(MU.el){MU.el.pause();MU.el.volume=1}acertaSom();return}
+  if(tela==='show'&&atual&&atual.som&&(atual.t==='video'||atual.t==='youtube')){MU.segura=true;clearInterval(LO.v);if(musExt())MU.ext=false;else if(MU.el){MU.el.pause();MU.el.volume=1}acertaSom();return}
   if(musExt()){if(LO.tinha)musicaCmd('play')}
   else if(MU.el){if(MU.el.paused&&!pausado)tocaEl();musVol(1,1500)}
   acertaSom();
@@ -1078,12 +1119,17 @@ function locTique(){
 }
 /* Modo "pausa": vídeo com som segura a música e ela volta depois dele. */
 function musAntes(x){
-  if(PREVIA||!C.musica.on||C.musica.som!=='pausa'||LO.on)return; /* na locução, o vídeo espera mudo */
+  if(PREVIA||!C.musica.on||LO.on)return; /* na locução, o vídeo espera mudo */
   var som=x.som&&(x.t==='video'||x.t==='youtube');if(!som)musAbre();
-  if(som&&!MU.segura&&musToca()){MU.segura=true;if(musExt()){A&&A.musicaTecla('pause');MU.ext=false}else MU.el.pause()}
+  if(som&&!MU.segura&&musToca())musSegura();
   else if(!som&&MU.segura)musSolta();
 }
-function musSolta(){if(!MU.segura)return;MU.segura=false;if(musExt())A&&A.musicaTecla('play');else if(MU.el&&!MU.parada&&!pausado)tocaEl()}
+/* Segura a música para um vídeo com som ou uma live. Nem todo aparelho entrega a pausa ao Spotify: manda também direto ao app. */
+function musSegura(){
+  MU.segura=true;clearTimeout(MU.re);if(!musExt()){if(MU.el)MU.el.pause();return}
+  MU.ext=false;if(!A)return;A.musicaTecla('pause');setTimeout(function(){if(MU.segura)A.musicaTecla('cala')},500);
+}
+function musSolta(){if(!MU.segura)return;MU.segura=false;if(musExt()){if(A&&MU.abriu&&!MU.parada)musicaCmd('play')}else if(MU.el&&!MU.parada&&!pausado)tocaEl()}
 function tocaEl(){var p=MU.el.play();if(p&&p.catch)p.catch(function(){musFaixa(0)})}
 function acertaSom(){
   if(!PREVIA)['lado','rod'].forEach(function(k){var q=QS[k],c=q.cam,z=c&&c.querySelector('video');if(!c||!q.x||!q.x.som)return;var u=mudoQ(q.x);if(z&&z.muted!==u)z.muted=u;if(c._yt)try{if(u)c._yt.mute();else c._yt.unMute()}catch(e){}});

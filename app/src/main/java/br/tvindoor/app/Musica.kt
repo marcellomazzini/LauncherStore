@@ -161,6 +161,9 @@ object Musica {
         olha(0)
     }
 
+    /** Uma live vai entrar: desiste de abrir ou trocar a playlist. Se a troca já estava no meio, volta e tira a capa. */
+    fun larga(a: Activity) { vez++; if (capa != null) { volta(a); mostra(a, 0) } }
+
     /** Troca de playlist com a tela coberta. */
     fun troca(a: Activity, fonte: String, link: String) {
         val n = ++vez
@@ -268,6 +271,8 @@ object Musica {
     @Suppress("DEPRECATION")
     fun tecla(c: Context, cmd: String) {
         if (cmd == "para") { para(c); return }
+        // Só pede ao app da música, sem tomar o som: um vídeo nosso pode estar falando agora.
+        if (cmd == "cala") { for (p in SPOTIFY + YTM) botaoDireto(c, p, KeyEvent.KEYCODE_MEDIA_PAUSE); return }
         if (cmd == "play") try { am(c).abandonAudioFocus(foco) } catch (e: Exception) { }
         val k = when (cmd) {
             "play" -> KeyEvent.KEYCODE_MEDIA_PLAY

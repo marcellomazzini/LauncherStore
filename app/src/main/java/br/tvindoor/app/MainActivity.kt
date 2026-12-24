@@ -190,6 +190,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun musicaTroca(fonte: String, link: String) { runOnUiThread { Musica.troca(this@MainActivity, fonte, link) } }
         @JavascriptInterface fun musicaMostra(fonte: String, link: String) { runOnUiThread { Musica.mostraApp(this@MainActivity, fonte, link) } }
         @JavascriptInterface fun musicaTecla(cmd: String) { Musica.tecla(this@MainActivity, cmd) }
+        @JavascriptInterface fun musicaLarga() { runOnUiThread { Musica.larga(this@MainActivity) } }
         @JavascriptInterface fun musicaAtiva(): Boolean = Musica.ativa(this@MainActivity)
         @JavascriptInterface fun musicaEstado(s: String) { Server.inst?.musicaEstado(s) }
         @JavascriptInterface fun status(): String = Status.json(this@MainActivity)

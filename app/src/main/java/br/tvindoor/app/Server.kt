@@ -86,7 +86,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 val aqui = agencia.id in ids
                 val link = b.optString("link")
                 if (entra && Live.video(link) == null) return resultado("Cole o link de uma live do YouTube.")
-                if (aqui) { if (entra) live.entra(link) else live.encerra() }
+                if (aqui) { if (entra) live.entra(link) else live.encerra(); avisaTela() }
                 val n = agencia.live(ids, JSONObject().put("cmd", if (entra) "entrar" else "sair").put("link", if (entra) link else "")) + (if (aqui) 1 else 0)
                 return json(JSONObject().put("ok", true).put("n", n).put("de", ids.size).toString())
             }
@@ -296,16 +296,18 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     /** cmd: entrar, sair (com "todas" repassa às TVs do mesmo Wi-Fi), acabou, erro. */
     private fun aoVivo(b: JSONObject): Response {
         val cmd = b.optString("cmd")
-        val era = live.atual()
+        val era = live.ultima; val todas = b.optBoolean("todas") || (cmd == "sair" && live.foiTodas)
         when (cmd) {
-            "entrar" -> live.entra(b.optString("link"))?.let { return resultado(it) }
+            "entrar" -> { live.entra(b.optString("link"))?.let { return resultado(it) }; live.foiTodas = todas }
+            "fase" -> { live.muda(b.optString("id"), b.optString("fase")); return OK() }
             "sairSe" -> live.acabou(b.optString("id"))
             "sair" -> live.encerra()
             "acabou" -> live.acabou(b.optString("id"))
-            "erro" -> live.falhou(b.optString("id"))
+            "erro" -> live.falhou(b.optString("id"), b.optInt("cod", 150))
             else -> return notFound()
         }
-        if (b.optBoolean("todas") && (cmd == "entrar" || cmd == "sair")) {
+        if (cmd == "entrar" || cmd == "sair" || cmd == "sairSe") avisaTela()
+        if (todas && (cmd == "entrar" || cmd == "sair")) {
             live.diz("Avisando as outras TVs...")
             Thread {
                 val n = tvs.avisa("/api/live", if (cmd == "entrar") JSONObject().put("cmd", cmd).put("link", b.optString("link")) else JSONObject().put("cmd", "sairSe").put("id", era))
@@ -314,6 +316,9 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         }
         return OK()
     }
+
+    /** A TV olha a live a cada 4 segundos; assim ela olha na hora. */
+    private fun avisaTela() { MainActivity.inst?.js("if(window.olhaVivo)olhaVivo()") }
 
     private fun baixaCopia(): Response {
         val texto = if (cfgFile.exists()) cfgFile.readText() else "{}"
@@ -383,7 +388,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         }.apply { start() } }.forEach { it.join() }
         for ((i, f) in todas.withIndex()) {
             val r = lidas[i] ?: continue; val l = r.optJSONArray("itens") ?: JSONArray()
-            for (k in 0 until minOf(15, l.length())) itens.put(JSONObject(l.getJSONObject(k).toString()).put("o", f.opt("id")))
+            for (k in 0 until minOf(30, l.length())) itens.put(JSONObject(l.getJSONObject(k).toString()).put("o", f.opt("id")))
             estado.put(JSONObject().put("id", f.opt("id")).put("n", l.length()).put("erro", if (l.length() == 0) r.optString("erro", "Nenhuma notícia nesse link") else ""))
         }
         return JSONObject().put("itens", itens).put("fontes", estado)

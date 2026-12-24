@@ -298,7 +298,7 @@ class Online(private val ctx: Context) {
         p.setInput(ByteArrayInputStream(body), null)
         var dentro = false; var titulo = ""; var img = ""; var html = ""; var tag = ""; var lk = ""; var fraca = false
         try {
-            while (out.length() < 15) {
+            while (out.length() < 30) {
                 when (p.next()) {
                     XmlPullParser.END_DOCUMENT -> return out
                     XmlPullParser.START_TAG -> {

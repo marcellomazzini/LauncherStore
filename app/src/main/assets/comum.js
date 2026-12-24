@@ -41,8 +41,11 @@ function padrao(c){
   /* Rádio Corporativa: com um player em base, o SoundCloud vira locução entre as músicas, a cada tantos minutos. */
   if(['radio','spotify','ytm'].indexOf(c.musica.base)<0)c.musica.base='';c.musica.cada=Math.max(1,Math.min(240,+c.musica.cada||15));
   ['spotify','ytm'].forEach(function(f,i){var l=c.musica[f];if(typeof l==='string'&&l&&!ml[f].length)ml[f].push({id:i+1,nome:'',link:l});delete c.musica[f]});
+  /* O som é escolhido em cada vídeo. Ligado, a música pausa enquanto ele toca. Até a 1.10 havia uma segunda opção na aba Música. */
+  c.musica.som='pausa';if(c.qrPad===undefined)c.qrPad=0;
   delete c.quiosque;
-  var lv=c.live||{};/* Tudo começa mudo. Até a 1.8 a live vinha com som. */c.live={v:2,som:lv.v===2&&!!lv.som,todas:!!lv.todas};
+  /* A live entra com som e a música pausa, a não ser que peçam o contrário (a partir da 1.11). */
+  var lv=c.live||{};c.live={v:3,som:lv.v===3?lv.som!==false:true,todas:!!lv.todas};
   delete c.liveIg;
   /* posts.on: o feed do Instagram entra no lugar do conteúdo. Até a 1.5 ele se somava à galeria. */
   c.posts=Object.assign({on:false,qtd:10,tipo:'ambos',perfil:true,seg:12},c.posts||{});
@@ -62,8 +65,13 @@ function padrao(c){
   if(!nt.fontes.some(function(f){return f.r==='manual'}))nt.fontes.push({id:'man',r:'manual'});
   /* Até a 1.7 tudo começava só com RSS e as manuais nunca apareciam. */
   if(!nt.v){nt.v=2;if(nt.modo!=='manual')nt.modo='duas';
-    [c.galeria,c.div.q.lado.itens,c.div.q.rod.itens].concat(c.prog.map(function(p){return p.itens})).forEach(function(l){l.forEach(function(x){if(x.t==='noticia'&&origemDe(x)==='rss')x.origem='duas'})})}
-  if(!nt.modo)nt.modo='duas';
+    [c.galeria,c.div.q.lado.itens,c.div.q.rod.itens].concat(c.prog.map(function(p){return p.itens})).forEach(function(l){l.forEach(function(x){if(x.t==='noticia'&&!x.fonteN&&(x.origem||'rss')==='rss')x.origem='duas'})})}
+  /* Até a 1.10 a origem era escolhida no widget e em cada página. Agora cada notícia diz onde aparece: w = widget, t = conteúdo, 2 = os dois. */
+  if(nt.v<3){nt.v=3;var pg=[],wm=nt.modo||'duas';
+    [c.galeria,c.div.q.lado.itens,c.div.q.rod.itens].concat(c.prog.map(function(p){return p.itens})).forEach(function(l){l.forEach(function(x){if(x.t==='noticia'){var o=x.origem||(x.fonteN?'manual':'rss');pg.push(o);if(o!=='manual')x.fonteN=0;delete x.origem}})});
+    var ond=function(tipo,outro){var w=wm!==outro,t=!pg.length||pg.some(function(o){return o!==outro});return w&&t?'2':w?'w':'t'};
+    nt.fontes.forEach(function(f){if(f.r!=='manual'&&!f.onde)f.onde=ond('rss','manual')});nt.manuais.forEach(function(m){if(!m.onde)m.onde=ond('manual','rss')})}
+  delete nt.modo;nt.rep=!!nt.rep;nt.cada=+nt.cada||60;
   return c;
 }
 function ehV(c){return c.orient!=='h'}
@@ -85,28 +93,34 @@ function qrSvg(t){
 }
 function fontesOk(c){return c.noticias.fontes.filter(function(f){return f.r&&f.r!=='manual'&&(f.r!=='outro'||txt(f.link))})}
 function nomeFonte(f){return f.r==='outro'?(txt(f.nome)||txt(f.link).replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,'')||'Notícias'):(FONTES[f.r]||'')}
-/* Página de notícia: de onde ela tira as notícias. Até a 1.6 era o RSS ou uma manual escolhida. */
-function origemDe(x){return x.origem||(x.fonteN?'manual':'rss')}
+/* Esta notícia ou fonte aparece ali? g: w = widget, t = conteúdo. */
+function noLugar(o,g){return !o.onde||o.onde==='2'||o.onde===g}
 /* Uma de cada lugar por vez: fonte 1, fonte 2, uma manual, fonte 1… A lista mais curta recomeça. */
 function alterna(ls){
   var r=[],m=0,i;ls=ls.filter(function(l){return l.length});ls.forEach(function(l){m=Math.max(m,l.length)});
   for(i=0;i<m;i++)ls.forEach(function(l){r.push(l[i%l.length])});return r;
 }
-/* Uma fila por linha da lista, na ordem do painel. */
-function filasNot(c,modo,rss,so){
-  var man=manuaisOk(c).filter(function(m){return !so||m.id===so}).map(function(m){return {k:'m'+m.id,t:m.t,img:m.img,f:'',l:link(m.l)}});
-  if(so)return man.length?[{id:'man',l:man}]:[];
-  return c.noticias.fontes.map(function(f){return {id:String(f.id),l:f.r==='manual'?(modo==='rss'?[]:man):modo==='manual'?[]:(rss||[]).filter(function(r){return r.o===f.id}).map(function(r){return {k:'r'+r.t,t:r.t,img:r.img,f:nomeFonte(f),l:r.l||''}})}}).filter(function(f){return f.l.length});
+/* Uma fila por linha da lista, na ordem do painel. g: o lugar (w ou t). so: uma notícia manual fixa. */
+function filasNot(c,g,rss,so){
+  var man=manuaisOk(c).filter(function(m){return so?m.id===so:noLugar(m,g)}).map(function(m){return {k:'m'+m.id,t:m.t,img:m.img,f:'',l:link(m.l)}});
+  if(so)return man.length?[{id:'man',man:true,l:man}]:[];
+  return c.noticias.fontes.map(function(f){return f.r==='manual'?{id:String(f.id),man:true,l:man}:{id:String(f.id),l:noLugar(f,g)?(rss||[]).filter(function(r){return r.o===f.id}).map(function(r){return {k:chaveNot(r.t),k2:r.l?chaveNot(r.l.replace(/[?#].*$/,'')):'',t:r.t,img:r.img,f:nomeFonte(f),l:r.l||''}}):[]}}).filter(function(f){return f.l.length});
 }
-/* A próxima notícia: a fila seguinte à última usada e, nela, a primeira que ainda não passou (ou a que passou há mais tempo). */
-function proximaNot(fs,e,o){
-  if(!fs.length)return null;
-  var i=0,j,n=0,p,m=1e9,r=null;for(j=0;j<fs.length;j++)if(fs[j].id===e.u[o])i=(j+1)%fs.length;
-  for(;n<fs[i].l.length;n++){p=e.v.indexOf(fs[i].l[n].k);if(p<0){r=fs[i].l[n];break}if(p<m){m=p;r=fs[i].l[n]}}
-  return {fi:fs[i].id,n:r};
+/* Marca curta do título ou do link: a mesma notícia em outra fonte, ou com o título corrigido, conta como já vista. */
+function chaveNot(s){var h=5381,g=52711,i,c;s=simples(s);for(i=0;i<s.length;i++){c=s.charCodeAt(i);h=(h*33^c)>>>0;g=(g*31+c)>>>0}return h.toString(36)+g.toString(36)}
+function vistaNot(e,n){return Math.max(e.v.indexOf(n.k),n.k2?e.v.indexOf(n.k2):-1)}
+/* A próxima notícia: a fila seguinte à última usada e, nela, a primeira que ainda não passou. Do RSS, nada se repete, a não ser com rep. */
+function proximaNot(fs,e,o,rep){
+  var i=0,j,n,q,p,m,r;for(j=0;j<fs.length;j++)if(fs[j].id===e.u[o])i=(j+1)%fs.length;
+  for(n=0;n<fs.length;n++){
+    q=fs[(i+n)%fs.length];r=null;m=1e9;
+    for(j=0;j<q.l.length;j++){p=vistaNot(e,q.l[j]);if(p<0){r=q.l[j];break}if((q.man||rep)&&p<m){m=p;r=q.l[j]}}
+    if(r)return {fi:q.id,n:r};
+  }
+  return null;
 }
-function passouNot(e,o,x){e.u[o]=x.fi;var i=e.v.indexOf(x.n.k);if(i>=0)e.v.splice(i,1);e.v.push(x.n.k);if(e.v.length>400)e.v.shift()}
-function filasDe(c,x,rss){var o=origemDe(x);return filasNot(c,o,rss,o==='manual'?x.fonteN:0)}
+function passouNot(e,o,x){e.u[o]=x.fi;[x.n.k,x.n.k2].forEach(function(k){if(!k)return;var i=e.v.indexOf(k);if(i>=0)e.v.splice(i,1);e.v.push(k)});while(e.v.length>2000)e.v.shift()}
+function filasDe(c,x,rss){return filasNot(c,x.id==='w'?'w':'t',rss,x.fonteN)}
 function noticiasDe(c,x,rss){return alterna(filasDe(c,x,rss).map(function(f){return f.l}))}
 function manuaisOk(c){return c.noticias.manuais.filter(function(m){return txt(m.t)})}
 function arroba(s){s=txt(s).replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/[\/?].*$/,'');return s.replace(/^@+/,'')}

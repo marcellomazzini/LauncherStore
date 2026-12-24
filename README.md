@@ -30,19 +30,20 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Locuções na Rádio Corporativa:** a música do TuneIn, Spotify ou YouTube Music toca pelo tempo escolhido, abaixa, uma locução do SoundCloud fala até o fim e a música volta. Depois vem a próxima locução. A TV lembra onde parou.
 - **Vídeos no player do Android:** arquivos enviados, pasta na nuvem e Instagram tocam direto no chip da TV (H.264, HEVC, VP9 e outros que ela aceitar, até 4K e HDR). Ao enviar, a TV examina o arquivo e avisa se ele não toca ou vai pesar. Se faltar imagem em alguma TV, troque em **Ajustes > Manutenção > Player de vídeo**.
 - **YouTube** em até Full HD, sem legenda, título e canal. Se a internet falhar, baixa a qualidade sozinho. Todos os vídeos começam mudos.
+- **Notícias em um lugar só** (Conteúdo > Notícias): cada fonte de RSS e cada notícia sua diz se aparece no widget, no conteúdo ou nos dois. Notícia de RSS passa uma vez só, mesmo entre widget e conteúdo; quem preferir pode ligar Repetir.
 - **Notícia em tela cheia** com imagem, título e fonte, do RSS, manual ou das duas, uma por vez. Prontas para escolher: G1, Canaltech, InfoMoney, Forbes, ge, Portal Leo Dias e Agência Brasil. O painel só lista as que respondem na TV. Aceita até 10 fontes de RSS. A ordem é livre, com as manuais em um ou mais lugares para revezar. A TV passa sempre para a próxima e lembra onde parou, mesmo ao reabrir. O QR Code da notícia completa é opcional.
 - **Envio com porcentagem:** cada foto ou vídeo mostra na lista “Enviando 45%”, depois “A TV está conferindo” e, no fim, “✓ Pronto na TV”.
 - **Qualidade do vídeo no iPhone:** o app não converte nada. O Safari comprime o que sai da Fototeca; pelo app Arquivos o vídeo vai inteiro. O painel explica o caminho e avisa quando um vídeo chegou comprimido.
 - **Marca da agência:** em Ajustes, Manutenção, dá para trocar o logotipo e a imagem de destaque da tela inicial, ou voltar ao padrão. O logotipo também aparece na tela de conectar o celular. Pode ser copiado para outras TVs.
-- **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Cada foto ou vídeo escolhe o seu.
+- **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Com o widget ligado, aparecem sobre todas as fotos e vídeos enviados, um de cada vez ou sempre o mesmo. Cada item pode trocar ou esconder.
 - **Tela inicial** com até 6 apps, Wi-Fi e Bluetooth reais. Ordem padrão: TV ao Vivo, YouTube, Netflix, Spotify, Arquivos e Google Drive.
 - **Banner e rodapé** aceitam as mesmas opções do quadro principal: fotos, vídeos, YouTube, notícias, QR code, tempo, som e transição. Quadro em pé aceita só Shorts; deitado, só vídeos normais.
 - **Remover** um item no painel apaga o arquivo e a miniatura da TV na hora.
 - **Onde guardar:** fotos em `Download/Imagens`, vídeos em `Download/Vídeos` e músicas em `Download/Músicas`, na memória da TV, em um pendrive ou em um cartão. Ao trocar, os arquivos são movidos. Algumas TVs não liberam o pendrive para os apps.
-- **Música ambiente:** aba própria no painel, com TuneIn (16 rádios favoritas ou o link de outra), Rádio Corporativa (link público do SoundCloud), Spotify ou YouTube Music. Vídeos com som ficam mudos enquanto a música toca.
+- **Música ambiente:** aba própria no painel, com TuneIn (16 rádios favoritas ou o link de outra), Rádio Corporativa (link público do SoundCloud), Spotify ou YouTube Music. O som é escolhido em cada vídeo: com som, a música pausa e volta depois; mudo, ela continua.
 - **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
 - **Programação de Conteúdo (no fim da aba Conteúdo):** horários como almoço e jantar, com conteúdo próprio, que entram por cima e saem sozinhos.
-- **Ao vivo:** live do YouTube pelo link, em uma TV ou em todas do mesmo Wi-Fi, com volta automática.
+- **Ao vivo:** live do YouTube pelo link, em uma TV ou em todas do mesmo Wi-Fi, com volta automática. Por padrão entra com som e a música pausa.
 - **Instagram:** escolha posts para misturar com as suas fotos ou use só o feed, atualizado sozinho.
 - **Dólar** comercial e turismo, em Widgets.
 - **Outras TVs:** copie a montagem para as TVs do mesmo Wi-Fi.

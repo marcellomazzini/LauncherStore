@@ -38,7 +38,7 @@ label .f,.f{display:block;width:100%;height:48px;margin-top:6px;padding:0 12px;b
 .m .pl{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:12px;background:rgba(0,0,0,.72)}.m .pl:after{content:"";position:absolute;left:9px;top:7px;border-left:9px solid #fff;border-top:5px solid transparent;border-bottom:5px solid transparent}
 .ver{flex:1;min-width:0;text-align:left;border:0;background:none;padding:0;display:flex;align-items:center;font-weight:600;line-height:1.3}.ver>span:last-child{min-width:0;margin-left:12px;overflow:hidden;text-overflow:ellipsis}.ver small{display:block;font-size:14px;font-weight:500;color:#55555c}
 .gu{display:flex;align-items:center;padding:12px 14px;border-radius:14px;background:#ececf0;font-size:15px;font-weight:600}.gu i{flex:none;width:48px;height:27px;border:3px solid #111113;border-radius:6px;margin-right:14px}.gu.v i{width:27px;height:48px}
-.er{font-size:14px;font-weight:600;color:#b3261e}.er:empty{display:none}.pt{font-size:14px;font-weight:700;color:#187a35;margin-top:6px}.pg{height:8px;border-radius:4px;background:#e4e4e9;overflow:hidden;margin-top:8px}.pg i{display:block;height:100%;width:0;background:#187a35;transition:width .2s}
+.lk{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline}.er{font-size:14px;font-weight:600;color:#b3261e}.er:empty{display:none}.pt{font-size:14px;font-weight:700;color:#187a35;margin-top:6px}.pg{height:8px;border-radius:4px;background:#e4e4e9;overflow:hidden;margin-top:8px}.pg i{display:block;height:100%;width:0;background:#187a35;transition:width .2s}
 .cz{opacity:.55}.b:disabled{background:#f2f2f4;color:#76767d;border-style:dashed}
 .ig{position:relative;padding:0;height:0;padding-top:100%;border:0;border-radius:10px;background:#1d1d1f center/cover;overflow:hidden}.ig:disabled{opacity:.35}.ig i{position:absolute;right:6px;top:6px;min-width:26px;height:26px;border-radius:13px;border:2px solid #fff;background:rgba(0,0,0,.45);color:#fff;font:700 13px/22px Inter,sans-serif;font-style:normal;text-align:center}.ig.on{box-shadow:0 0 0 3px #fff,0 0 0 6px #0a5fd6}.ig.on i{background:#0a5fd6}.ig small{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:600}
 .dia{height:44px;padding:0;font-size:14px}
@@ -86,7 +86,7 @@ ol{margin:0;padding-left:20px;font-size:14px;line-height:1.5;color:#55555c}code{
 <div id="nova"></div>
 <div id="cab" class="vidro"><div class="li"><h1>Painel TV Indoor</h1><button type="button" id="sit" data-a="ir.nome"><i></i><span>Minha TV</span></button></div><div id="ag"></div><div id="tvb"></div><div id="junto" role="status"></div></div>
 <div class="des"><main>
-<section class="aba on" id="a1"><div class="hh">Conteúdo</div><div id="s1"></div><div id="s1b"></div><div id="s1c"></div></section>
+<section class="aba on" id="a1"><div class="hh">Conteúdo</div><div id="s1"></div><div id="s1n"></div><div id="s1b"></div><div id="s1c"></div></section>
 <section class="aba" id="a2"><div class="hh">Widgets</div><div id="s2"></div><div id="s3"></div><div id="s2b"></div></section>
 <section class="aba" id="a3"><div class="hh">Música</div><div id="s5"></div></section>
 <section class="aba" id="a4"><div class="hh">Ajustes</div><div id="s4"></div></section>
@@ -182,7 +182,7 @@ let TF=null,tfV=false;
 const tfSt=()=>{if(tfV)return 'Verificando quais fontes funcionam nesta TV…';if(!TF)return '';const l=RSSL.filter(o=>TF[o[0]]===false).map(o=>o[1]);
   return l.length?'Fora da lista, porque não '+(l.length===1?'respondeu':'responderam')+' nesta TV: '+l.join(', ')+'.'+bt('Testar de novo','tf.ve','','style="min-height:44px"'):''};
 async function testaF(){if(tfV)return;tfV=true;troca1('#tfs',tfSt());try{TF=await pj('/api/noticias/teste')}catch(e){}tfV=false;
-  const vai=()=>{const a=document.activeElement;if(a&&a.matches('#s3 input,#s3 select'))setTimeout(vai,1500);else pag3()};vai()}
+  const vai=()=>{const a=document.activeElement;if(a&&a.matches('#s3 input,#s3 select,#s1n input,#s1n select'))setTimeout(vai,1500);else pag3()};vai()}
 const fSt=f=>{const e=NOT&&(NOT.fontes||[]).find(z=>z.id===f.id);return !fontesOk(C).includes(f)?'':!NOT?'<div class="d">Consultando…</div>':!e?'':e.erro?'<div class="er">'+esc(e.erro)+'</div>':'<div class="d">'+e.n+(e.n===1?' notícia':' notícias')+' agora</div>'};
 /* O mesmo cartão em todos os lugares. */
 /* O Safari comprime o que sai da Fototeca. Pelo app Arquivos, o vídeo vai inteiro. */
@@ -200,22 +200,19 @@ addEventListener('beforeunload',e=>{if(ENV.length){e.preventDefault();e.returnVa
 function cartao(x,i,n,k){
   const p=k?'d':'g',r=k?k+'.'+i:i,o=onde(k),cam=o.p+i,b=o.b,pe=o.pe,ruim=b?!cabeQ(x,b):!cabe(x,C),dif=!x.post&&x.w&&x.h&&x.t!=='youtube'&&(x.h>x.w)!==pe,sl=k?'data-nn':'data-n';
   const s=ruim?(x.short?'Shorts: só em '+(b?'quadro em pé':'TV na vertical'):'Bloqueado: '+(b?'quadro em pé':'TV na vertical')+' só aceita Shorts'):x.t==='youtube'?(x.short?'Toca até o fim':'Toca até o fim'):x.post?(x.t==='video'?'Vídeo, toca até o fim':'Foto'):(b&&x.t==='noticia'?'Imagem, título e fonte':TIPO[x.t])+(dif?(pe?' · está deitado':' · está de pé'):'');
-  const nl=x.t==='noticia'?noticiasDe(C,x,NOT&&NOT.itens):[],nt=nl[0],nq=new Set(nl.map(z=>z.t)).size,tt=nomeTipo(x),qual=tt+' '+(i+1),lendo=x.t==='noticia'&&!nt&&origemDe(x)!=='manual'&&fontesOk(C).length&&!(NOT&&NOT.itens);
-  const cab=(x.t==='noticia'?'<span class="m'+(x.vis===false?' x':'')+'"'+(nt&&nt.img?' style="background-image:url(&quot;'+esc(encodeURI(decodeURI1(nt.img)))+'&quot;)"':'')+'>'+(nt&&nt.img?'':'NOTÍCIA')+'</span><span>'+(nt?esc(nt.t)+'<small>'+esc(nt.f||'Notícia manual')+(nq>1?' · mais '+(nq-1)+', uma por vez':'')+'</small>':tt+'<small>'+(lendo?'Carregando a notícia…':'Falta escolher a fonte ou escrever uma notícia')+'</small>')+'</span>':x.t==='clima'||x.t==='dolar'?'<span class="m'+(x.vis===false?' x':'')+'">'+(x.t==='clima'?'CLIMA':'DÓLAR')+'</span><span>'+tt+'<small>'+(x.t==='clima'?climaTx():dolarTx(x))+'</small></span>':mini(x,ruim)+'<span>'+tt+'<small>'+s+'</small></span>');
+  const nl=x.t==='noticia'?noticiasDe(C,x,NOT&&NOT.itens):[],nt=nl[0],nq=new Set(nl.map(z=>z.t)).size,tt=nomeTipo(x),qual=tt+' '+(i+1),lendo=x.t==='noticia'&&!nt&&fontesOk(C).length&&!(NOT&&NOT.itens);
+  const cab=(x.t==='noticia'?'<span class="m'+(x.vis===false?' x':'')+'"'+(nt&&nt.img?' style="background-image:url(&quot;'+esc(encodeURI(decodeURI1(nt.img)))+'&quot;)"':'')+'>'+(nt&&nt.img?'':'NOTÍCIA')+'</span><span>'+(nt?esc(nt.t)+'<small>'+esc(nt.f||'Minha notícia')+(nq>1?' · mais '+(nq-1)+' na fila':'')+'</small>':tt+'<small>'+(lendo?'Carregando a notícia…':'Nenhuma notícia marcada para o Conteúdo')+'</small>')+'</span>':x.t==='clima'||x.t==='dolar'?'<span class="m'+(x.vis===false?' x':'')+'">'+(x.t==='clima'?'CLIMA':'DÓLAR')+'</span><span>'+tt+'<small>'+(x.t==='clima'?climaTx():dolarTx(x))+'</small></span>':mini(x,ruim)+'<span>'+tt+'<small>'+s+'</small></span>');
   let h='<div class="e'+(!k&&sel===x.id?' on':'')+'">'+(k?'<div class="ver">'+cab+'</div>':'<button type="button" class="ver" data-a="g.ver:'+i+'" aria-label="Ver na prévia: '+qual+'">'+cab+'</button>')+
    '<div class="li">'+mover(p,r,n)+bt(x.vis===false?'Mostrar':'Mostrando',p+'.vis:'+r,x.vis===false?'':'on','aria-pressed="'+(x.vis!==false)+'" style="min-height:44px"')+bi(X,p+'.tira:'+r,'Remover '+qual)+'</div>';
-  if(x.t==='noticia'){const og=origemDe(x),n=C.noticias,mo=manuaisOk(C);
-    h+='<div class="d">De onde vem a notícia</div>'+seg(3,[['rss','RSS'],['manual','Manual'],['duas','As duas']],og,p+'.og:'+r);
-    if(og!=='manual'){const fs=fontesOk(C).map(nomeFonte).filter((v,q,l)=>l.indexOf(v)===q);h+=(fs.length?'<div class="d">Fontes: '+esc(fs.join(', '))+'</div>':'')+bt(fs.length?'Editar fontes de RSS':'Cadastrar uma fonte de RSS','ir.rss','','style="min-height:44px"')}
-    if(og==='manual'&&mo.length>1)h+='<label>Qual notícia<select class="f" '+sl+'="'+cam+'.fonteN">'+op(0,'Todas, uma por vez',x.fonteN)+mo.map(m=>op(m.id,m.t,x.fonteN)).join('')+'</select></label>';
-    if(og!=='rss')h+=bt(mo.length?'Editar notícias manuais':'Escrever uma notícia','ir.man','','style="min-height:44px"');
-    h+=ck(x.qrN,p+'.qrn:'+r,'QR Code da notícia completa',x.qrN&&nt&&!nt.l?'Esta notícia não tem link':'O cliente lê no celular')}
+  if(x.t==='noticia'){const mo=manuaisOk(C);
+    if(mo.length)h+='<label>Qual notícia<select class="f" '+sl+'="'+cam+'.fonteN">'+op(0,'A próxima da fila',x.fonteN)+mo.map(m=>op(m.id,'Sempre: '+m.t,x.fonteN)).join('')+'</select></label>';
+    h+=bt('Escolher as notícias','ir.not','','style="min-height:44px"')+ck(x.qrN,p+'.qrn:'+r,'QR Code da notícia completa',x.qrN&&nt&&!nt.l?'Esta notícia não tem link':'O cliente lê no celular')}
   if(x.t==='clima')h+=cx('Cidade e estado',C.cidade,'cidade','Ex.: Santos, SP');
   if(x.t==='dolar')h+=seg(3,[['ambos','Os dois'],['com','Comercial'],['tur','Turismo']],x.dt||'ambos',p+'.dt:'+r);
-  if(x.t!=='youtube'&&x.t!=='noticia')h+='<label class="li"><span style="white-space:nowrap">'+'QR Code'+'</span><select class="f" '+sl+'="'+cam+'.qr">'+op(0,'Nenhum',x.qr)+C.qrs.filter(qrBom).map(q=>op(q.id,q.t,x.qr)).join('')+'</select></label>';
+  if((x.t==='foto'||x.t==='video')&&(C.itens.qr.on||x.qr))h+='<label class="li"><span style="white-space:nowrap">'+'QR Code'+'</span><select class="f" '+sl+'="'+cam+'.qr">'+(x.post?'':op(0,'O do widget',x.qr))+op(x.post?0:-1,'Nenhum',x.qr)+C.qrs.filter(qrBom).map(q=>op(q.id,q.t,x.qr)).join('')+'</select></label>';
   if(x.t==='foto'||x.t==='noticia'||x.t==='clima'||x.t==='dolar')h+='<div class="li"><span class="d" style="flex:1">Tempo na tela (segundos)</span>'+bi('−',p+'.menos:'+r,'Menos tempo')+'<input class="f" style="flex:none;width:76px;text-align:center" type="number" inputmode="numeric" min="1" max="600" '+(k?'data-e3="'+cam+'.seg"':'data-s="'+i+'"')+' value="'+esc(x.seg)+'" aria-label="Segundos na tela">'+bi('+',p+'.mais:'+r,'Mais tempo')+'</div>';
   if((x.t==='video'||x.t==='foto')&&!x.post&&/^\/media\//.test(x.url||'')&&!x.ruim)h+='<div class="pt">✓ Pronto na TV</div>';
-  if(x.t!=='foto'&&x.t!=='noticia'&&x.t!=='clima'&&x.t!=='dolar')h+=(x.t==='video'&&x.info?'<div class="d">'+esc(x.info)+'</div>':'')+(x.t==='video'&&x.aviso?'<div class="er">'+esc(x.aviso)+'</div>':'')+(x.t==='video'&&leve(x)?'<div class="av"><b>Chegou em '+altN(Math.min(x.w,x.h))+(x.mbps?', '+String(x.mbps).replace('.',',')+' Mbps':'')+'.</b> Se o original é melhor, o iPhone comprimiu no envio. '+ORIG+'</div>':'')+'<div class="li"><span class="d" style="flex:1">Som do vídeo</span>'+bt(x.som?'Ligado':'Mudo',p+'.som:'+r,x.som?'on':'','aria-pressed="'+!!x.som+'" style="min-height:44px;width:120px"')+'</div>';
+  if(x.t!=='foto'&&x.t!=='noticia'&&x.t!=='clima'&&x.t!=='dolar')h+=(x.t==='video'&&x.info?'<div class="d">'+esc(x.info)+'</div>':'')+(x.t==='video'&&x.aviso?'<div class="er">'+esc(x.aviso)+'</div>':'')+(x.t==='video'&&leve(x)?'<div class="av"><b>Chegou em '+altN(Math.min(x.w,x.h))+(x.mbps?', '+String(x.mbps).replace('.',',')+' Mbps':'')+'.</b> Se o original é melhor, o iPhone comprimiu no envio. '+ORIG+'</div>':'')+'<div class="li"><span class="d" style="flex:1">Som do vídeo</span>'+bt(x.som?'Ligado':'Mudo',p+'.som:'+r,x.som?'on':'','aria-pressed="'+!!x.som+'" style="min-height:44px;width:120px"')+'</div>'+(x.som&&C.musica.on?'<div class="d">'+(k&&/lado|rod/.test(k)?'Neste quadro, o som só sai quando a música está parada.':'A música pausa neste vídeo e volta depois.')+'</div>':'');
   return h+'</div>';
 }
 /* sh: o lugar é em pé e só aceita Shorts. */
@@ -249,10 +246,10 @@ function confPosts(legenda){const s=C.posts;
 /* ---------- ao vivo ---------- */
 function pagLive(){
   const l=C.live;
-  $('#s1b').innerHTML='<div class="c">'+tit('Ao Vivo do YouTube','A TV entra no ao vivo e volta sozinha para o conteúdo no fim')+
+  $('#s1b').innerHTML='<div class="c">'+tit('Ao Vivo do YouTube','A TV mostra a live e volta sozinha para o conteúdo no fim')+
     '<label>Colar o link da live<input class="f" id="vl" type="url" autocapitalize="off" value="'+esc(linkLive)+'" placeholder="https://youtube.com/live/..."></label>'+
-    '<div class="d">Onde mostrar</div>'+seg(2,[['1','Todas deste Wi-Fi'],['0','Só nesta TV']],l.todas?'1':'0','v.todas')+'<div class="d">Som da live</div>'+seg(2,[['1','Ligado, a música pausa'],['0','Mudo']],l.som?'1':'0','v.som')+
-    '<div class="g g2">'+bt('Entrar ao vivo','v.entrar','p')+bt('Encerrar','v.sair')+'</div><div class="er" id="lav" role="alert"></div><div id="lst" role="status">'+livSt()+'</div>'+
+    '<div class="d">Onde mostrar</div>'+seg(2,[['1','Todas deste Wi-Fi'],['0','Só nesta TV']],l.todas?'1':'0','v.todas')+'<div class="d">Som da live</div>'+seg(2,[['1','Ligado, música pausada'],['0','Mudo']],l.som?'1':'0','v.som')+
+    '<div class="g g2">'+bt('Entrar ao vivo','v.entrar','p')+bt('Encerrar live','v.sair')+'</div><div class="er" id="lav" role="alert"></div><div id="lst" role="status">'+livSt()+'</div>'+
     '<div class="d">O botão Voltar do controle sai da live só naquela TV, e ela continua mostrando o conteúdo.</div></div>';
 }
 function pag1(){
@@ -346,11 +343,10 @@ function cartaQ(k,nome,b){
 const NOME={logo:'Logotipo',clima:'Clima',relogio:'Dia, hora e mês',noticias:'Notícias',insta:'Instagram',qr:'QR Code',dolar:'Dólar'},XY={tl:[5,5],tr:[25,5],bl:[5,15],br:[25,15],tc:[15,5],bc:[15,15]};
 const pode=(n,p)=>p==='tc'?n==='relogio':true;
 const dono=(p,n)=>Object.keys(C.itens).find(o=>o!==n&&C.itens[o].on&&C.itens[o].pos===p);
-const preenchido=n=>n==='logo'?!!(C.logo||txt(C.nome)):n==='clima'?!!txt(C.cidade):n==='relogio'||n==='dolar'?true:n==='insta'?!!arroba(C.insta):n==='noticias'?((C.noticias.modo!=='manual'&&fontesOk(C).length>0)||(C.noticias.modo!=='rss'&&manuaisOk(C).length>0)):C.qrs.some(qrBom);
+const preenchido=n=>n==='logo'?!!(C.logo||txt(C.nome)):n==='clima'?!!txt(C.cidade):n==='relogio'||n==='dolar'?true:n==='insta'?!!arroba(C.insta):n==='noticias'?(fontesOk(C).some(f=>noLugar(f,'w'))||manuaisOk(C).some(m=>noLugar(m,'w'))):C.qrs.some(qrBom);
 function estado(n){
   if(!C.itens[n].on)return 'Mostrar na TV';if(!preenchido(n))return 'Falta preencher para aparecer';
   if(n==='clima'&&CLI&&CLI.erro)return CLI.erro;if(n==='dolar'&&DO&&DO.erro)return DO.erro;
-  if(n==='qr'&&![].concat(C.galeria,...C.prog.map(p=>p.itens)).some(x=>x.qr&&qrBom(achar(C.qrs,x.qr))))return 'Escolha o QR code em cada foto ou vídeo';
   return 'Aparecendo na TV';
 }
 const topoItem=n=>'<div class="li" style="justify-content:space-between"><h2>'+NOME[n]+'<br><span class="d" style="font-weight:500" data-e="'+n+'">'+estado(n)+'</span></h2>'+bt(C.itens[n].on?'Ligado':'Ligar','i.liga:'+n,C.itens[n].on?'on':'','aria-pressed="'+C.itens[n].on+'" style="width:110px;flex:none"')+'</div>';
@@ -377,26 +373,36 @@ function cardPosts(){const tem=PO&&PO.chave,on=C.posts.on;
   return '<div class="c'+(tem||on?'':' cz')+'"><div class="li" style="justify-content:space-between"><h2>Posts do Instagram<br><span class="d" style="font-weight:500">'+(on?tem?'No lugar do seu conteúdo':'Ligado, falta a conta':'Mostrar o feed no lugar do seu conteúdo')+'</span></h2>'+bt(on?'Ligado':'Ligar','p.so:'+(on?0:1),on?'on':'','aria-pressed="'+on+'" style="width:110px;flex:none"'+(tem||on?'':' disabled'))+'</div>'+(tem?'<div class="d">Para misturar só alguns posts com as suas fotos, use + Posts do Instagram na aba Conteúdo.</div>':semChave('Esta opção libera depois de cadastrar a conta do Instagram.'))+'</div>'}
 /* ---------- 3. notícias e QR ---------- */
 const QT={Instagram:['Nome do perfil','seunegocio'],Site:['Endereço do site','https://'],WhatsApp:['Número com DDD','(13) 90000-0000'],Pix:['Pix copia e cola','Cole o código gerado no seu banco'],'Cardápio':['Link do cardápio','https://'],'Catálogo':['Link do catálogo','https://'],'Avaliação no Google':['Link de avaliação','https://'],Outro:['Link ou texto','https://']};
+/* Todas as notícias em um lugar só, na aba Conteúdo. Cada uma diz onde aparece. */
+let notAb=false;
+const ONDE=[['w','Widget'],['t','Conteúdo'],['2','Os dois']];
+const ondeN=(o,a)=>'<div class="d">Onde aparece</div>'+seg(3,ONDE,o.onde||'2',a);
+function resNot(){const r=fontesOk(C).length,m=manuaisOk(C).length;return r||m?[r?r+(r===1?' fonte de RSS':' fontes de RSS'):'',m?m+(m===1?' notícia sua':' notícias suas'):''].filter(Boolean).join(' e '):'Nenhuma notícia ainda'}
+function pagNot(){
+  const n=C.noticias,nR=n.fontes.filter(f=>f.r!=='manual').length,nM=n.fontes.length-nR,mv=mover;
+  let h='<div class="c" id="cnot">'+tit('Notícias',resNot())+bt(notAb?'Fechar':'Escolher as notícias','nt.ab',notAb?'on':'','aria-expanded="'+notAb+'"');
+  if(!notAb){$('#s1n').innerHTML=h+'</div>';return}
+  h+='<h2 style="margin-top:18px" id="rsss">Notícias de sites (RSS)</h2>'+n.fontes.map((f,i)=>f.r==='manual'?
+      (nR&&n.manuais.length?'<div class="e"><div class="li"><b style="flex:1;font-size:15px">Aqui entra uma notícia sua</b>'+mv('rf',i,n.fontes.length)+(nM>1?bi(X,'rf.tira:'+i,'Remover linha '+(i+1)):'')+'</div></div>':''):
+      '<div class="e"><select class="f" style="margin:0" data-rf="'+i+'" aria-label="Fonte de RSS '+(i+1)+'">'+RSSL.filter(o=>!o[0]||o[0]==='outro'||o[0]===f.r||(TF&&TF[o[0]])).map(o=>op(o[0],o[1],f.r)).join('')+'</select>'+(f.r==='outro'?cx('Nome da fonte',f.nome,'noticias.fontes.'+i+'.nome','Aparece embaixo do título')+cx('Link do RSS',f.link,'noticias.fontes.'+i+'.link','https://','inputmode="url" autocapitalize="off"'):'')+'<div data-rfs="'+i+'" role="status">'+fSt(f)+'</div>'+ondeN(f,'rf.on:'+i)+'<div class="li" style="margin-top:8px">'+mv('rf',i,n.fontes.length)+'<span style="flex:1"></span>'+bi(X,'rf.tira:'+i,'Remover fonte '+(i+1))+'</div></div>').join('')+
+    '<div class="g">'+bt('+ Fonte de RSS','rf.add','',nR<10?'':'disabled')+'</div><div class="d" id="tfs" role="status">'+tfSt()+'</div>'+
+    (nR>1||(nR&&n.manuais.length)?'<div class="d">A TV mostra uma de cada, nesta ordem.'+(nR&&n.manuais.length?' Para as suas aparecerem mais vezes, <button type="button" class="lk" data-a="rf.man"'+(n.fontes.length<20?'':' disabled')+'>coloque em mais um lugar</button>.':'')+'</div>':'')+
+    (n.fontes.some(f=>f.r&&!/^(manual|ultimas|economia|esportes)$/.test(f.r))?'<div class="d">Confira se a fonte permite usar as notícias no seu negócio.</div>':'')+
+    (nR?'<div class="d" style="margin-top:14px;font-weight:600">Quando acabarem as notícias novas</div>'+seg(2,[['0','Esperar novas'],['1','Repetir']],n.rep?'1':'0','nt.rep')+'<div class="d">'+(n.rep?'As mais antigas voltam a passar.':'Cada notícia passa uma vez só. O widget some e a página é pulada até sair uma nova.')+'</div>':'');
+  h+='<h2 style="margin-top:22px" id="mans">Minhas notícias</h2>'+n.manuais.map((m,i)=>'<div class="e"><input class="f" style="margin:0" data-p="noticias.manuais.'+i+'.t" value="'+esc(m.t)+'" placeholder="Título da notícia" aria-label="Título da notícia"><div class="li">'+(m.img?'<span class="m" style="background-image:url(\''+esc(m.img)+'\')"></span>':'')+bt(m.img?'Remover imagem':'Enviar imagem','n.img:'+i,'','style="min-height:44px"')+mv('n',i,n.manuais.length)+bi(X,'n.tira:'+i,'Remover notícia')+'</div>'+cx('Link da notícia completa (opcional)',m.l||'','noticias.manuais.'+i+'.l','Para o QR Code. https://','inputmode="url" autocapitalize="off"')+ondeN(m,'n.on:'+i)+'</div>').join('')+bt('+ Escrever uma notícia','n.add')+'<div class="d">As suas continuam passando em rodízio.</div>';
+  $('#s1n').innerHTML=h+'</div>';
+}
 function pag3(){
-  const n=C.noticias;
-  const pags=[].concat(C.galeria,C.div.q.lado.itens,C.div.q.rod.itens,...C.prog.map(p=>p.itens)).filter(x=>x.t==='noticia'),usa=o=>pags.some(x=>origemDe(x)===o||origemDe(x)==='duas');
-  const vR=n.modo!=='manual'||usa('rss'),vM=n.modo!=='rss'||usa('manual'),nM=n.fontes.filter(f=>f.r==='manual').length,qM=manuaisOk(C).length,nR=n.fontes.length-nM;
-  let h='<div class="c">'+topoItem('noticias')+'<div class="d">O que passa neste widget</div>'+seg(3,[['rss','RSS'],['manual','Manual'],['duas','As duas']],n.modo,'nmodo');
-  if(vR){
-    h+='<div class="d" id="rsss">Ordem das notícias</div>'+n.fontes.map((f,i)=>{const mv=mover('rf',i,n.fontes.length);
-      if(f.r==='manual')return vM?'<div class="e"><b style="display:block;font-size:16px;padding:4px 2px">Notícias manuais</b><div class="d" style="margin-top:0">'+(qM?qM+(qM===1?' notícia':' notícias'):'Nenhuma escrita ainda')+'</div><div class="li">'+mv+(nM>1?bi(X,'rf.tira:'+i,'Remover linha '+(i+1)):'')+'</div></div>':'';
-      return '<div class="e"><select class="f" style="margin:0" data-rf="'+i+'" aria-label="Fonte de RSS '+(i+1)+'">'+RSSL.filter(o=>!o[0]||o[0]==='outro'||o[0]===f.r||(TF&&TF[o[0]])).map(o=>op(o[0],o[1],f.r)).join('')+'</select>'+(f.r==='outro'?cx('Nome da fonte',f.nome,'noticias.fontes.'+i+'.nome','Aparece embaixo do título')+cx('Link do RSS',f.link,'noticias.fontes.'+i+'.link','https://','inputmode="url" autocapitalize="off"'):'')+'<div data-rfs="'+i+'" role="status">'+fSt(f)+'</div><div class="li">'+mv+bi(X,'rf.tira:'+i,'Remover fonte '+(i+1))+'</div></div>'}).join('')+
-      '<div class="g g2">'+bt('+ Fonte de RSS','rf.add','',nR<10?'':'disabled')+bt('+ Notícias manuais','rf.man','',n.fontes.length<20&&vM?'':'disabled')+'</div>'+
-      '<div class="d">A TV segue esta ordem: uma notícia de cada linha, sempre a próxima. Para revezar mais, coloque Notícias manuais em mais de um lugar.'+(n.fontes.some(f=>f.r&&!/^(manual|ultimas|economia|esportes)$/.test(f.r))?' Confira se a fonte permite usar as notícias no seu negócio.':'')+'</div>'+
-      '<div class="d" id="tfs" role="status">'+tfSt()+'</div>';
-  }
-  if(vM||n.manuais.length)h+='<div class="d" id="mans">Notícias manuais, na ordem em que aparecem</div>'+n.manuais.map((m,i)=>'<div class="e"><input class="f" style="margin:0" data-p="noticias.manuais.'+i+'.t" value="'+esc(m.t)+'" placeholder="Título da notícia" aria-label="Título da notícia"><div class="li">'+(m.img?'<span class="m" style="background-image:url(\''+esc(m.img)+'\')"></span>':'')+bt(m.img?'Remover imagem':'Enviar imagem','n.img:'+i,'','style="min-height:44px"')+mover('n',i,n.manuais.length)+bi(X,'n.tira:'+i,'Remover notícia')+'</div>'+cx('Link da notícia completa (opcional)',m.l||'','noticias.manuais.'+i+'.l','Para o QR Code. https://','inputmode="url" autocapitalize="off"')+'</div>').join('')+bt('+ Notícia manual','n.add');
-  h+=lugares('noticias')+'</div>';
-  h+='<div class="c">'+topoItem('qr')+'<div class="d">Preencha e o QR code é criado sozinho. Depois, em cada foto ou vídeo da aba Conteúdo, escolha qual aparece.</div>';
+  pagNot();
+  const wq=fontesOk(C).filter(f=>noLugar(f,'w')).map(nomeFonte).filter((v,q,l)=>l.indexOf(v)===q),wm=manuaisOk(C).filter(m=>noLugar(m,'w')).length;
+  let h='<div class="c">'+topoItem('noticias')+'<div class="d">'+(wq.length||wm?'Aqui: '+esc(wq.concat(wm?[wm+(wm===1?' notícia sua':' notícias suas')]:[]).join(', ')):'Nenhuma notícia marcada para o widget')+'</div>'+bt('Escolher as notícias','ir.not')+
+    '<label>Trocar de notícia a cada<select class="f" data-nn="noticias.cada">'+[[10,'10 segundos'],[30,'30 segundos'],[60,'1 minuto'],[180,'3 minutos'],[300,'5 minutos']].map(o=>op(o[0],o[1],C.noticias.cada)).join('')+'</select></label>'+lugares('noticias')+'</div>';
+  h+='<div class="c">'+topoItem('qr')+'<div class="d">Preencha e ligue: o QR code é criado e já aparece. Em cada foto ou vídeo da aba Conteúdo dá para trocar ou esconder.</div>';
   C.qrs.forEach((q,i)=>{const f=QT[q.tipo]||QT.Outro,s=q.img?'<img alt="" style="width:100%;display:block" src="'+esc(q.img)+'">':qrTexto(q)?qrSvg(qrTexto(q)):'';
     h+='<div class="e"><div class="li"><select class="f" data-qt="'+i+'" aria-label="Tipo de QR code">'+Object.keys(QT).map(k=>op(k,k,q.tipo)).join('')+'</select>'+bi(X,'q.tira:'+i,'Remover QR code')+'</div>'+cx('Título na TV',q.t,'qrs.'+i+'.t','Em branco = oculto')+(q.img?'':cx(f[0],q.dado,'qrs.'+i+'.dado',f[1],'autocapitalize="off"'))+
-     '<div class="li"><div data-qs="'+i+'" style="width:72px;flex:none">'+s+'</div><div class="g" style="flex:1">'+bt(q.img?'Remover imagem':'Enviar pronto','q.img:'+i,'','style="min-height:44px"')+bt('Usar em todas','q.todas:'+i,'','style="min-height:44px"')+'</div></div></div>'});
-  h+=bt('+ QR code','q.add')+lugares('qr')+'</div>';
+     '<div class="li"><div data-qs="'+i+'" style="width:72px;flex:none">'+s+'</div><div class="g" style="flex:1">'+bt(q.img?'Remover imagem':'Enviar pronto','q.img:'+i,'','style="min-height:44px"')+'</div></div></div>'});
+  {const b=C.qrs.filter(qrBom);h+=bt('+ QR code','q.add')+(b.length>1?'<label>Qual aparece<select class="f" data-nn="qrPad">'+op(0,'Todos, um de cada vez',C.qrPad)+b.map(q=>op(q.id,'Sempre '+q.t,C.qrPad)).join('')+'</select></label>':'')+'<div class="d">Aparece sobre fotos e vídeos enviados. No YouTube não pode, e as páginas de notícia, clima e dólar têm layout próprio.</div>'}
+  h+=lugares('qr')+'</div>';
   $('#s3').innerHTML=h;
 }
 /* ---------- 4. ajustes ---------- */
@@ -445,7 +451,7 @@ function pagMus(){
     cx('Link da Rádio',m.radio,'musica.radio','http://tun.in/','inputmode="url" autocapitalize="off"')+ctl+'<div class="d">'+DICA.radio+(lo?' Como é ao vivo, a rádio continua por trás da locução, sem som.':'')+'</div>';
   else if(!sc)h+=listaMus(f)+(l.length?ctl:'')+bt(l.length?'+ Outra playlist':'+ Adicionar playlist','pl.add:'+f,l.length?'':'p')+
       '<div class="d">'+DICA[f]+(l.length>1?' Tocam nesta ordem e recomeçam no fim.':'')+(lo?' A música pausa na locução e continua de onde parou.':'')+'</div>';
-  h+='</div><div class="c">'+tit('Vídeos com som','Enquanto a música toca')+seg(2,[['mudo','Ficam mudos'],['pausa','Pausam a música']],m.som,'m.som')+(lo?'<div class="d">A locução espera o vídeo com som terminar.</div>':'')+'</div>'+
+  h+='</div><div class="c">'+tit('Vídeos com som')+'<div class="d">O som é escolhido em cada vídeo, na aba Conteúdo. Com som, a música pausa e volta quando ele termina. Mudo, a música continua.'+(lo?' A locução espera o vídeo com som terminar.':'')+'</div>'+'</div>'+
     '<div class="c">'+tit('Caixa Bluetooth','<span id="cxb">'+caixa()+'</span>')+bt('Abrir o Bluetooth na TV','def:bluetooth')+'</div>';
   if(ext)h+='<div class="c"><div id="cbs">'+cobreSt()+'</div>'+tit('Não tocou ou parou?')+'<div class="d">Deixe o app TV Indoor aberto na tela da TV e toque no botão abaixo. O '+app+' vai abrir na TV: entre com sua conta e dê play. Se a propaganda não voltar, aperte Voltar no controle.</div>'+bt('Abrir o '+app+' na TV','m.mostra:'+(l.length?l[0].id:0))+'</div>';
   else h+='<div class="c">'+tit('Não tocou ou parou?')+'<div class="d">Deixe o app TV Indoor aberto na tela da TV, confira a internet dela e toque em Tocar.'+(sc?'':' Se uma rádio não tocar, ela pode estar fora do ar ou não liberar o som fora do TuneIn: escolha outra.')+'</div></div>';
@@ -573,7 +579,7 @@ const hm=q=>new Date(q).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-dig
 const dolSt=()=>{if(!DO)return usaDolar(C)?'Consultando…':'';if(DO.erro)return esc(DO.erro);
   const um=(x,n)=>x?n+': R$ '+x.v.toFixed(2).replace('.',',')+', '+new Date(x.t).toLocaleDateString('pt-BR')+' às '+hm(x.t)+'. Fonte: '+esc(x.fonte):n+': indisponível agora';
   return [C.dolar.tipo!=='tur'?um(DO.com,'Comercial'):'',C.dolar.tipo!=='com'?um(DO.tur,'Turismo'):''].filter(Boolean).join('<br>')};
-const livSt=()=>{const l=LV;if(!l)return '';return (l.msg?'<div class="'+(/avisada|Avisando|Nenhuma outra/.test(l.msg)?'d':'er')+'">'+esc(l.msg)+'</div>':'')+'<div class="d">'+(l.id?'<b>Ao vivo agora</b>':'Nenhuma live no ar')+'</div>'};
+const livSt=()=>{const l=LV;if(!l)return '';return (l.msg?'<div class="'+(/avisada|Avisando|Nenhuma outra/.test(l.msg)?'d':'er')+'">'+esc(l.msg)+'</div>':'')+'<div class="d">'+(l.id?(l.fase==='noar'?'<b>Ao vivo agora</b>':'<b>Abrindo na TV…</b> Pode levar até 1 minuto'):'Nenhuma live no ar')+'</div>'};
 const pgSt=(p,ag)=>{const a=minutos(p.de),b=minutos(p.ate);return !p.on?'Desligado':a<0||b<0||a===b?'Falta o horário':!p.itens.length?'Falta colocar conteúdo':(ag&&ag.id===p.id?'No ar agora, até as '+p.ate:p.de+' às '+p.ate+(b<a?' do dia seguinte':''))+(p.dias.length===7?'':p.dias.length?' · '+p.dias.slice().sort().map(d=>['dom','seg','ter','qua','qui','sex','sáb'][d]).join(', '):' · nenhum dia marcado')};
 const posSt=()=>{const p=PO;if(!p)return '';if(p.fase==='lendo')return '<div class="d">Buscando os posts…</div>';return (p.fase==='erro'?'<div class="er">'+esc(p.msg)+'</div>':'')+'<div class="d">'+(p.quando?p.itens.length+(p.itens.length===1?' post na TV. ':' posts na TV. ')+quandoTxt(p.quando):p.chave?'Ainda não buscou':'Falta o código de acesso')+'</div>'};
 async function dolarSt(){if(!usaDolar(C)){DO=null;return}await new Promise(r=>setTimeout(r,1300));try{DO=await pj('/api/dolar');troca1('#dst',dolSt());estados();previa();if(!digita()){pag1();pagProg()}}catch(e){}}
@@ -616,7 +622,7 @@ async function abreAj(k){aj=k;ed={};ig=null;pag4();previa();scrollTo(0,0);
 async function voltaCopia(l){if(!confirm('Substituir tudo o que está nesta TV por esta cópia?'))return;barra('Restaurando…',0);
   await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST','/api/copia');x.setRequestHeader('Content-Type','application/octet-stream');x.upload.onprogress=e=>barra('Restaurando…',e.loaded/e.total);x.onerror=()=>no(new Error('O envio foi interrompido.'));x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===200)ok();else no(new Error(j.error||'Não foi possível restaurar.'))};x.send(l[0])});
   carregado=false;pend=briga=novaFora=false;clearTimeout(tS);await abre();alert('Cópia restaurada.')}
-function tudo(){pag1();pagProg();pagLive();pag2();pag3();pag4()}
+function tudo(){pag1();pagNot();pagProg();pagLive();pag2();pag3();pag4()}
 const estados=()=>$$('[data-e]').forEach(e=>{e.textContent=estado(e.dataset.e)});
 /* ---------- fundo do logotipo ---------- */
 let avLogo='';
@@ -707,7 +713,7 @@ function poeItem(v,k){
   else if(v==='insta'){ig=ig&&ig.k===(k||'')?null:{k:k||'',itens:[],m:[],l:'',e:'',depois:'',lendo:false};yt=null;if(ig)igLe();refaz(k)}
   else if(v==='yt'){yt=yt&&(yt.k||'')===(k||'')?null:{l:'',e:'',k:k||''};ig=null;refaz(k);if(yt)$('#ytl').focus()}
   else if(v==='clima'||v==='dolar'){const x={id:novoId(),t:v,nome:v==='clima'?'Clima':'Dólar',seg:12,vis:true,qr:0};onde(k).l.push(x);if(!k)sel=x.id;refaz(k);if(v==='dolar')dolarSt();else climaSt();return 1}
-  else{const o=onde(k),x={id:novoId(),t:'noticia',nome:'Notícia',seg:15,vis:true,qr:0,fonteN:0,origem:'duas',qrN:true};
+  else{const o=onde(k),x={id:novoId(),t:'noticia',nome:'Notícia',seg:15,vis:true,qr:0,fonteN:0,qrN:true};
     o.l.push(x);if(!k)sel=x.id;refaz(k);return 1}
   return 2}
 const SALVA={google:['/api/nuvem/chave'],insta:['/api/posts/chave']};
@@ -749,18 +755,18 @@ const AC={
   'd.som':v=>{const p=dq(v),x=p[0][p[1]];x.som=!x.som;refaz(p[2])},'d.menos':v=>{const p=dq(v);tempoQ(v,p,-5)},'d.mais':v=>{const p=dq(v);tempoQ(v,p,5)},
   'd.sobe':v=>{const p=dq(v);troca(p[0],p[1],-1);refaz(p[2])},'d.desce':v=>{const p=dq(v);troca(p[0],p[1],1);refaz(p[2])},'d.vis':v=>{const p=dq(v),x=p[0][p[1]];x.vis=x.vis===false;refaz(p[2])},
   'd.tira':v=>{const p=dq(v);if(!confirma(p[0][p[1]]))return 2;p[0].splice(p[1],1);refaz(p[2]);setTimeout(espaco,2500)},
-  orient:v=>{C.orient=v;if(yt)yt.e='';tudo();return 1},posModo:v=>{C.posModo=v;aviso={};pag2();pag3()},nmodo:v=>{C.noticias.modo=v;pag3();pag1();noticia()},inicio:v=>{C.inicio=v;pag4()},
+  orient:v=>{C.orient=v;if(yt)yt.e='';tudo();return 1},posModo:v=>{C.posModo=v;aviso={};pag2();pag3()},inicio:v=>{C.inicio=v;pag4()},
   'g.ver':i=>{sel=C.galeria[i].id;roda=false;botaoRoda();pag1();previa(true);return 2},'g.sobe':i=>{troca(C.galeria,i,-1);pag1()},'g.desce':i=>{troca(C.galeria,i,1);pag1()},
   'g.vis':i=>{const x=C.galeria[i];x.vis=x.vis===false;pag1()},'g.som':i=>{const x=C.galeria[i];x.som=!x.som;pag1()},
   'g.tira':i=>{if(!confirma(C.galeria[i]))return 2;C.galeria.splice(i,1);pag1();pag3();setTimeout(espaco,2500)},
   'g.menos':i=>tempo(i,-5),'g.mais':i=>tempo(i,5),
   'g.dt':v=>{const p=String(v).split(':');C.galeria[+p[0]].dt=p[1];pag1();return 1},'d.dt':v=>{const p=v.split(':'),q=dq(p[0]);q[0][q[1]].dt=p[1];refaz(q[2]);return 1},
-  'g.og':v=>{const p=String(v).split(':');C.galeria[+p[0]].origem=p[1];C.galeria[+p[0]].fonteN=0;pag1();pag3();return 1},'g.qrn':i=>{const x=C.galeria[i];x.qrN=!x.qrN;pag1();return 1},
-  'd.og':v=>{const p=v.split(':'),q=dq(p[0]),x=q[0][q[1]];x.origem=p[1];x.fonteN=0;refaz(q[2]);pag3();return 1},'d.qrn':v=>{const q=dq(v),x=q[0][q[1]];x.qrN=!x.qrN;refaz(q[2]);return 1},
-  'rf.add':()=>{const l=C.noticias.fontes;let j=l.length;while(j&&l[j-1].r==='manual')j--;l.splice(j,0,{id:novoId(),r:'',nome:'',link:''});pag3()},'rf.man':()=>{C.noticias.fontes.push({id:novoId(),r:'manual'});pag3();pag1()},
+  'g.qrn':i=>{const x=C.galeria[i];x.qrN=!x.qrN;pag1();return 1},
+  'd.qrn':v=>{const q=dq(v),x=q[0][q[1]];x.qrN=!x.qrN;refaz(q[2]);return 1},
+  'rf.add':()=>{const l=C.noticias.fontes;let j=l.length;while(j&&l[j-1].r==='manual')j--;l.splice(j,0,{id:novoId(),r:'',nome:'',link:'',onde:'2'});pag3()},'rf.man':()=>{C.noticias.fontes.push({id:novoId(),r:'manual'});pag3();pag1()},
   'rf.sobe':i=>{troca(C.noticias.fontes,i,-1);pag3();pag1()},'rf.desce':i=>{troca(C.noticias.fontes,i,1);pag3();pag1()},'tf.ve':()=>{testaF();return 2},'rf.tira':i=>{C.noticias.fontes.splice(i,1);pag3();pag1();noticia()},
-  'ir.rss':()=>{const cria=!C.noticias.fontes.length;if(cria)C.noticias.fontes.push({id:novoId(),r:'',nome:'',link:''});pag3();$('[data-aba="2"]').click();const e=$('#rsss');if(e)scrollTo(0,e.getBoundingClientRect().top+scrollY-200);return cria?0:2},
-  'ir.man':()=>{const cria=!C.noticias.manuais.length;if(cria)C.noticias.manuais.push({id:novoId(),t:'',img:''});pag3();$('[data-aba="2"]').click();const e=$('#mans');if(e)scrollTo(0,e.getBoundingClientRect().top+scrollY-200);return cria?0:2},
+  'ir.not':()=>{notAb=true;pagNot();if(!TF)testaF();$('[data-aba="1"]').click();const e=$('#cnot');scrollTo(0,e.getBoundingClientRect().top+scrollY-($('#cab').offsetHeight||0)-12);return 2},'nt.ab':()=>{notAb=!notAb;pagNot();if(notAb&&!TF)testaF();return 2},'nt.rep':v=>{C.noticias.rep=+v===1;pagNot()},
+  'rf.on':v=>{const p=v.split(':');C.noticias.fontes[+p[0]].onde=p[1];pag3();pag1()},'n.on':v=>{const p=v.split(':');C.noticias.manuais[+p[0]].onde=p[1];pag3();pag1()},
   add:v=>poeItem(v),
   'd.add':v=>{const p=v.split('.');return poeItem(p[1],p[0])},
   'yt.add':()=>{const l=txt(yt.l),id=ytId(l),sh=/\/shorts\//.test(l),k=yt.k||'',o=onde(k),b=o.b,pe=o.pe,q=b?'Este quadro é ':'A TV está na ';
@@ -769,15 +775,15 @@ const AC={
   cores:()=>{C.cores=Object.assign({},CORES);pag4()},'logo.env':()=>{escolhe('image/*',false,async l=>{barra('Preparando logotipo…',.1);const r=await reduz(l[0],800,'image/png');C.logoO=C.logo=await sobe(r.b,'logo','png','Enviando logotipo…');C.logoM='orig';await fundoLogo('sem');tudo();mudou()});return 2},
   'logo.modo':v=>{if(v===(C.logoM||'orig'))return 2;fundoLogo(v).then(()=>{pag2();mudou()}).catch(e=>alert(e.message)).finally(()=>barra());return 2},'logo.tira':()=>{C.logo=C.logoO=C.logoM=avLogo='';pag2()},
   'i.liga':n=>{liga(n);pag2();pag3();dolarSt()},'i.pos':v=>{const p=v.split('.');poe(p[0],p[1]);pag2();pag3()},
-  'n.add':()=>{C.noticias.manuais.push({id:novoId(),t:'',img:''});pag3()},'n.tira':i=>{C.noticias.manuais.splice(i,1);pag3();pag1()},'n.sobe':i=>{troca(C.noticias.manuais,i,-1);pag3()},'n.desce':i=>{troca(C.noticias.manuais,i,1);pag3()},
+  'n.add':()=>{C.noticias.manuais.push({id:novoId(),t:'',img:'',onde:'2'});pag3()},'n.tira':i=>{C.noticias.manuais.splice(i,1);pag3();pag1()},'n.sobe':i=>{troca(C.noticias.manuais,i,-1);pag3()},'n.desce':i=>{troca(C.noticias.manuais,i,1);pag3()},
   'n.img':i=>{const m=C.noticias.manuais[i];if(m.img){m.img='';pag3();return}umaImg(1920,'image/jpeg','not',u=>{m.img=u});return 2},
-  'q.add':()=>{const t=Object.keys(QT).find(k=>!C.qrs.some(q=>q.tipo===k))||'Outro';C.qrs.push({id:novoId(),tipo:t,t:t==='Outro'?'':t,dado:t==='Instagram'?C.insta:''});pag3()},'q.tira':i=>{C.qrs.splice(i,1);pag3();pag1()},
-  'q.img':i=>{const q=C.qrs[i];if(q.img){q.img='';pag3();return}umaImg(800,'image/png','qr',u=>{q.img=u});return 2},'q.todas':i=>{C.galeria.forEach(x=>{x.qr=C.qrs[i].id});pag1();estados()},
+  'q.add':()=>{const t=Object.keys(QT).find(k=>!C.qrs.some(q=>q.tipo===k))||'Outro';C.qrs.push({id:novoId(),tipo:t,t:t==='Outro'?'':t,dado:t==='Instagram'?C.insta:''});pag3()},'q.pad':v=>{C.qrPad=+v;pag3()},'q.tira':i=>{C.qrs.splice(i,1);pag3();pag1()},
+  'q.img':i=>{const q=C.qrs[i];if(q.img){q.img='';pag3();return}umaImg(800,'image/png','qr',u=>{q.img=u});return 2},
   'a.add':()=>{(C.apps=C.apps||[]).push({id:novoId(),pkg:'',nome:'',ic:'original'});pag4()},'a.tira':i=>{C.apps.splice(i,1);pag4()},'a.sobe':i=>{troca(C.apps,i,-1);pag4()},'a.desce':i=>{troca(C.apps,i,1);pag4()},
   'a.bib':i=>{bib=bib===C.apps[i].id?0:C.apps[i].id;pag4();return 2},'a.ic':v=>{const k=v.indexOf('.');C.apps[+v.slice(0,k)].ic=v.slice(k+1);bib=0;pag4()},'a.env':i=>{umaImg(800,'image/png','app',u=>{C.apps[i].ic='enviado';C.apps[i].img=u;bib=0});return 2},
   
   aj:k=>{abreAj(k||'');return 2},
-  'f.ligar':()=>{C.ligar=C.ligar===false;pag4()},'m.on':()=>{C.musica.on=!C.musica.on;umaPl();pag4()},'m.fonte':v=>{C.musica.fonte=v;umaPl();pag4()},'m.som':v=>{C.musica.som=v;pag4()},'m.modo':v=>{C.musica.base=v?'radio':'';umaPl();pag4()},'m.base':v=>{C.musica.base=v;umaPl();pag4()},'m.cmd':v=>{const l=C.musica.listas[mF()];if(v==='play'&&mF()==='radio'&&!txt(C.musica.radio)){alert('Escolha uma rádio favorita ou cole o link.');return 2}if(v==='play'&&l&&!l.length){alert('Adicione um link primeiro.');return 2}if(v==='play'&&l&&l.length&&!pausei)AC['m.abre']((l.find(x=>x.id===MS.id)||l[0]).id);else mandaMus(v);pausei=v==='pause';return 2},'m.abre':v=>{tocaPl(v,extF()&&(MS.cobre===false||!(MS.ja||[]).includes(mF())));return 2},'m.mostra':v=>{tocaPl(v,true);return 2},
+  'f.ligar':()=>{C.ligar=C.ligar===false;pag4()},'m.on':()=>{C.musica.on=!C.musica.on;umaPl();pag4()},'m.fonte':v=>{C.musica.fonte=v;umaPl();pag4()},'m.modo':v=>{C.musica.base=v?'radio':'';umaPl();pag4()},'m.base':v=>{C.musica.base=v;umaPl();pag4()},'m.cmd':v=>{const l=C.musica.listas[mF()];if(v==='play'&&mF()==='radio'&&!txt(C.musica.radio)){alert('Escolha uma rádio favorita ou cole o link.');return 2}if(v==='play'&&l&&!l.length){alert('Adicione um link primeiro.');return 2}if(v==='play'&&l&&l.length&&!pausei)AC['m.abre']((l.find(x=>x.id===MS.id)||l[0]).id);else mandaMus(v);pausei=v==='pause';return 2},'m.abre':v=>{tocaPl(v,extF()&&(MS.cobre===false||!(MS.ja||[]).includes(mF())));return 2},'m.mostra':v=>{tocaPl(v,true);return 2},
   'm.fav':i=>{const l='http://tun.in/'+RADIOS[i][1],mesma=C.musica.radio===l;C.musica.radio=l;pag4();if(mesma)mandaMus('play');pausei=false},
   'pl.add':f=>{C.musica.listas[f].push({id:novoId(),nome:'',link:''});pag4()},'pl.tira':v=>{const[f,i]=v.split('.');C.musica.listas[f].splice(+i,1);pag4()},'pl.sobe':v=>{const[f,i]=v.split('.');troca(C.musica.listas[f],+i,-1);pag4()},'pl.desce':v=>{const[f,i]=v.split('.');troca(C.musica.listas[f],+i,1);pag4()},
   'u$.tipo':v=>{C.dolar.tipo=v;pag2();dolarSt()},'u$.info':()=>{C.dolar.info=!C.dolar.info;pag2();dolarSt()},
