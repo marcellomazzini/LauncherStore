@@ -27,7 +27,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Widgets por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
 - **Telas completas de Clima e Dólar:** entram na sequência do conteúdo, na horizontal e na vertical. Clima com a previsão de 3 dias; dólar comercial, turismo ou os dois.
 - **Qualquer aparelho com Android 6 ou mais novo:** Fire TV, TV Box, Android TV e Google TV. O app lê a tela, a memória e o chip de vídeo de cada um e escolhe a qualidade. O resumo fica em **Ajustes > Manutenção > Este aparelho**.
-- **Locuções na Rádio Corporativa:** a música do TuneIn, Spotify ou YouTube Music toca pelo tempo escolhido, abaixa, uma locução do SoundCloud fala até o fim e a música volta. Depois vem a próxima locução. A TV lembra onde parou.
+- **Locuções na Rádio Corporativa:** a música do TuneIn ou do Spotify toca pelo tempo escolhido, abaixa, uma locução do SoundCloud fala até o fim e a música volta. Depois vem a próxima locução. A TV lembra onde parou.
 - **Vídeos no player do Android:** arquivos enviados, pasta na nuvem e Instagram tocam direto no chip da TV (H.264, HEVC, VP9 e outros que ela aceitar, até 4K e HDR). Ao enviar, a TV examina o arquivo e avisa se ele não toca ou vai pesar. Se faltar imagem em alguma TV, troque em **Ajustes > Manutenção > Player de vídeo**.
 - **YouTube** em até Full HD, sem legenda, título e canal. Se a internet falhar, baixa a qualidade sozinho. Todos os vídeos começam mudos.
 - **Notícias em um lugar só** (Conteúdo > Notícias): cada fonte de RSS e cada notícia sua diz se aparece no widget, no conteúdo ou nos dois. As novas passam primeiro, e a mesma só volta depois de 1 hora (dá para mudar), mesmo entre widget e conteúdo. O painel mostra a conta de cada fonte, como “Mostrou 3 de 30”.
@@ -40,7 +40,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Banner e rodapé** aceitam as mesmas opções do quadro principal: fotos, vídeos, YouTube, notícias, QR code, tempo, som e transição. Quadro em pé aceita só Shorts; deitado, só vídeos normais.
 - **Remover** um item no painel apaga o arquivo e a miniatura da TV na hora.
 - **Onde guardar:** fotos em `Download/Imagens`, vídeos em `Download/Vídeos` e músicas em `Download/Músicas`, na memória da TV, em um pendrive ou em um cartão. Ao trocar, os arquivos são movidos. Algumas TVs não liberam o pendrive para os apps.
-- **Música ambiente:** aba própria no painel, com TuneIn (16 rádios favoritas ou o link de outra), Rádio Corporativa (link público do SoundCloud), Spotify ou YouTube Music (a Fire TV não tem o app do YouTube Music). O som é escolhido em cada vídeo: com som, a música pausa e volta depois; mudo, ela continua.
+- **Música ambiente:** aba própria no painel, com TuneIn (16 rádios favoritas ou o link de outra), Rádio Corporativa (link público do SoundCloud) e Spotify. O som é escolhido em cada vídeo: com som, a música pausa e volta depois; mudo, ela continua.
 - **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
 - **Programação de Conteúdo (no fim da aba Conteúdo):** horários como almoço e jantar, com conteúdo próprio, que entram por cima e saem sozinhos.
 - **Ao vivo:** live do YouTube pelo link, em uma TV ou em todas do mesmo Wi-Fi, com volta automática. Por padrão entra com som e a música pausa.
@@ -74,9 +74,9 @@ Funciona com conta profissional (empresa ou criador). Em developers.facebook.com
 ## Música em comércio
 O Spotify não permite uso em lojas, bares e restaurantes. Tocar música em público também pode exigir pagamento ao ECAD. 
 
-As músicas e as playlists tocam na ordem do painel. No fim da última, volta para a primeira; se houver só uma, ela recomeça. Para a TV perceber o fim da playlist, desligue a repetição e a reprodução automática no Spotify ou no YouTube Music. A troca acontece depois de cerca de 30 segundos de silêncio.
+As músicas e as playlists tocam na ordem do painel. No fim da última, volta para a primeira; se houver só uma, ela recomeça. Para a TV perceber o fim da playlist, desligue a repetição e a reprodução automática no Spotify. A troca acontece depois de cerca de 30 segundos de silêncio.
 
-O Spotify e o YouTube Music precisam estar instalados na TV, com a conta aberta. Eles tocam em segundo plano. Na primeira vez, **Tocar** mostra o app na TV para entrar na conta e dar play. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Música > Permitir na TV**. Se a TV não tiver essa opção:
+O Spotify precisa estar instalado na TV, com a conta aberta. Ele toca em segundo plano. Na primeira vez, **Tocar** mostra o app na TV para entrar na conta e dar play. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Música > Permitir na TV**. Se a TV não tiver essa opção:
 
 **Fire TV:** a Amazon não deixa trocar o launcher, então o TV Indoor abre sozinho quando ela liga ou acorda (**Ajustes > Tela inicial e Apps**). Na Fire OS 7 é direto. Na Fire OS 8, precisa da permissão abaixo. O botão Home sempre vai para a tela da Amazon.
 

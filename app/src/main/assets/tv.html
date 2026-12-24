@@ -919,7 +919,7 @@ if(!PREVIA)setInterval(olhaVivo,4000);
 
 /* ---------- música ambiente ---------- */
 var MU={el:null,i:0,parada:false,ext:false,abriu:false,segura:false,erro:''},musica=[];
-function musExt(){var f=musFonte(C.musica);return f==='spotify'||f==='ytm'}
+function musExt(){var f=musFonte(C.musica);return f==='spotify'}
 function musToca(){return !PREVIA&&C.musica.on&&(LO.on||(musExt()?MU.ext&&!MU.parada:!!(MU.el&&!MU.el.paused&&!MU.parada)))}
 /* Vídeo com som pausa a música. A exceção é a locução: ela fala até o fim e o vídeo espera mudo. */
 function mudo(x){return PREVIA||!x.som||LO.on}
@@ -989,7 +989,7 @@ function musFaixa(d){
   e.onerror=function(){MU.erro=radio?'A rádio não respondeu. Tentando de novo':'Não foi possível tocar '+musica[MU.i].nome+'. Confira se o link é público.';clearTimeout(MU.t);MU.t=setTimeout(function(){musFaixa(radio?0:1)},radio||++MU.falhas>=musica.length?15000:500)};
   e.src=musica[MU.i].url;if(!MU.parada&&!pausado&&!MU.segura){var p=e.play();if(p&&p.catch)p.catch(function(){})}
 }
-/* Spotify e YouTube Music: começa uma vez, em segundo plano, na última playlist que tocou.
+/* Spotify: começa uma vez, em segundo plano, na última playlist que tocou.
    Até ele responder, os vídeos já ficam mudos. */
 function musAbre(){
   if(PREVIA||!C.musica.on||!musExt()||MU.abriu||!A||!A.musicaAbre)return;

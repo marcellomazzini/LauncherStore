@@ -432,33 +432,33 @@ function resumo(k){
   if(k==='manut')return AG&&AG.via==='agencia'&&AG.tvs.length?AG.tvs.length+(AG.tvs.length===1?' TV na lista':' TVs na lista'):'Acesso remoto e outras TVs';
   return UP&&UP.nova?'Versão '+UP.nova+' disponível':'Versão '+(ST.v||'')+', cópia de segurança';
 }
-const FM={radio:'TuneIn',sc:'Rádio Corporativa',spotify:'Spotify',ytm:'YouTube Music'};
+const FM={radio:'TuneIn',sc:'Rádio Corporativa',spotify:'Spotify'};
 /* Player da música: na Rádio Corporativa com música, é o que toca entre as locuções. */
-const mF=()=>musFonte(C.musica),extF=()=>mF()==='spotify'||mF()==='ytm';
+const mF=()=>musFonte(C.musica),extF=()=>mF()==='spotify';
 /* Link que abre fora do painel (no iPhone, no próprio app quando instalado). */
-const DICA={radio:'No '+lk('https://tunein.com','TuneIn')+': abra a rádio, toque em Compartilhar e copie o link.',sc:'No '+lk('https://soundcloud.com','SoundCloud')+': abra a faixa ou a playlist, toque em Compartilhar e copie o link. Até 3 horas (180 min). O link precisa ser público.',spotify:'No '+lk('https://open.spotify.com','Spotify')+': abra a playlist, toque em Compartilhar e copie o link.',ytm:'No '+lk('https://music.youtube.com','YouTube Music')+': abra a playlist, toque em Compartilhar e copie o link.'};
-const EXL={sc:'https://soundcloud.com/...',spotify:'https://open.spotify.com/playlist/...',ytm:'https://music.youtube.com/playlist?list=...'};
+const DICA={radio:'No '+lk('https://tunein.com','TuneIn')+': abra a rádio, toque em Compartilhar e copie o link.',sc:'No '+lk('https://soundcloud.com','SoundCloud')+': abra a faixa ou a playlist, toque em Compartilhar e copie o link. Até 3 horas (180 min). O link precisa ser público.',spotify:'No '+lk('https://open.spotify.com','Spotify')+': abra a playlist, toque em Compartilhar e copie o link.'};
+const EXL={sc:'https://soundcloud.com/...',spotify:'https://open.spotify.com/playlist/...'};
 function listaMus(f){
   const l=C.musica.listas[f]||[],sc=f==='sc',lo=sc&&C.musica.base,um=lo?'Locução':sc?'Link':'Playlist';
   return l.map((x,i)=>'<div class="e">'+(l.length>1||lo?'<div class="li"><span style="flex:1;font-size:15px;font-weight:600">'+esc(txt(x.nome)||um+' '+(i+1))+tocaAgora(x.id)+'</span>'+(l.length>1?mover('pl',f+'.'+i,l.length):'')+bi(X,'pl.tira:'+f+'.'+i,'Remover '+um.toLowerCase()+' '+(i+1))+'</div>'+cx('Nome (opcional)',x.nome,'musica.listas.'+f+'.'+i+'.nome',lo?'Ex.: Promoção da semana':'Ex.: Manhã'):'')+
       cx(sc?'Link do SoundCloud':'Link da playlist',x.link,'musica.listas.'+f+'.'+i+'.link',EXL[f],'inputmode="url" autocapitalize="off"')+'<div class="er" data-lkm="'+f+'.'+i+'" role="alert">'+linkRuim(x.link,f)+'</div>'+(l.length>1||lo?bt(lo?'Falar agora':'Tocar esta','m.abre:'+x.id):'')+'</div>').join('');
 }
 /* O player escolhido depende de um app que esta TV não tem. */
-const faltaApp=f=>(f==='spotify'||f==='ytm')&&!!MS.tem&&MS.tem.indexOf(f)<0;
-const semApp=f=>'<div class="av" role="alert" style="margin-top:12px"><b>'+(f==='ytm'&&MS.fire?'O YouTube Music não funciona na Fire TV.</b> Não existe um app dele na loja da Amazon. Nesta TV, use Spotify, TuneIn ou SoundCloud.':'O '+FM[f]+' não está instalado nesta TV.</b> Instale pela loja de apps da TV, entre na sua conta e volte aqui.')+'</div>';
+const faltaApp=f=>f==='spotify'&&!!MS.tem&&MS.tem.indexOf(f)<0;
+const semApp=f=>'<div class="av" role="alert" style="margin-top:12px"><b>'+'O '+FM[f]+' não está instalado nesta TV.</b> Instale pela loja de apps da TV, entre na sua conta e volte aqui.'+'</div>';
 function pagMus(){
   const m=C.musica,f=mF(),ext=extF(),app=FM[f],l=m.listas[f]||[],sc=f==='sc',lo=m.fonte==='sc'&&m.base,
     toca=bt(MS.tocando?icPara:icToca,'m.cmd:'+(MS.tocando?'pause':'play'),'p pl','id="mtp"'),ctl=f==='radio'?toca:'<div class="g g3">'+bt(icAnt,'m.cmd:anterior','pl')+toca+bt(icProx,'m.cmd:proxima','pl')+'</div>';
   let h='<div class="c">'+topoAj('Música Ambiente',m.on?'<span id="mst" role="status">'+musSt()+'</span>':'Toca por cima da propaganda',m.on,'m.on')+'</div>';
   if(!m.on){$('#s5').innerHTML=h;return}
-  h+='<div class="c">'+tit('Players')+seg(2,['radio','sc','spotify','ytm'].map(k=>[k,FM[k]]),m.fonte,'m.fonte');
+  h+='<div class="c">'+tit('Players')+seg(3,['radio','sc','spotify'].map(k=>[k,FM[k]]),m.fonte,'m.fonte');
   if(m.fonte==='sc'){const n=m.listas.sc.length;
     h+='<div class="d" style="margin-top:16px">O que toca na Rádio Corporativa</div>'+seg(2,[['','Só o SoundCloud'],['loc','Locuções e músicas']],lo?'loc':'','m.modo');
     if(lo)h+='<div class="d">A música toca, abaixa, a locução fala até o fim e a música volta. Depois vem a próxima locução.</div></div><div class="c">'+tit('Locuções','Links do SoundCloud, na ordem em que falam');
     h+=listaMus('sc');
     if(!lo&&n)h+=ctl;
     h+=bt(lo?(n?'+ Outra locução':'+ Adicionar locução'):n?'+ Outro link':'+ Adicionar link','pl.add:sc',n?'':'p')+'<div class="d">'+DICA.sc+(lo?' Se o link for de uma playlist, fala uma faixa por vez.':n>1?' Tocam nesta ordem e recomeçam no fim.':' No fim, recomeça.')+'</div><div class="av"><b>Dica:</b> Gere as vozes por IA em <a href="https://speechgen.io" target="_blank" rel="noopener" style="color:inherit">speechgen.io</a> ou <a href="https://elevenlabs.io" target="_blank" rel="noopener" style="color:inherit">elevenlabs.io</a> e salve em MP3. Depois, envie o MP3 para o seu SoundCloud e cole o link aqui.</div>';
-    if(lo)h+='<label>Tempo de música entre as locuções<select class="f" data-nn="musica.cada">'+[1,3,5,10,15,20,30,45,60].map(x=>op(x,x===1?'1 minuto (para testar)':x+' minutos',m.cada)).join('')+'</select></label></div><div class="c">'+tit('Músicas','O player que toca entre as locuções')+seg(3,['radio','spotify','ytm'].map(k=>[k,FM[k]]),m.base,'m.base');
+    if(lo)h+='<label>Tempo de música entre as locuções<select class="f" data-nn="musica.cada">'+[1,3,5,10,15,20,30,45,60].map(x=>op(x,x===1?'1 minuto (para testar)':x+' minutos',m.cada)).join('')+'</select></label></div><div class="c">'+tit('Músicas','O player que toca entre as locuções')+seg(2,['radio','spotify'].map(k=>[k,FM[k]]),m.base,'m.base');
   }
   if(f==='radio')h+='<div class="d">Rádios favoritas</div><div class="g g2">'+RADIOS.map((r,i)=>{const on=radioNome(m.radio)===r[0];return bt(r[0],'m.fav:'+i,on?'on':'','aria-pressed="'+on+'" style="min-height:44px"')}).join('')+'</div>'+
     cx('Link da Rádio',m.radio,'musica.radio','http://tun.in/','inputmode="url" autocapitalize="off"')+ctl+'<div class="d">'+DICA.radio+(lo?' Como é ao vivo, a rádio continua por trás da locução, sem som.':'')+'</div>';
@@ -550,7 +550,6 @@ const cobreSt=()=>{if(MS.cobre!==false)return '<div class="av"><b>Atenção:</b>
 const tocaAgora=id=>'<small data-ta="'+id+'" style="display:block;font-size:13px;color:#187a35">'+(MS.tocando&&MS.id===id?'Tocando agora':'')+'</small>';
 function linkRuim(l,f){f=f||mF();l=txt(l);if(!l||playlistBoa(f,l))return '';
   if(f==='sc')return curtoSc(l)?'Procurando a faixa deste link curto…':'Este link não é de uma faixa ou playlist do SoundCloud.';
-  if(f!=='spotify')return 'Este link não é de uma playlist do YouTube Music.';
   return /spotify\.(app\.)?link/i.test(l)?'Procurando a playlist deste link curto…':/track|episode|show/.test(l)?'Este link é de uma música ou podcast. Copie o link da playlist.':'Este link não é de uma playlist. No Spotify: Compartilhar, Copiar link.'}
 const curtoSc=l=>/on\.soundcloud\.com|soundcloud\.app\.goo\.gl/i.test(l);
 let tLk=0;
@@ -561,11 +560,11 @@ function veLink(f,i){const l=C.musica.listas[f],x=l&&l[i],e=$('[data-lkm="'+f+'.
 const icP=(d,t)=>'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'+t;
 const icToca=icP('M8 5l11 7-11 7z','Tocar'),icPara=icP('M6 6h12v12H6z','Parar'),icAnt=icP('M18 6L9 12l9 6zM6 6v12','Anterior'),icProx=icP('M6 6l9 6-9 6zM18 6v12','Próxima');
 let ajM=false,pausei=false;
-/* Spotify ou YouTube Music sem nada: já mostra o campo do link. */
+/* Spotify sem nada: já mostra o campo do link. */
 function umaPl(){if(C.musica.on)[C.musica.fonte,mF()].forEach(f=>{const l=C.musica.listas[f];if(l&&!l.length)l.push({id:novoId(),nome:'',link:''})})}
 document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('[data-ajm]'))ajM=e.target.open},true);
 function tocaPl(id,mostra){
-  const f=['sc','spotify','ytm'].find(k=>C.musica.listas[k].some(x=>x.id===+id))||mF(),lk=txt((C.musica.listas[f].find(x=>x.id===+id)||{}).link);if(!lk||linkRuim(lk,f)){alert(lk?linkRuim(lk,f):f==='sc'?'Cole o link do SoundCloud primeiro.':'Cole o link da playlist primeiro.');return}
+  const f=['sc','spotify'].find(k=>C.musica.listas[k].some(x=>x.id===+id))||mF(),lk=txt((C.musica.listas[f].find(x=>x.id===+id)||{}).link);if(!lk||linkRuim(lk,f)){alert(lk?linkRuim(lk,f):f==='sc'?'Cole o link do SoundCloud primeiro.':'Cole o link da playlist primeiro.');return}
   if(f==='sc')mostra=false;
   const app=FM[f];
   mandaMus((mostra?'abrir:':'tocar:')+id,mostra?()=>alert('O '+app+' vai abrir na TV. Se precisar, entre na conta e dê play.\n\nA propaganda volta sozinha. Se não voltar, aperte '+(MS.fire?'Voltar':'Home')+' no controle.'):0)}
@@ -869,7 +868,7 @@ async function noticia(){NOT=null;if(!fontesOk(C).length)return;await new Promis
 function botaoRoda(){$('#rodar').textContent=roda?'Parar':'Rodar conteúdo'}
 $('#rodar').onclick=()=>{roda=!roda;botaoRoda();previa(true)};
 async function novidade(){try{ST.v=(await(await fetch('/api/version')).json()).v;UP=await pj('/api/atualiza');if(UP.nova){$('#nova').style.display='block';$('#nova').textContent='Há uma versão nova do app ('+UP.nova+'). Veja em Ajustes, Atualização e Backup.'}}catch(e){}if(!aj)pag4()}
-function ids(){[].concat(C.galeria,C.qrs,C.noticias.manuais,C.noticias.fontes,C.apps||[],C.div.q.lado.itens,C.div.q.rod.itens,C.prog,...C.prog.map(p=>p.itens),C.musica.listas.spotify,C.musica.listas.ytm,C.musica.listas.sc).forEach(x=>{if(x.id>ultId)ultId=x.id})}
+function ids(){[].concat(C.galeria,C.qrs,C.noticias.manuais,C.noticias.fontes,C.apps||[],C.div.q.lado.itens,C.div.q.rod.itens,C.prog,...C.prog.map(p=>p.itens),C.musica.listas.spotify,C.musica.listas.sc).forEach(x=>{if(x.id>ultId)ultId=x.id})}
 async function abre(){
   try{await estadoTv();const rc=await api('/api/config',{cache:'no-store'}),t=await rc.json();REV=rc.headers.get('X-Rev')||'';C=padrao(t);ids();
     try{PO=await pj('/api/posts');LV=await pj('/api/live')}catch(e){}

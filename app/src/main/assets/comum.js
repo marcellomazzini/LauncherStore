@@ -35,12 +35,14 @@ function padrao(c){
   c.nuvem=Object.assign({on:false,link:'',cada:10,modo:'juntos',seg:10,qr:0},c.nuvem||{});
   c.musica=Object.assign({on:false,fonte:'radio',radio:'',mp3:[],som:'mudo'},c.musica||{});
   /* Até a 1.3 havia um link só por serviço. */
-  var ml=c.musica.listas=Object.assign({spotify:[],ytm:[],sc:[]},c.musica.listas||{});
+  var ml=c.musica.listas=Object.assign({spotify:[],sc:[]},c.musica.listas||{});
+  /* O YouTube Music saiu na 1.12: quem usava fica no TuneIn. */
+  delete ml.ytm;delete c.musica.ytm;if(c.musica.fonte==='ytm')c.musica.fonte='radio';if(c.musica.base==='ytm')c.musica.base='radio';
   /* Até a 1.6 eram arquivos enviados pelo painel. */
   if(c.musica.fonte==='mp3')c.musica.fonte='sc';
   /* Rádio Corporativa: com um player em base, o SoundCloud vira locução entre as músicas, a cada tantos minutos. */
-  if(['radio','spotify','ytm'].indexOf(c.musica.base)<0)c.musica.base='';c.musica.cada=Math.max(1,Math.min(240,+c.musica.cada||15));
-  ['spotify','ytm'].forEach(function(f,i){var l=c.musica[f];if(typeof l==='string'&&l&&!ml[f].length)ml[f].push({id:i+1,nome:'',link:l});delete c.musica[f]});
+  if(['radio','spotify'].indexOf(c.musica.base)<0)c.musica.base='';c.musica.cada=Math.max(1,Math.min(240,+c.musica.cada||15));
+  ['spotify'].forEach(function(f,i){var l=c.musica[f];if(typeof l==='string'&&l&&!ml[f].length)ml[f].push({id:i+1,nome:'',link:l});delete c.musica[f]});
   /* O som é escolhido em cada vídeo. Ligado, a música pausa enquanto ele toca. Até a 1.10 havia uma segunda opção na aba Música. */
   c.musica.som='pausa';if(c.qrPad===undefined)c.qrPad=0;
   delete c.quiosque;
@@ -150,7 +152,7 @@ function base(c,nuv){
   return n.modo==='so'&&l.length?l:c.galeria.concat(l);
 }
 /* Playlists que dá para abrir, na ordem do painel. */
-function playlistBoa(f,l){if(f==='sc')return /^(https?:\/\/)?(www\.|m\.)?soundcloud\.com\/[\w-]+\/[\w-]+/.test(txt(l));return f==='spotify'?/(playlist|album|artist)[/:][A-Za-z0-9]+/.test(l||''):/[?&]list=[A-Za-z0-9_-]+/.test(l||'')}
+function playlistBoa(f,l){if(f==='sc')return /^(https?:\/\/)?(www\.|m\.)?soundcloud\.com\/[\w-]+\/[\w-]+/.test(txt(l));return /(playlist|album|artist)[/:][A-Za-z0-9]+/.test(l||'')}
 /* De onde vem a música de verdade. */
 function musFonte(m){return m.fonte==='sc'&&m.base?m.base:m.fonte}
 function playlists(c,q){var f=q||musFonte(c.musica);return (c.musica.listas[f]||[]).map(function(x,i){return {id:x.id,link:x.link,nome:x.nome||(f==='sc'?(c.musica.base?'Locução ':'SoundCloud '):'Playlist ')+(i+1)}}).filter(function(x){return playlistBoa(f,x.link)})}

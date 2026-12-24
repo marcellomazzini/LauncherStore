@@ -22,14 +22,13 @@ import android.widget.ImageView
 import org.json.JSONObject
 
 /**
- * Spotify e YouTube Music tocam no app deles, em segundo plano. O player nunca pode aparecer na TV:
+ * O Spotify toca no app dele, em segundo plano. O player nunca pode aparecer na TV:
  * 1. manda "play" sem abrir nada (continua o que tocou por último);
  * 2. só abre o app para trocar de playlist, e sempre com a tela coberta por uma imagem da própria propaganda.
  * Sem a permissão de cobrir a tela, não abre.
  */
 object Musica {
     private val SPOTIFY = listOf("com.spotify.tv.android", "com.spotify.music")
-    private val YTM = listOf("com.google.android.youtube.tvmusic", "com.google.android.apps.youtube.music")
     private val h = Handler(Looper.getMainLooper())
     @Volatile private var aviso = ""
     private var capa: View? = null
@@ -42,8 +41,8 @@ object Musica {
     fun podeCobrir(c: Context): Boolean = try { Settings.canDrawOverlays(c) } catch (e: Exception) { false }
 
     fun estado(c: Context, tv: String): String = JSONObject(tv).put("cobre", podeCobrir(c)).put("fire", fire).put("aviso", aviso)
-        .put("ja", org.json.JSONArray(listOf("spotify", "ytm").filter { jaTocou(c, it) }))
-        .put("tem", org.json.JSONArray(listOf("spotify", "ytm").filter { pacote(c, it) != null })).toString()
+        .put("ja", org.json.JSONArray(listOf("spotify").filter { jaTocou(c, it) }))
+        .put("tem", org.json.JSONArray(listOf("spotify").filter { pacote(c, it) != null })).toString()
 
     /** Já tocou uma vez nesta TV: a conta está pronta e dá para trocar de playlist sem mostrar o app. */
     private fun jaTocou(c: Context, fonte: String) = prefs(c).getBoolean("ja_$fonte", false) ||
@@ -59,13 +58,13 @@ object Musica {
         } catch (e: Exception) { Actions.toast(c, "Esta TV não tem essa opção. Veja no painel como permitir pelo computador.") }
     }
 
-    private fun pacote(c: Context, fonte: String): String? = (if (fonte == "spotify") SPOTIFY else YTM).firstOrNull {
+    private fun pacote(c: Context, fonte: String): String? = (if (fonte == "spotify") SPOTIFY else emptyList()).firstOrNull {
         try { c.packageManager.getPackageInfo(it, 0); true } catch (e: Exception) { false }
     }
 
     private fun endereco(fonte: String, link: String): String? = if (fonte == "spotify")
         Regex("(playlist|album|artist)[/:]([A-Za-z0-9]+)").find(link)?.let { "spotify:" + it.groupValues[1] + ":" + it.groupValues[2] + ":play" }
-        else Regex("[?&]list=([A-Za-z0-9_-]+)").find(link)?.let { "https://music.youtube.com/watch?list=" + it.groupValues[1] }
+        else null
 
     /** O celular às vezes copia um link curto (spotify.link). Descobre o link da playlist por trás dele. */
     fun linkInteiro(curto: String): String {
@@ -91,7 +90,7 @@ object Musica {
         return ""
     }
 
-    private fun nome(fonte: String) = if (fonte == "spotify") "Spotify" else "YouTube Music"
+    @Suppress("UNUSED_PARAMETER") private fun nome(fonte: String) = "Spotify"
 
     /** Começo da propaganda: tenta tocar sem abrir nada. */
     fun abre(a: Activity, fonte: String, link: String) {
@@ -262,7 +261,7 @@ object Musica {
     /** A pausa não chegou ao outro app: manda direto e, se preciso, toma a vez do som, o que obriga ele a parar. */
     @Suppress("DEPRECATION")
     private fun para(c: Context) {
-        for (p in SPOTIFY + YTM) botaoDireto(c, p, KeyEvent.KEYCODE_MEDIA_PAUSE)
+        for (p in SPOTIFY) botaoDireto(c, p, KeyEvent.KEYCODE_MEDIA_PAUSE)
         val n = vez
         h.postDelayed({
             if (n == vez && ativa(c)) try { am(c).requestAudioFocus(foco, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) } catch (e: Exception) { }
@@ -273,7 +272,7 @@ object Musica {
     fun tecla(c: Context, cmd: String) {
         if (cmd == "para") { para(c); return }
         // Só pede ao app da música, sem tomar o som: um vídeo nosso pode estar falando agora.
-        if (cmd == "cala") { for (p in SPOTIFY + YTM) botaoDireto(c, p, KeyEvent.KEYCODE_MEDIA_PAUSE); return }
+        if (cmd == "cala") { for (p in SPOTIFY) botaoDireto(c, p, KeyEvent.KEYCODE_MEDIA_PAUSE); return }
         if (cmd == "play") try { am(c).abandonAudioFocus(foco) } catch (e: Exception) { }
         val k = when (cmd) {
             "play" -> KeyEvent.KEYCODE_MEDIA_PLAY
