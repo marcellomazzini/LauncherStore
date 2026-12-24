@@ -61,6 +61,8 @@ button:focus{outline:0}
 .camada{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#000}
 .camada>img,.camada>video{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 .yt{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#000}
+/* Com o player da TV, a página fica transparente e o vídeo aparece por trás. */
+.nat,.nat body,.nat #palco,.nat #show,.nat #pri,.nat .camada.furo{background:transparent}.nat .quadro,.nat #q-lado,.nat #q-rod{background:#000}
 .yt iframe,.yt img{width:100%;height:100%;border:0;display:block;object-fit:cover}
 .demo{display:flex;align-items:center;justify-content:center;background:#0a0a0b}
 .demo .tx{width:760px}.demo h2{margin:0;font-size:120px;line-height:1;letter-spacing:-4px;white-space:nowrap}
@@ -183,6 +185,20 @@ var INST=null,C=padrao({}),bruto='',tela='',clima={},noticias=[],vazio=true,paus
 var ARTE='<img class="arte" alt="" src="/lib/tv-indoor.webp">';
 var DEMO='<div class="tx"><h2 class="t">Divulgue na<br>sua televisão</h2></div>'+ARTE;
 
+/* ---------- player de vídeo da TV ---------- */
+var NAT=!PREVIA&&!!(A&&A.videoAbre),NAO={},NEV=null;
+if(NAT)document.documentElement.className='nat';
+window.videoEv=function(n,e){if(NEV)NEV(n,e)};
+function natEl(){for(var f=$('midia').firstChild;f;f=f.nextSibling)if(f._nat)return f;return null}
+function ytEl(){for(var f=$('midia').firstChild;f;f=f.nextSibling)if(f._yt)return f;return null}
+/* Lugar do quadro principal na tela de verdade, de 0 a 1, já com a TV girada. */
+function lugarNat(){
+  var b=quadrosJa().pri,iw=$('janela').clientWidth,ih=$('janela').clientHeight,s=Math.min(iw/1920,ih/1080),x=(iw-1920*s)/2,y=(ih-1080*s)/2,l,t,w,h;
+  if(!ehV(C)){l=x+b.x*s;t=y+b.y*s;w=b.w*s;h=b.h*s}
+  else{w=b.h*s;h=b.w*s;if(C.orient==='vd'){l=x+b.y*s;t=y+1080*s-(b.x+b.w)*s}else{l=x+1920*s-(b.y+b.h)*s;t=y+b.x*s}}
+  return [l/iw,t/ih,w/iw,h/ih].map(function(v){return v.toFixed(5)}).join();
+}
+
 /* ---------- tamanho e rotação ---------- */
 var medida='',VW=1920,VH=1080;
 function dividida(){return C.tema==='dividida'}
@@ -197,6 +213,7 @@ function monta(){
   var g=quadrosJa(),s=Math.min(g.pri.w/g.W,g.pri.h/g.H),i=$('pin').style;
   caixa($('pri'),g.pri);VW=g.pri.w/s;VH=g.pri.h/s;i.width=VW+'px';i.height=VH+'px';i.transform=s===1?'none':'scale('+s+')';
   ['lado','rod'].forEach(function(k){var e=$('q-'+k);e.style.display=g[k]?'block':'none';if(g[k])caixa(e,g[k])});
+  if(NAT&&natEl())A.videoLugar(lugarNat());
 }
 function ajusta(){
   var v=ehV(C),W=v?1080:1920,p=$('palco'),iw=$('janela').clientWidth,ih=$('janela').clientHeight,s,x,y;
@@ -365,6 +382,7 @@ function iniciar(){mostra('show');monta();PG.id=idProg();avisaTv(true);document.
 function limpaTimers(){ate=resta=0;clearTimeout(relogio);clearInterval(vigia)}
 function solta(el){
   if(!el)return;
+  if(el._nat){A.videoPara(el._nat);el._nat=0}
   if(el._yt){try{el._yt.destroy()}catch(e){}el._yt=null}
   var v=el.querySelector('video');if(v){v.onended=v.onerror=null;try{v.pause();v.removeAttribute('src');v.load()}catch(e){}}
   if(el.parentNode)el.parentNode.removeChild(el);
@@ -380,14 +398,16 @@ function congela(){
   if(congelado)return;congelado=true;
   if(ate){resta=Math.max(300,ate-Date.now());ate=0;clearTimeout(relogio)}
   var v=$('midia').querySelector('video');if(v)v.pause();
-  var y=$('midia').lastChild;if(y&&y._yt)try{y._yt.pauseVideo()}catch(e){}
+  if(NAT&&natEl())A.videoPausa();
+  var y=ytEl();if(y)try{y._yt.pauseVideo()}catch(e){}
   pausaQuadros(true);
 }
 function descongela(){
   if(!congelado||parado||pausado)return;congelado=false;
   if(resta){var n=vez;ate=Date.now()+resta;relogio=setTimeout(function(){if(n===vez)proximo()},resta);resta=0}
   var v=$('midia').querySelector('video');if(v){var p=v.play();if(p&&p.catch)p.catch(function(){})}
-  var y=$('midia').lastChild;if(y&&y._yt)try{y._yt.playVideo()}catch(e){}
+  if(NAT&&natEl()&&!A.videoToca()&&atual){toca(atual);return pausaQuadros(false)}
+  var y=ytEl();if(y)try{y._yt.playVideo()}catch(e){}
   pausaQuadros(false);
 }
 /* Controle remoto: chamado pelo app (teclas da TV) e pelo teclado. */
@@ -444,10 +464,14 @@ function toca(x){
   limpaTimers();musAntes(x);outraNot(x);
   var ch=JSON.stringify([x,x.t==='noticia'?noticiaDe(x):x.t==='clima'?clima:x.t==='dolar'?dolar:0]);
   if(mesmo&&(x.t==='foto'||x.t==='demo'||pagina(x))&&velho&&velho._t===x.t&&velho._k===ch&&velho.style.visibility!=='hidden'){atual=x;sobrepoe();agenda(x,n);return}
+  var nat=NAT&&C.player==='tv'&&x.t==='video'&&!(NAO[x.url]>Date.now());
+  /* Um vídeo só, repetindo: volta ao começo sem abrir de novo. */
+  if(nat&&mesmo&&velho&&velho._nat&&velho._ok&&velho._k===ch){velho._n=n;atual=x;A.videoDeNovo();if(congelado)A.videoPausa();sobrepoe();return}
+  if(mesmo&&x.t==='youtube'&&velho&&velho._yt&&velho._vig&&velho._ok&&velho._k===ch){velho._n=n;atual=x;try{velho._yt.seekTo(0,true);velho._yt.playVideo()}catch(e){}velho._vig();sobrepoe();return}
   var el=document.createElement('div');el.className='camada';el._t=x.t;el._k=ch;
   /* TVs simples só decodificam um vídeo por vez: solta o anterior antes de abrir outro. */
   var pesado=function(t){return t==='video'||t==='youtube'};
-  if(velho&&pesado(velho._t)&&pesado(x.t)){solta(velho);velho=null}
+  if(velho&&pesado(velho._t)&&pesado(x.t)&&!(nat&&velho._nat)){solta(velho);velho=null}
   atual=x;var pronto=false;
   function entra(){
     if(n!==vez||pronto)return;pronto=true;falhas=0;if(dividida())monta();
@@ -459,6 +483,30 @@ function toca(x){
       var a=el.animate([de,{opacity:1,transform:'none'}],{duration:800,easing:'cubic-bezier(.22,.8,.3,1)'});a.onfinish=fim;setTimeout(fim,1200)}
     else fim();
     sobrepoe();
+  }
+  /* Vídeo e YouTube entram por baixo: a tela anterior só sai quando a imagem já está andando. */
+  function descobre(){
+    if(n!==vez||pronto)return;pronto=el._ok=true;falhas=0;if(dividida())monta();
+    [].slice.call($('midia').children).forEach(function(o){if(o===el)return;
+      if(o._nat||C.trans==='nenhuma'||!o.animate){solta(o);return}
+      o.animate([{opacity:1},{opacity:0}],{duration:500,easing:'ease-out',fill:'forwards'});setTimeout(function(){solta(o)},520)});
+    sobrepoe();
+  }
+  if(nat){
+    el._nat=n;el._n=n;el.className='camada furo';
+    NEV=function(q,e){
+      if(q!==el._nat||el._n!==vez)return;
+      if(e==='pronto'){el._ok=true;descobre()}
+      else if(e==='fim')proximo();
+      else if(e==='perdeu'){if(!pausado)toca(atual)}
+      else if(el._ok)falhou();
+      else{NAO[x.url]=Date.now()+600000;toca(x)} /* o player da TV não abriu: tenta o da página */
+    };
+    if(x.post)inteiro(el,x);el.style.background='none';
+    $('midia').insertBefore(el,$('midia').firstChild);
+    A.videoAbre(n,x.url,lugarNat(),!ehV(C)?0:C.orient==='vd'?-90:90,encaixe(x)==='cover',mudo(x),x.post?corP('fundo'):'#000000');
+    if(congelado)A.videoPausa();
+    return;
   }
   el.style.visibility='hidden';
   if(x.t==='foto'){
@@ -473,7 +521,7 @@ function toca(x){
   }else if(x.t==='youtube'){
     var cx=document.createElement('div');cx.className='yt';el.appendChild(cx);
     if(PREVIA){cx.innerHTML='<img alt="" src="https://i.ytimg.com/vi/'+esc(x.yt)+'/hqdefault.jpg">';entra();agenda({seg:6},n)}
-    else{$('midia').appendChild(el);entra();youtube(x,cx,el,n);return}
+    else{el.style.visibility='visible';$('midia').insertBefore(el,$('midia').firstChild);youtube(x,cx,el,n,descobre);return}
   }else if(x.t==='noticia'){
     var d=noticiaDe(x);if(!d){falhou();return}
     var qd=qrNot(x,d),c=C.cores,fu=corOk(c.fundo)?c.fundo:CORES.fundo,mostraN=function(img){
@@ -497,7 +545,7 @@ function cabeTitulo(el,max){
 var INSTA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900"><rect x="3" y="3" width="18" height="18" rx="5.500"/><circle cx="12" cy="12" r="4.200"/><circle cx="17" cy="7" r=".8" fill="currentColor"/></svg>';
 function inteiro(el,x){
   var m=el.querySelector('img,video'),w=document.createElement('div'),u=arroba(C.insta)||IGC,qb=C.itens.qr;
-  el.style.background=corP('fundo');w.className='post';w.appendChild(m);el.appendChild(w);
+  el.style.background=corP('fundo');w.className='post';if(m)w.appendChild(m);el.appendChild(w);
   if(!C.posts.perfil||!u)return;
   var d=document.createElement('div'),q=qb.on&&x.qr&&qrBom(achar(C.qrs,x.qr))?qb.pos:'';
   d.className='perf'+(q&&(ehV(C)?q.charAt(0)==='b':q==='bl')?' troca':'');d.style.color=corP('titulo');d.innerHTML=INSTA+esc(u);el.appendChild(d);
@@ -531,23 +579,40 @@ function agenda(x,n){clearTimeout(relogio);if(PREVIA&&!roda)return;var ms=Math.m
 var ytFila=[],ytPedido=false;
 window.onYouTubeIframeAPIReady=function(){ytFila.splice(0).forEach(function(f){f()})};
 function comYt(f,erro){if(window.YT&&YT.Player)return f();ytFila.push(f);if(!ytPedido){ytPedido=true;var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=function(){ytPedido=false;ytFila=[];erro()};document.head.appendChild(s)}}
-function youtube(x,cx,el,n){
+/* O YouTube escolhe a qualidade pelo tamanho do player vezes a densidade da tela. No palco de 1920 ele pedia 4K para mostrar Full HD, e travava.
+   Aqui o player tem o tamanho real da tela (até Full HD) e só é ampliado. A sobra em cima e embaixo fica fora da vista, com o título e o canal. */
+var YQ=[1,.667,.445],yq=0;
+try{var yqs=JSON.parse(localStorage.getItem('ytq')||'0');if(yqs&&Date.now()-yqs.t<21600000)yq=Math.min(2,+yqs.q||0)}catch(e){}
+function ajustaYt(d){
+  var k=Math.min(1,1/(window.devicePixelRatio||1))*YQ[yq],w=Math.round(d._W*k),h=Math.round(d._H*k),m=Math.max(70,Math.round(h*.12));
+  d.style.cssText='position:absolute;left:0;top:'+(-m/k)+'px;width:'+w+'px;height:'+(h+2*m)+'px;transform-origin:0 0;transform:scale('+1/k+')';
+}
+function caixaYt(pai,W,H){var d=document.createElement('div'),i=document.createElement('div');d._W=W;d._H=H;pai.style.overflow='hidden';ajustaYt(d);d.appendChild(i);pai.appendChild(d);d._i=i;return d}
+function semCc(p){try{p.unloadModule('captions');p.unloadModule('cc')}catch(e){}try{p.setOption('captions','track',{})}catch(e){}}
+/* Parou para carregar no meio do vídeo: baixa um nível de qualidade (Full HD, HD, SD) e guarda por 6 horas. */
+function olhaYt(d,estado,andou){
+  if(estado===3&&andou&&!congelado){d._p=(d._p||0)+1;clearTimeout(d._t);var desce=function(){if(yq<2){yq++;d._p=0;try{localStorage.setItem('ytq',JSON.stringify({q:yq,t:Date.now()}))}catch(e){}ajustaYt(d)}};if(d._p>=3)desce();else d._t=setTimeout(desce,3000)}
+  else clearTimeout(d._t);
+}
+var YV={autoplay:1,controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,cc_load_policy:0,modestbranding:1,playsinline:1,mute:1,origin:location.origin};
+function youtube(x,cx,el,n,mostraYt){
   var andou=false,espera=0,ult=-1,par=0;
-  vigia=setInterval(function(){
-    if(n!==vez||congelado)return;
+  el._n=n;el._vig=function(){par=0;vigia=setInterval(function(){
+    if(el._n!==vez||congelado)return;
     if(!andou){if(++espera>100)falhou();return}
     try{var p=el._yt,t=p.getCurrentTime(),d=p.getDuration();if(d&&t>=d-.35){proximo();return}if(t===ult){if(++par>=60)falhou()}else{par=0;ult=t}}catch(e){}
-  },250);
+  },250)};el._vig();
   comYt(function(){
-    if(n!==vez)return;
-    var d=document.createElement('div');cx.appendChild(d);
-    el._yt=new YT.Player(d,{width:'100%',height:'100%',videoId:x.yt,
-      playerVars:{autoplay:1,controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,mute:1,origin:location.origin},
+    if(el._n!==vez)return;
+    var d=caixaYt(cx,VW,VH);
+    el._yt=new YT.Player(d._i,{width:'100%',height:'100%',videoId:x.yt,
+      playerVars:YV,
       events:{
-        onReady:function(e){e.target.getIframe().tabIndex=-1;e.target.mute();e.target.playVideo()},
-        onStateChange:function(e){if(n!==vez)return;if(e.data===1&&!andou){andou=true;if(!mudo(x)){e.target.unMute();e.target.setVolume(100)}}if(e.data===0)proximo()},
-        onError:function(){if(n===vez)falhou()}}});
-  },function(){if(n===vez)falhou()});
+        onReady:function(e){e.target.getIframe().tabIndex=-1;semCc(e.target);e.target.mute();e.target.playVideo()},
+        onApiChange:function(e){semCc(e.target)},
+        onStateChange:function(e){if(el._n!==vez)return;olhaYt(d,e.data,andou);if(e.data===1)semCc(e.target);if(e.data===1&&!andou){andou=true;mostraYt();if(!mudo(x)){e.target.unMute();e.target.setVolume(100)}}if(e.data===0)proximo()},
+        onError:function(){if(el._n===vez)falhou()}}});
+  },function(){if(el._n===vez)falhou()});
 }
 
 /* ---------- itens por cima ---------- */
@@ -638,14 +703,15 @@ function passaQuadro(k){
     d.innerHTML=g+(pe?'<div>'+esc(z.t)+'</div>':'');cam.appendChild(d)}
   if(x.t==='noticia'){outraNot(x);var nx=noticiaDe(x);cam.innerHTML=htmlNot(b,c,k,nx,qrNot(x,nx));fundoNot(cam,nx);entra();esperaQuadro(k,Math.max(so?60:1,+x.seg||15)*1000);return}
   if(x.t==='youtube'){
-    var falha=function(){if(vale())esperaQuadro(k,so?30000:1000)},andou=false,cx=document.createElement('div');cx.style.cssText='width:100%;height:100%';cam.appendChild(cx);
+    var falha=function(){if(vale())esperaQuadro(k,so?30000:1000)},andou=false,cx,d;
     if(PREVIA){cam.innerHTML='';foto('https://i.ytimg.com/vi/'+x.yt+'/hqdefault.jpg',6);return}
     q.w=setTimeout(falha,25000);
     var acaba=function(){if(!vale())return;if(so&&cam._yt)try{cam._yt.seekTo(0,true);cam._yt.playVideo();return}catch(z){}passaQuadro(k)};
     comYt(function(){if(!vale())return;
-      cam._yt=new YT.Player(cx,{width:'100%',height:'100%',videoId:x.yt,playerVars:{autoplay:1,controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,mute:1,origin:location.origin},events:{
-        onReady:function(z){z.target.getIframe().tabIndex=-1;z.target.mute();z.target.playVideo()},
-        onStateChange:function(z){if(!vale())return;if(z.data===1&&!andou){andou=true;clearTimeout(q.w);entra();if(!mudoQ(x)){z.target.unMute();z.target.setVolume(100)}}if(z.data===0)acaba()},onError:function(){clearTimeout(q.w);falha()}}});
+      d=caixaYt(cam,b.w,b.h);cam._yt=new YT.Player(d._i,{width:'100%',height:'100%',videoId:x.yt,playerVars:YV,events:{
+        onReady:function(z){z.target.getIframe().tabIndex=-1;semCc(z.target);z.target.mute();z.target.playVideo()},
+        onApiChange:function(z){semCc(z.target)},
+        onStateChange:function(z){if(!vale())return;olhaYt(d,z.data,andou);if(z.data===1)semCc(z.target);if(z.data===1&&!andou){andou=true;clearTimeout(q.w);entra();if(!mudoQ(x)){z.target.unMute();z.target.setVolume(100)}}if(z.data===0)acaba()},onError:function(){clearTimeout(q.w);falha()}}});
       cam._v=setInterval(function(){if(!andou||congelado||!vale())return;try{var d=cam._yt.getDuration();if(d&&cam._yt.getCurrentTime()>=d-.35)acaba()}catch(z){}},250);
     },falha);return}
   if(x.t!=='video'){foto(x.url,Math.max(1,+x.seg||10));return}
@@ -697,7 +763,7 @@ function aplica(t){
     atualizaQuadros();
     var x=achar(lista(),atual.id),giro=antes.orient!==C.orient||formaTema(antes)!==formaTema(C);
     if(!x||giro||x.url!==atual.url||x.yt!==atual.yt||((pagina(atual)||atual.post)&&JSON.stringify([antes.cores,atual.qrN,atual.origem,atual.fonteN,atual.dt])!==JSON.stringify([C.cores,x.qrN,x.origem,x.fonteN,x.dt]))){if(!x)proximo();else toca(x)}
-    else{if(x.som!==atual.som){var v=$('midia').querySelector('video');if(v)v.muted=mudo(x)}atual=x;sobrepoe()}
+    else{if(x.som!==atual.som){var v=$('midia').querySelector('video');if(v)v.muted=mudo(x);if(NAT&&natEl())A.videoMudo(mudo(x));v=ytEl();if(v)try{if(mudo(x))v._yt.mute();else v._yt.unMute()}catch(e){}}atual=x;sobrepoe()}
   }
 }
 if(!PREVIA)fetch('/api/apps').then(function(r){return r.json()}).catch(function(){return []}).then(function(l){INST=l;if(!C.apps&&tela==='home')desenhaHome()});
@@ -763,7 +829,7 @@ function entraVivo(id,som){
   parar();mostra('vivo');avisaTv(true);document.activeElement&&document.activeElement.blur();
   VI.id=id;VI.som=!!som;VI.n=(VI.n||0)+1;
   if(som&&C.musica.on&&!MU.segura){if(musToca()){if(musExt()){A&&A.musicaTecla('pause');MU.ext=false}else MU.el.pause()}MU.segura=true}
-  var n=VI.n,d=document.createElement('div'),andou=false,par=0,ult=-1;$('vivo').appendChild(d);
+  var n=VI.n,d=caixaYt($('vivo'),ehV(C)?1080:1920,ehV(C)?1920:1080),andou=false,par=0,ult=-1;
   var cai=function(ms){if(n!==VI.n)return;VI.espera=Date.now()+ms;saiVivo()};
   VI.v=setInterval(function(){
     if(n!==VI.n||pausado)return;var t=-1;try{t=VI.p.getCurrentTime()}catch(e){}
@@ -772,11 +838,12 @@ function entraVivo(id,som){
   },1000);
   comYt(function(){
     if(n!==VI.n)return;
-    VI.p=new YT.Player(d,{width:'100%',height:'100%',videoId:id,
-      playerVars:{autoplay:1,controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,mute:1,origin:location.origin},
+    VI.p=new YT.Player(d._i,{width:'100%',height:'100%',videoId:id,
+      playerVars:YV,
       events:{
-        onReady:function(e){if(n!==VI.n)return;e.target.getIframe().tabIndex=-1;e.target.mute();e.target.playVideo()},
-        onStateChange:function(e){if(n!==VI.n)return;if(e.data===1&&!andou){andou=true;if(som){e.target.unMute();e.target.setVolume(100)}}if(e.data===0){contaLive({cmd:'acabou',id:id});saiVivo()}},
+        onReady:function(e){if(n!==VI.n)return;e.target.getIframe().tabIndex=-1;semCc(e.target);e.target.mute();e.target.playVideo()},
+        onApiChange:function(e){semCc(e.target)},
+        onStateChange:function(e){if(n!==VI.n)return;olhaYt(d,e.data,andou);if(e.data===1)semCc(e.target);if(e.data===1&&!andou){andou=true;if(som){e.target.unMute();e.target.setVolume(100)}}if(e.data===0){contaLive({cmd:'acabou',id:id});saiVivo()}},
         onError:function(e){if(n!==VI.n)return;if(e.data===5){cai(60000);return}contaLive({cmd:'erro',id:id});saiVivo()}}});
   },function(){cai(60000)});
 }
@@ -930,7 +997,8 @@ function musSolta(){if(!MU.segura)return;MU.segura=false;if(musExt())A&&A.musica
 function tocaEl(){var p=MU.el.play();if(p&&p.catch)p.catch(function(){musFaixa(0)})}
 function acertaSom(){
   if(!PREVIA)['lado','rod'].forEach(function(k){var q=QS[k],c=q.cam,z=c&&c.querySelector('video');if(!c||!q.x||!q.x.som)return;var u=mudoQ(q.x);if(z&&z.muted!==u)z.muted=u;if(c._yt)try{if(u)c._yt.mute();else c._yt.unMute()}catch(e){}});
-  if(!atual||!atual.som||PREVIA)return;var m=mudo(atual),v=$('midia').querySelector('video'),y=$('midia').lastChild;
+  if(!atual||!atual.som||PREVIA)return;var m=mudo(atual),v=$('midia').querySelector('video'),y=ytEl(),z=NAT&&natEl();
+  if(z&&z._m!==m){z._m=m;A.videoMudo(m)}
   if(v&&v.muted!==m)v.muted=m;
   if(y&&y._yt)try{if(y._yt.isMuted()!==m){if(m)y._yt.mute();else y._yt.unMute()}}catch(e){}
 }

@@ -170,6 +170,10 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     synchronized(this) { json(if (cfgFile.exists()) cfgFile.readText() else "{}").apply { addHeader("X-Rev", rev()) } }
                 uri == "/api/config" && session.method == Method.POST ->
                     saveConfig(session)
+                uri == "/api/exame" -> {
+                    val f = midia.acha((session.parms["f"] ?: "").substringAfterLast('/'))
+                    if (f.exists()) json(Exame.de(f, midia, session.parms["capa"] == "1").toString()) else notFound()
+                }
                 uri == "/api/upload" && session.method == Method.POST ->
                     upload(session)
                 uri == "/qrcode.js" -> script("qrcode.js")
@@ -359,7 +363,10 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
             }
             midia.fecha(tmp, name) ?: throw Exception("gravação")
         } catch (e: Exception) { tmp.delete(); return erro("O envio foi interrompido.") }
-        return json(JSONObject().put("url", "/media/$name").toString())
+        val o = JSONObject().put("url", "/media/$name")
+        // Vídeo novo: a própria TV diz se toca, e faz a capa quando o celular não conseguiu.
+        if (slot == "video" && q["nome"].isNullOrEmpty()) { val e = Exame.de(midia.acha(name), midia, q["capa"] == "1"); e.keys().forEach { o.put(it, e.get(it)) } }
+        return json(o.toString())
     }
 
     private fun cfg(): JSONObject = try { JSONObject(cfgFile.readText()) } catch (e: Exception) { JSONObject() }

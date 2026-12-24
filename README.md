@@ -26,6 +26,8 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
 - **Widgets por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
 - **Telas completas de Clima e Dólar:** entram na sequência do conteúdo, na horizontal e na vertical. Clima com a previsão de 3 dias; dólar comercial, turismo ou os dois.
+- **Vídeos no player do Android:** arquivos enviados, pasta na nuvem e Instagram tocam direto no chip da TV (H.264, HEVC, VP9 e outros que ela aceitar, até 4K e HDR). Ao enviar, a TV examina o arquivo e avisa se ele não toca ou vai pesar. Se faltar imagem em alguma TV, troque em **Ajustes > Manutenção > Player de vídeo**.
+- **YouTube** em até Full HD, sem legenda, título e canal. Se a internet falhar, baixa a qualidade sozinho. Todos os vídeos começam mudos.
 - **Notícia em tela cheia** com imagem, título e fonte, do RSS, manual ou das duas, uma por vez. Prontas para escolher: G1, R7, Canaltech, InfoMoney, Forbes, ge, Portal Leo Dias e Agência Brasil. O painel só lista as que respondem na TV. Aceita até 10 fontes de RSS. A ordem é livre, com as manuais em um ou mais lugares para revezar. A TV passa sempre para a próxima e lembra onde parou, mesmo ao reabrir. O QR Code da notícia completa é opcional.
 - **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Cada foto ou vídeo escolhe o seu.
 - **Tela inicial** com até 6 apps, Wi-Fi e Bluetooth reais. Ordem padrão: TV ao Vivo, YouTube, Netflix, Spotify, Arquivos e Google Drive.

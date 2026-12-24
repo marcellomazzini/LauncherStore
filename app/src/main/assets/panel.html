@@ -186,7 +186,7 @@ function cartao(x,i,n,k){
   const nl=x.t==='noticia'?noticiasDe(C,x,NOT&&NOT.itens):[],nt=nl[0],nq=new Set(nl.map(z=>z.t)).size,tt=nomeTipo(x),qual=tt+' '+(i+1),lendo=x.t==='noticia'&&!nt&&origemDe(x)!=='manual'&&fontesOk(C).length&&!(NOT&&NOT.itens);
   const cab=(x.t==='noticia'?'<span class="m'+(x.vis===false?' x':'')+'"'+(nt&&nt.img?' style="background-image:url(&quot;'+esc(encodeURI(decodeURI1(nt.img)))+'&quot;)"':'')+'>'+(nt&&nt.img?'':'NOTÍCIA')+'</span><span>'+(nt?esc(nt.t)+'<small>'+esc(nt.f||'Notícia manual')+(nq>1?' · mais '+(nq-1)+', uma por vez':'')+'</small>':tt+'<small>'+(lendo?'Carregando a notícia…':'Falta escolher a fonte ou escrever uma notícia')+'</small>')+'</span>':x.t==='clima'||x.t==='dolar'?'<span class="m'+(x.vis===false?' x':'')+'">'+(x.t==='clima'?'CLIMA':'DÓLAR')+'</span><span>'+tt+'<small>'+(x.t==='clima'?climaTx():dolarTx(x))+'</small></span>':mini(x,ruim)+'<span>'+tt+'<small>'+s+'</small></span>');
   let h='<div class="e'+(!k&&sel===x.id?' on':'')+'">'+(k?'<div class="ver">'+cab+'</div>':'<button type="button" class="ver" data-a="g.ver:'+i+'" aria-label="Ver na prévia: '+qual+'">'+cab+'</button>')+
-   '<div class="li">'+mover(p,r,n)+bt(x.vis===false?'Oculto':'Mostrando',p+'.vis:'+r,x.vis===false?'':'on','aria-pressed="'+(x.vis!==false)+'" style="min-height:44px"')+bi(X,p+'.tira:'+r,'Remover '+qual)+'</div>';
+   '<div class="li">'+mover(p,r,n)+bt(x.vis===false?'Mostrar':'Mostrando',p+'.vis:'+r,x.vis===false?'':'on','aria-pressed="'+(x.vis!==false)+'" style="min-height:44px"')+bi(X,p+'.tira:'+r,'Remover '+qual)+'</div>';
   if(x.t==='noticia'){const og=origemDe(x),n=C.noticias,mo=manuaisOk(C);
     h+='<div class="d">De onde vem a notícia</div>'+seg(3,[['rss','RSS'],['manual','Manual'],['duas','As duas']],og,p+'.og:'+r);
     if(og!=='manual'){const fs=fontesOk(C).map(nomeFonte).filter((v,q,l)=>l.indexOf(v)===q);h+=(fs.length?'<div class="d">Fontes: '+esc(fs.join(', '))+'</div>':'')+bt(fs.length?'Editar fontes de RSS':'Cadastrar uma fonte de RSS','ir.rss','','style="min-height:44px"')}
@@ -197,7 +197,7 @@ function cartao(x,i,n,k){
   if(x.t==='dolar')h+=seg(3,[['ambos','Os dois'],['com','Comercial'],['tur','Turismo']],x.dt||'ambos',p+'.dt:'+r);
   if(x.t!=='youtube'&&x.t!=='noticia')h+='<label class="li"><span style="white-space:nowrap">'+'QR Code'+'</span><select class="f" '+sl+'="'+cam+'.qr">'+op(0,'Nenhum',x.qr)+C.qrs.filter(qrBom).map(q=>op(q.id,q.t,x.qr)).join('')+'</select></label>';
   if(x.t==='foto'||x.t==='noticia'||x.t==='clima'||x.t==='dolar')h+='<div class="li"><span class="d" style="flex:1">Tempo na tela (segundos)</span>'+bi('−',p+'.menos:'+r,'Menos tempo')+'<input class="f" style="flex:none;width:76px;text-align:center" type="number" inputmode="numeric" min="1" max="600" '+(k?'data-e3="'+cam+'.seg"':'data-s="'+i+'"')+' value="'+esc(x.seg)+'" aria-label="Segundos na tela">'+bi('+',p+'.mais:'+r,'Mais tempo')+'</div>';
-  else h+='<div class="li"><span class="d" style="flex:1">Som do vídeo</span>'+bt(x.som?'Ligado':'Mudo',p+'.som:'+r,x.som?'on':'','aria-pressed="'+!!x.som+'" style="min-height:44px;width:120px"')+'</div>';
+  else h+=(x.t==='video'&&x.info?'<div class="d">'+esc(x.info)+'</div>':'')+(x.t==='video'&&x.aviso?'<div class="er">'+esc(x.aviso)+'</div>':'')+'<div class="li"><span class="d" style="flex:1">Som do vídeo</span>'+bt(x.som?'Ligado':'Mudo',p+'.som:'+r,x.som?'on':'','aria-pressed="'+!!x.som+'" style="min-height:44px;width:120px"')+'</div>';
   return h+'</div>';
 }
 /* sh: o lugar é em pé e só aceita Shorts. */
@@ -431,7 +431,7 @@ const PG={
     (C.ligar===false?'':precisaAdb()?'<div class="av"><b>Falta uma permissão nesta Fire TV.</b> Sem ela, a Amazon não deixa o app abrir sozinho. É a mesma que troca de playlist sem mostrar o player: libera uma vez e vale para os dois.</div>'+pcAdb(true):'<div class="d">Tudo pronto. Desligue e ligue a TV para testar.</div>')+
     '<div class="d">O botão Home do controle sempre vai para a tela da Amazon. Ela não deixa trocar o launcher. Para voltar, abra o TV Indoor nos seus apps.</div></div>';return '<div class="c">'+tit('Launcher padrão','Abre no lugar da tela original da TV')+bt('Usar este como padrão','def:set')+bt('Voltar ao launcher de fábrica','def:factory')+'<div class="d">A escolha aparece na TV. Confirme com o controle remoto.</div></div>'},
   armaz(){return PG.guardar()+PG.nuvem()},
-  manut(){return PG.agencia()+(AG&&AG.via==='agencia'?'<h2 style="margin:26px 4px 12px">Outras TVs</h2>':'')+PG.tvs()},
+  manut(){return PG.agencia()+(AG&&AG.via==='agencia'?'<h2 style="margin:26px 4px 12px">Outras TVs</h2>':'')+PG.tvs()+'<div class="c">'+tit('Player de vídeo','Para arquivos enviados, pasta na nuvem e Instagram')+seg(2,[['tv','Da TV'],['pagina','Da página']],C.player,'player')+'<div class="d">“Da TV” usa o chip de vídeo: mais formatos, melhor qualidade e sem travar. Se os vídeos ficarem sem imagem em alguma TV, use “Da página”.</div></div>'},
   chaves(){const po=PO||{},go=NV&&NV.chave,ab=(k,tem)=>!tem||ed[k];
     const salvo=(k,s)=>'<div class="li"><span style="flex:1;font-size:15px;font-weight:600;color:#187a35">'+s+'</span>'+bt('Trocar','k.troca:'+k,'','style="width:92px;min-height:44px"')+bi(X,'k.tira:'+k,'Remover')+'</div>',
       campo=(k,n)=>'<label>'+n+'<input class="f" id="k-'+k+'" autocomplete="off" autocapitalize="off" placeholder="Cole aqui"></label>'+bt('Salvar','k.salva:'+k,'p'),
@@ -623,11 +623,11 @@ function capa(file){return new Promise(fim=>{
   v.onseeked=()=>{const s=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*s)||1;c.height=Math.round(v.videoHeight*s)||1;c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(b=>sai({b,w:v.videoWidth,h:v.videoHeight}),'image/jpeg',.8)};
   v.src=u;v.load()})}
 function barra(t,p){const e=$('#env');e.style.display=t?'block':'none';if(t){e.firstChild.textContent=t;e.querySelector('i').style.width=Math.round((p||0)*100)+'%'}}
-function sobe(b,slot,ext,t){return new Promise((ok,no)=>{
+function sobe(b,slot,ext,t,mais){return new Promise((ok,no)=>{
   if(ESP&&b.size>ESP.livre-2e8){no(new Error('Não há espaço para este arquivo no local escolhido ('+tam(b.size)+').'));return}
-  const x=new XMLHttpRequest();x.open('POST','/api/upload?slot='+slot+'&ext='+ext);x.setRequestHeader('Content-Type','application/octet-stream');
+  const x=new XMLHttpRequest();x.open('POST','/api/upload?slot='+slot+'&ext='+ext+(mais||''));x.setRequestHeader('Content-Type','application/octet-stream');
   x.upload.onprogress=e=>{if(t)barra(t,e.loaded/e.total)};x.onerror=()=>no(new Error('O envio foi interrompido. Confira o Wi-Fi e tente de novo.'));
-  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(j.url)ok(j.url);else no(new Error(j.error||'Não foi possível enviar.'))};x.send(b)})}
+  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(j.url)ok(mais?j:j.url);else no(new Error(j.error||'Não foi possível enviar.'))};x.send(b)})}
 let aoEscolher=null;
 function escolhe(acc,varios,f){const a=$('#arq');a.value='';a.accept=acc;a.multiple=!!varios;aoEscolher=f;a.click()}
 $('#arq').onchange=async e=>{const l=[].slice.call(e.target.files),f=aoEscolher;if(!l.length||!f)return;
@@ -642,8 +642,8 @@ async function addFotos(l,k){let erros=[];for(let i=0;i<l.length;i++){const t='E
     const x={id:novoId(),t:'foto',nome:nomeDe(l[i]),url,thumb,w:r.w,h:r.h,seg:10,vis:true,qr:0};entrou(x,k)}catch(e){erros.push(l[i].name+': '+e.message)}}
   if(erros.length)throw new Error(erros.join('\n'))}
 async function addVideos(l,k){let erros=[];for(let i=0;i<l.length;i++){const t='Enviando vídeo '+(i+1)+' de '+l.length+' ('+tam(l[i].size)+')…';barra(t,0);
-  try{const cp=await capa(l[i]);const ext=(/\.([a-z0-9]+)$/i.exec(l[i].name)||[0,'mp4'])[1].toLowerCase();const url=await sobe(l[i],'video',ext,t);let thumb='';if(cp.b)try{thumb=await sobe(cp.b,'mini','jpg')}catch(e){}
-    const x={id:novoId(),t:'video',nome:nomeDe(l[i]),url,thumb,w:cp.w||0,h:cp.h||0,som:false,vis:true,qr:0};entrou(x,k);if(cp.ruim)erros.push(l[i].name+': foi enviado, mas pode não tocar na TV. O formato mais seguro é MP4 (H.264).')}catch(e){erros.push(l[i].name+': '+e.message)}}
+  try{const cp=await capa(l[i]);const ext=(/\.([a-z0-9]+)$/i.exec(l[i].name)||[0,'mp4'])[1].toLowerCase();const j=await sobe(l[i],'video',ext,t,'&capa='+(cp.b?0:1)),url=j.url;let thumb=j.thumb||'';if(cp.b)try{thumb=await sobe(cp.b,'mini','jpg')}catch(e){}
+    const x={id:novoId(),t:'video',nome:nomeDe(l[i]),url,thumb,w:cp.w||j.w||0,h:cp.h||j.h||0,info:j.info||'',aviso:j.aviso||'',ruim:!!j.ruim,som:false,vis:true,qr:0};entrou(x,k);if(j.aviso)erros.push(l[i].name+': '+j.aviso)}catch(e){erros.push(l[i].name+': '+e.message)}}
   if(erros.length)throw new Error(erros.join('\n'))}
 /* ---------- ações ---------- */
 const troca=(l,i,d)=>{const k=i+d;if(k<0||k>=l.length)return;const a=l[k];l[k]=l[i];l[i]=a};
@@ -656,7 +656,7 @@ const confirma=x=>confirm('Remover '+({foto:'esta foto',video:'este vídeo',yout
 const dq=v=>{const p=String(v).split('.');return [onde(p[0]).l,+p[1],p[0]]};
 const dv=(k,f)=>v=>{f(v);pag5();return 1};
 function poeItem(v,k){
-  if(v==='foto')escolhe('image/*',true,l=>addFotos(l,k));else if(v==='video')escolhe('video/*',true,l=>addVideos(l,k));
+  if(v==='foto')escolhe('image/*',true,l=>addFotos(l,k));else if(v==='video')escolhe('video/*,.mp4,.mov,.m4v,.mkv,.webm,.avi,.ts,.3gp,.mpg',true,l=>addVideos(l,k));
   else if(v==='insta'){ig=ig&&ig.k===(k||'')?null:{k:k||'',itens:[],m:[],l:'',e:'',depois:'',lendo:false};yt=null;if(ig)igLe();refaz(k)}
   else if(v==='yt'){yt=yt&&(yt.k||'')===(k||'')?null:{l:'',e:'',k:k||''};ig=null;refaz(k);if(yt)$('#ytl').focus()}
   else if(v==='clima'||v==='dolar'){const x={id:novoId(),t:v,nome:v==='clima'?'Clima':'Dólar',seg:12,vis:true,qr:0};onde(k).l.push(x);if(!k)sel=x.id;refaz(k);if(v==='dolar')dolarSt();else climaSt();return 1}
@@ -684,6 +684,7 @@ const AC={
   'ag.live':c=>{agL=txt($('#agv').value);agFaz({acao:'live',cmd:c,link:agL,ids:AG.tvs.filter(t=>agM[t.id]).map(t=>t.id)}).then(j=>{agR=j?(c==='entrar'?'Entraram ao vivo: ':'Encerradas: ')+j.n+' de '+j.de+(j.n<j.de?'. As outras não responderam.':''):agE;agE='';pag4()});return 2},
   'ag.acesso':v=>{if(v==='agencia'&&!confirm('Bloquear o painel no Wi-Fi da loja? Só a agência poderá mudar esta TV.'))return 2;agFaz({acao:'acesso',so:v==='agencia'});return 2},
   'ir.nome':()=>{$('[data-aba="4"]').click();abreAj('manut');setTimeout(()=>{const e=$('[data-p="tvNome"]');if(e){e.scrollIntoView({block:'center'});e.focus({preventScroll:true})}},400);return 2},
+  player:v=>{C.player=v;pag4()},
   'ir.chaves':()=>{$('[data-aba="4"]').click();abreAj('chaves');return 2},
   'k.troca':k=>{ed[k]=!ed[k];pag4();return 2},'k.tira':k=>{if(confirm('Remover esta chave da TV? As funções que dependem dela param.'))guardaChave(k,'').catch(()=>{});return 2},
   'k.salva':k=>{const v=txt($('#k-'+k).value);if(v)guardaChave(k,v).catch(()=>{});return 2},
@@ -784,6 +785,13 @@ const limpo=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9+]/g,'');
 function daBib(x){const n=limpo(x.name).replace(/(androidtv|fortv|tv)$/,'');const l=LIB.find(l=>{const m=limpo(l[0]);return limpo(x.name)===m||n===m||n===m.replace(/tv$/,'')});return l?l[1]:'original'}
 /* ---------- rede ---------- */
 async function estadoTv(){ST=Object.assign(ST,await(await fetch('/api/status',{cache:'no-store'})).json());}
+/* Vídeos enviados antes da 1.9: a TV examina uma vez e o painel passa a mostrar o formato, a capa que faltava e se vai travar. */
+let examinando=false;
+async function examina(){
+  if(examinando)return;examinando=true;let mudei=false;
+  try{for(const x of [].concat(C.galeria,C.div.q.lado.itens,C.div.q.rod.itens,...C.prog.map(p=>p.itens)).filter(x=>x.t==='video'&&x.info===undefined&&/^\/media\//.test(x.url||''))){
+    const j=await pj('/api/exame?f='+encodeURIComponent(x.url)+(x.thumb?'':'&capa=1'));x.info=j.info||'';x.aviso=j.aviso||'';x.ruim=!!j.ruim;if(!x.thumb&&j.thumb)x.thumb=j.thumb;if(!x.w&&j.w){x.w=j.w;x.h=j.h}mudei=true}}catch(e){}
+  examinando=false;if(mudei){if(!digita()){pag1();pagProg()}mudou()}}
 async function espaco(){try{ESP=await(await api('/api/espaco')).json();if(!document.activeElement.matches('#s1 input'))pag1()}catch(e){}}
 async function climaSt(){if(!txt(C.cidade))return;try{CLI=await(await fetch('/api/clima',{cache:'no-store'})).json();estados();previa(true);if(!digita()){pag1();pagProg()}}catch(e){}}
 async function noticia(){NOT=null;if(!fontesOk(C).length)return;await new Promise(r=>setTimeout(r,1200));try{NOT=await(await fetch('/api/noticias',{cache:'no-store'})).json();$$('[data-rfs]').forEach(e=>{const f=C.noticias.fontes[+e.dataset.rfs];if(f)e.innerHTML=fSt(f)});if(!digita()){pag1();pagProg()}}catch(e){}}
@@ -796,7 +804,7 @@ async function abre(){
     try{PO=await pj('/api/posts');LV=await pj('/api/live')}catch(e){}
     APPS=(await(await api('/api/apps')).json()).sort((a,b)=>a.name.localeCompare(b.name));
     const novo=!C.apps;if(novo)C.apps=appsPadrao(APPS).map(a=>Object.assign(a,{id:novoId()}));
-    carregado=true;sit(true);tudo();previa(true);if(novo)salva();espaco();climaSt();dolarSt();noticia();novidade();vivo();presenca().then(agTopo)
+    carregado=true;sit(true);tudo();previa(true);if(novo)salva();espaco();climaSt();dolarSt();noticia();novidade();setTimeout(examina,2500);vivo();presenca().then(agTopo)
   }catch(e){sit(false);setTimeout(abre,3000)}
 }
 abre();

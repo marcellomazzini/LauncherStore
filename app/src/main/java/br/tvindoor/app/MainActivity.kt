@@ -33,6 +33,7 @@ class MainActivity : Activity() {
         Actions.homeSettings(this)
     }
     private lateinit var web: WebView
+    private lateinit var video: Video
     private var askedBt = false
     private val home = "http://127.0.0.1:8090/tv"
 
@@ -41,8 +42,8 @@ class MainActivity : Activity() {
         inst = this
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         web = WebView(this)
-        web.setBackgroundColor(Color.BLACK)
-        web.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        // Fundo transparente: o vídeo toca atrás da página. Sem camada extra, para o YouTube não ser desenhado duas vezes.
+        web.setBackgroundColor(Color.TRANSPARENT)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         // A página ocupa exatamente a tela, em HD, Full HD ou 4K, sem zoom nem fonte aumentada pelo sistema.
@@ -62,7 +63,10 @@ class MainActivity : Activity() {
         }
         web.isFocusable = true
         web.isFocusableInTouchMode = true
-        setContentView(web)
+        val raiz = android.widget.FrameLayout(this); raiz.setBackgroundColor(Color.BLACK)
+        video = Video(this, raiz)
+        raiz.addView(web, android.widget.FrameLayout.LayoutParams(-1, -1))
+        setContentView(raiz)
         web.requestFocus()
         web.loadUrl(home)
         // Até o Android 10, gravar na pasta Downloads pede permissão. Do 11 em diante, não.
@@ -103,11 +107,12 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra("volta", false) == true) return // voltou sozinho depois de abrir a música
         web.evaluateJavascript("if(window.irInicio)irInicio()", null)
     }
-    override fun onDestroy() { try { unregisterReceiver(pendrive) } catch (e: Exception) { }; if (inst === this) inst = null; super.onDestroy() }
+    override fun onDestroy() { try { unregisterReceiver(pendrive) } catch (e: Exception) { }; video.para(0); if (inst === this) inst = null; super.onDestroy() }
     @Volatile var naFrente = false
     override fun onPause() {
         naFrente = false
         web.evaluateJavascript("if(window.aoSair)aoSair()", null)
+        video.pausa()
         web.onPause(); super.onPause()
     }
 
@@ -166,6 +171,19 @@ class MainActivity : Activity() {
                 .firstOrNull()?.hostAddress ?: ""
         } catch (e: Exception) { "" }
 
+        /** onde: "esquerda,topo,largura,altura", de 0 a 1 da tela. */
+        private fun lugar(s: String): DoubleArray = s.split(",").map { it.toDoubleOrNull() ?: 0.0 }.toDoubleArray().let { if (it.size == 4) it else doubleArrayOf(0.0, 0.0, 1.0, 1.0) }
+        @JavascriptInterface fun videoAbre(n: Int, url: String, onde: String, giro: Int, cobre: Boolean, mudo: Boolean, cor: String) {
+            val nome = url.substringBefore('?').substringAfterLast('/')
+            runOnUiThread { video.abre(n, nome, lugar(onde), giro, cobre, mudo, cor) }
+        }
+        @JavascriptInterface fun videoLugar(onde: String) { runOnUiThread { video.move(lugar(onde)) } }
+        @JavascriptInterface fun videoMudo(sim: Boolean) { runOnUiThread { video.mudo(sim) } }
+        @JavascriptInterface fun videoPausa() { runOnUiThread { video.pausa() } }
+        /** Devolve false quando o vídeo se perdeu e precisa ser aberto de novo. */
+        @JavascriptInterface fun videoToca(): Boolean { runOnUiThread { video.toca() }; return video.vivo }
+        @JavascriptInterface fun videoDeNovo() { runOnUiThread { video.deNovo() } }
+        @JavascriptInterface fun videoPara(n: Int) { runOnUiThread { video.para(n) } }
         @JavascriptInterface fun tocando(sim: Boolean) { tocando = sim }
         @JavascriptInterface fun musicaAbre(fonte: String, link: String) { runOnUiThread { Musica.abre(this@MainActivity, fonte, link) } }
         @JavascriptInterface fun musicaTroca(fonte: String, link: String) { runOnUiThread { Musica.troca(this@MainActivity, fonte, link) } }
