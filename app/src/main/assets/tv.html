@@ -443,7 +443,7 @@ function toca(x){
   vez++;var n=vez,velho=$('midia').lastChild,mesmo=atual&&atual.id===x.id&&lista().length===1;
   limpaTimers();musAntes(x);outraNot(x);
   var ch=JSON.stringify([x,x.t==='noticia'?noticiaDe(x):x.t==='clima'?clima:x.t==='dolar'?dolar:0]);
-  if(mesmo&&(x.t==='foto'||x.t==='demo'||pagina(x))&&velho&&velho._t===x.t&&velho._k===ch){atual=x;sobrepoe();agenda(x,n);return}
+  if(mesmo&&(x.t==='foto'||x.t==='demo'||pagina(x))&&velho&&velho._t===x.t&&velho._k===ch&&velho.style.visibility!=='hidden'){atual=x;sobrepoe();agenda(x,n);return}
   var el=document.createElement('div');el.className='camada';el._t=x.t;el._k=ch;
   /* TVs simples só decodificam um vídeo por vez: solta o anterior antes de abrir outro. */
   var pesado=function(t){return t==='video'||t==='youtube'};
@@ -453,7 +453,8 @@ function toca(x){
     if(n!==vez||pronto)return;pronto=true;falhas=0;if(dividida())monta();
     el.style.visibility='visible';
     var de={fade:{opacity:0},lado:{transform:'translateX(100%)'},cima:{transform:'translateY(100%)'},zoom:{opacity:0,transform:'scale(1.2)'}}[C.trans];
-    var fim=function(){var m=$('midia');while(m.firstChild&&m.firstChild!==el)solta(m.firstChild)};
+    /* Se outra tela já entrou no lugar desta, não há o que limpar: apagaria a nova e ficaria tudo preto. */
+    var fim=function(){var m=$('midia');if(el.parentNode!==m)return;while(m.firstChild&&m.firstChild!==el)solta(m.firstChild)};
     if(de&&el.animate&&(velho||C.trans!=='nenhuma')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
       var a=el.animate([de,{opacity:1,transform:'none'}],{duration:800,easing:'cubic-bezier(.22,.8,.3,1)'});a.onfinish=fim;setTimeout(fim,1200)}
     else fim();
@@ -464,6 +465,8 @@ function toca(x){
     var im=new Image();im.onload=function(){entra();if(n===vez)agenda(x,n)};im.onerror=function(){if(n===vez)falhou()};im.src=x.url;im.style.objectFit=encaixe(x);el.appendChild(im);
   }else if(x.t==='video'){
     var v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.muted=mudo(x);v.autoplay=true;v.preload='auto';v.style.objectFit=encaixe(x);
+    /* O iPhone pode segurar o vídeo da prévia (economia de bateria): a miniatura aparece no lugar. */
+    if(PREVIA&&x.thumb){v.poster=x.thumb;var im3=new Image();im3.onload=entra;im3.src=x.thumb}
     v.onloadeddata=entra;v.onended=function(){if(n===vez){if(PREVIA&&!roda){v.currentTime=0;v.play();return}proximo()}};v.onerror=function(){if(n===vez)falhou()};
     v.src=x.url;el.appendChild(v);var pr=v.play();if(pr&&pr.catch)pr.catch(function(){v.muted=true;v.play().catch(function(){})});
     var ult=-1,par=0;vigia=setInterval(function(){if(n!==vez||congelado)return;if(v.currentTime===ult){if(++par>=15)falhou()}else{par=0;ult=v.currentTime}},1000);
@@ -700,7 +703,7 @@ function aplica(t){
 if(!PREVIA)fetch('/api/apps').then(function(r){return r.json()}).catch(function(){return []}).then(function(l){INST=l;if(!C.apps&&tela==='home')desenhaHome()});
 function carrega(){fetch('/api/config',{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){if(t!==bruto){var p=!bruto;aplica(t);if(p)comeca()}}).catch(function(){})}
 function puxaClima(){if(!txt(C.cidade))return;var q=C.cidade;fetch('/api/clima',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(q!==C.cidade)return;var a=JSON.stringify(clima);clima=j;if(a!==JSON.stringify(j)){if(tela==='home'&&!PREVIA)desenhaHome();else sobrepoe()}if(j.erro)setTimeout(puxaClima,65000)}).catch(function(){})}
-function puxaNoticias(){if(!fontesOk(C).length){noticias=[];return}fetch('/api/noticias',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){noticias=j.itens||[];sobrepoe();if(PREVIA&&atual&&atual.t==='noticia')toca(atual)}).catch(function(){})}
+function puxaNoticias(){if(!fontesOk(C).length){noticias=[];return}fetch('/api/noticias',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){noticias=j.itens||[];sobrepoe();if(PREVIA&&atual){if(atual.t==='noticia')toca(atual);else if(atual.t==='demo'&&lista().length)toca(lista()[0])}}).catch(function(){})}
 setInterval(function(){if(!pausado)puxaClima()},600000);setInterval(function(){if(!pausado)puxaNoticias()},300000);
 function status(){if(!A||!A.status||tela!=='home')return;try{var j=JSON.parse(A.status());if(JSON.stringify(j)!==JSON.stringify(est)){est=j;desenhaHome()}}catch(e){}}
 setInterval(status,4000);
