@@ -466,7 +466,7 @@ function toca(x){
   }else if(x.t==='video'){
     var v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.muted=mudo(x);v.autoplay=true;v.preload='auto';v.style.objectFit=encaixe(x);
     /* O iPhone pode segurar o vídeo da prévia (economia de bateria): a miniatura aparece no lugar. */
-    if(PREVIA&&x.thumb){v.poster=x.thumb;var im3=new Image();im3.onload=entra;im3.src=x.thumb}
+    if(PREVIA&&x.thumb){el.style.background='#000 url("'+x.thumb.replace(/["\\\n]/g,encodeURIComponent)+'") center/'+encaixe(x)+' no-repeat';v.style.background='none';var im3=new Image();im3.onload=entra;im3.src=x.thumb}
     v.onloadeddata=entra;v.onended=function(){if(n===vez){if(PREVIA&&!roda){v.currentTime=0;v.play();return}proximo()}};v.onerror=function(){if(n===vez)falhou()};
     v.src=x.url;el.appendChild(v);var pr=v.play();if(pr&&pr.catch)pr.catch(function(){v.muted=true;v.play().catch(function(){})});
     var ult=-1,par=0;vigia=setInterval(function(){if(n!==vez||congelado)return;if(v.currentTime===ult){if(++par>=15)falhou()}else{par=0;ult=v.currentTime}},1000);
