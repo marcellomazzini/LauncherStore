@@ -152,6 +152,7 @@ button:focus{outline:0}
 #con{background:#000;padding:0 160px;align-items:center;justify-content:space-between}
 .v #con{flex-direction:column;justify-content:center;padding:0 90px}
 #con .l{flex:1;min-width:0;margin-right:120px}.v #con .l{flex:none;margin:0 0 80px}
+#clg{position:absolute;right:100px;top:64px}.v #clg{right:70px;top:70px}#clg img{display:block;height:60px;max-width:300px;object-fit:contain;object-position:right center}
 #con h1{margin:0;font-size:112px;line-height:1;letter-spacing:-3px}
 #con p{margin:36px 0;font-size:38px;font-weight:500;line-height:1.4;color:#d2d2d7}#con p.s{font-size:30px}
 #url{display:inline-block;padding:20px 40px;border-radius:24px;background:#d6d6da;color:#111113;font-size:54px;font-weight:700;letter-spacing:-1px}
@@ -171,7 +172,7 @@ button:focus{outline:0}
   <div id="vivo" class="cheio tela" style="background:#000"></div>
   <div id="novo" class="cheio tela"><div><h1 class="t" id="nvT"></h1><p id="nvP"></p><button class="bt" id="nvS">Atualizar agora</button><button class="bt" id="nvN">Depois</button><small id="nvV"></small></div></div>
   <div id="menu" class="cheio tela"><div><h1 class="t">Ajustes</h1><div id="ml"></div></div></div>
-  <div id="con" class="cheio tela"><div class="l"><h1 class="t">Conecte seu celular</h1><p>Com o celular no mesmo Wi-Fi da TV, aponte a câmera para o QR code ou abra este endereço no navegador:</p><div id="url"></div><p class="s" id="cs">Esta tela fecha sozinha quando o celular conectar.</p><button class="bt" id="fecha">Fechar</button></div><div id="qrc"></div><div id="ver"></div></div>
+  <div id="con" class="cheio tela"><div id="clg"></div><div class="l"><h1 class="t">Conecte seu celular</h1><p>Com o celular no mesmo Wi-Fi da TV, aponte a câmera para o QR code ou abra este endereço no navegador:</p><div id="url"></div><p class="s" id="cs">Esta tela fecha sozinha quando o celular conectar.</p><button class="bt" id="fecha">Fechar</button></div><div id="qrc"></div><div id="ver"></div></div>
 
 </div></div>
 <script src="/qrcode.js"></script><script src="/comum.js"></script>
@@ -179,9 +180,9 @@ button:focus{outline:0}
 var $=function(i){return document.getElementById(i)},A=window.Android;
 var PREVIA=/[?&]previa=1/.test(location.search);
 var INST=null,C=padrao({}),bruto='',tela='',clima={},noticias=[],vazio=true,pausado=false;
-var ARTE='<img class="arte" alt="" src="/lib/tela-inicial.webp">';
-/* A marca da tela inicial é fixa. O logotipo do cliente aparece só na propaganda. */
-var MARCA='<div class="marca"><img src="/lib/marketingzzini.webp" alt="Marketingzzini"></div>';
+function arte(){return '<img class="arte" alt="" src="'+esc(C.ag.capa||'/lib/tela-inicial.webp')+'">'}
+/* A marca da tela inicial é a da agência (painel, em Manutenção). O logotipo do cliente aparece só na propaganda. */
+function logoAg(){return '<img src="'+esc(C.ag.logo||'/lib/marketingzzini.webp')+'" alt="Logotipo">'}
 
 /* ---------- player de vídeo da TV ---------- */
 var NAT=!PREVIA&&!!(A&&A.videoAbre),NAO={},NEV=null;
@@ -278,7 +279,7 @@ function icones(){
 function guardaFoco(fn){var a=document.activeElement,id=a&&a.id,pk=a&&a.getAttribute&&a.getAttribute('data-i');fn();if(tela!=='home')return;var n=(id&&$(id))||(pk&&document.querySelector('.tile[data-i="'+pk+'"]'));if(n)n.focus()}
 function desenhaHome(){
   guardaFoco(function(){
-    var v=ehV(C),marca=MARCA;
+    var v=ehV(C),marca='<div class="marca">'+logoAg()+'</div>';
     var re='<div class="hr"><b data-h></b><span data-d="g"></span></div>',pi='<div class="pill">'+icones()+'</div>',c=wx();
     $('topos').innerHTML=v?'<div class="topo">'+marca+pi+'</div><div class="topo">'+re+c+'</div>':'<div class="topo">'+marca+c+re+pi+'</div>';
     $('bW').onclick=function(){A&&A.wifi()};if($('bB'))$('bB').onclick=function(){A&&A.bluetooth()};
@@ -286,7 +287,7 @@ function desenhaHome(){
     $('bC').onclick=conectar;$('bA').onclick=abreMenu;
     var des=corOk(C.cores.destaque)?C.cores.destaque:CORES.destaque,tx=lum(des)>.2?'#111113':'#fff';
     var b=$('play');b.style.background=des;b.style.color=tx;b.innerHTML='<svg width="40" height="44" viewBox="0 0 40 44"><path d="M4 3L37 22L4 41Z" fill="'+tx+'"/></svg>Iniciar propaganda';
-    if(!$('mini').firstChild)$('mini').innerHTML=ARTE;
+    if($('mini')._s!==C.ag.capa){$('mini')._s=C.ag.capa;$('mini').innerHTML=arte()}
     var ap=(C.apps||(INST?appsPadrao(INST):[])).filter(function(a){return a.pkg}).slice(0,6);
     $('dock').style.display=ap.length?'flex':'none';
     $('dock').innerHTML=ap.map(function(a,i){
@@ -312,7 +313,7 @@ function linhas(){
   if(est.bt!=='sem')l.push(['bt','Bluetooth',est.btNome?'Conectado: '+est.btNome:est.bt==='conectado'?'Conectado':est.bt==='desligado'?'Desligado':'Nenhuma caixa conectada',s('<path d="M7 7.500L16.500 16.500L12 21V3L16.500 7.500L7 16.500"/>')]);
   if(!est.fire)l.push(['casa','Launcher padrão','Abrir o TV Indoor junto com a TV',s('<path d="M4 11l8-7 8 7v8.500a1 1 0 01-1 1h-4.500v-6h-5v6H5a1 1 0 01-1-1z"/>')]);
   l.push(['nova','Atualização',avNova||'Procurar versão nova',s('<path d="M20 12a8 8 0 11-2.300-5.700M20 3.500v4h-4"/>')]);
-  l.push(['tv','Configurações da TV',est.fire?'Da Fire TV. Voltar retorna para cá':'Do próprio Android. Voltar retorna para cá',s('<rect x="2.500" y="4" width="19" height="13" rx="2"/><path d="M8 21h8"/>')]);
+  l.push(['tv','Configurações da TV','',s('<rect x="2.500" y="4" width="19" height="13" rx="2"/><path d="M8 21h8"/>')]);
   l.push(['volta','Voltar','Para a tela inicial',s('<path d="M20 12H5M11 6l-6 6 6 6"/>')]);
   return l;
 }
@@ -530,7 +531,7 @@ function toca(x){
       entra();if(n===vez)agenda(x,n)};
     if(d.img){var i2=new Image(),feito=false,ok=function(u){if(!feito){feito=true;mostraN(u)}};i2.onload=function(){ok(d.img)};i2.onerror=function(){ok('')};i2.src=d.img;setTimeout(function(){ok('')},8000)}else mostraN('');
   }else if(x.t==='clima'||x.t==='dolar'){el.innerHTML=x.t==='clima'?telaClima():telaDolar(x);entra();agenda(x,n)}
-  else{el.innerHTML='<div class="cheio demo">'+ARTE+'</div>';entra();agenda({seg:10},n)}
+  else{el.innerHTML='<div class="cheio demo">'+arte()+'</div>';entra();agenda({seg:10},n)}
   if(x.post&&(x.t==='foto'||x.t==='video'))inteiro(el,x);
   $('midia').appendChild(el);
   if(x.t==='foto')relogio=setTimeout(function(){if(n===vez&&!pronto)falhou()},20000);
@@ -1133,7 +1134,7 @@ var visto=null,olha=0,segredo='';
 function teclaSegredo(k){segredo=(segredo+k).slice(-6);if(segredo!=='UUDDLR')return;segredo='';fetch('/api/agencia',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:'{"acao":"liberar"}'}).then(function(){$('cs').textContent='Pronto: o painel abre pelo Wi-Fi.'}).catch(function(){})}
 function pega(){return fetch('/api/status',{cache:'no-store'}).then(function(r){return r.json()})}
 function conectar(){
-  parar();mostra('con');
+  parar();mostra('con');$('clg').innerHTML=logoAg();
   var ip=A?A.ip():location.hostname,u='http://'+(ip||'sem-rede')+':8090';
   $('url').textContent=ip?u.replace('http://',''):'Conecte a TV ao Wi-Fi';
   $('qrc').style.display=ip?'block':'none';$('qrc').innerHTML=qrSvg(u+'/');

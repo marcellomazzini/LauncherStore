@@ -44,7 +44,9 @@ object Exame {
             val lado = minOf(w, h)
             val info = (if (lado >= 2000) "4K" else if (lado >= 1400) "2K" else if (lado >= 1000) "Full HD" else if (lado >= 700) "HD" else "$w x $h") +
                 (if (fps > 0) ", $fps quadros" else "") + ", " + (NOMES[mime] ?: mime.removePrefix("video/"))
-            o.put("w", w).put("h", h).put("info", info)
+            val seg = try { if (t.containsKey(MediaFormat.KEY_DURATION)) t.getLong(MediaFormat.KEY_DURATION) / 1e6 else 0.0 } catch (x: Exception) { 0.0 }
+            val mbps = if (seg > .5) Math.round(f.length() * 8 / seg / 1e5) / 10.0 else 0.0
+            o.put("w", w).put("h", h).put("mbps", mbps).put("info", info)
             if (algum == null) o.put("ruim", true).put("aviso", "O chip desta TV não toca este vídeo ($info). Envie em Full HD, MP4 (H.264).")
             else if ((cheio == null || Aparelho.lento(algum)) && w * h > 1280 * 720) o.put("aviso", "Este vídeo é pesado para esta TV ($info) e pode travar. Em Full HD com 30 quadros fica liso.")
         } finally { e.release() }

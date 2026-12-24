@@ -12,7 +12,7 @@ var SEIS=[
 function simples(s){s=String(s||'').toLowerCase();if(s.normalize)s=s.normalize('NFD');return s.replace(/[^a-z0-9]/g,'')}
 function achaApp(p,apps){var i,j;for(i=0;i<p[3].length;i++)for(j=0;j<apps.length;j++)if(apps[j].pkg===p[3][i])return p[3][i];for(j=0;j<apps.length;j++)if(p[4].test(simples(apps[j].name)))return apps[j].pkg;return ''}
 function appsPadrao(apps){return SEIS.map(function(p,i){return {id:i+1,pkg:achaApp(p,apps)||p[2],nome:p[0],ic:p[1]}})}
-var FONTES={ultimas:'Agência Brasil',economia:'Agência Brasil',esportes:'Agência Brasil',g1:'G1',r7:'R7',canaltech:'Canaltech',infomoney:'InfoMoney',forbes:'Forbes',ge:'ge',leodias:'Portal Leo Dias'};
+var FONTES={ultimas:'Agência Brasil',economia:'Agência Brasil',esportes:'Agência Brasil',g1:'G1',canaltech:'Canaltech',infomoney:'InfoMoney',forbes:'Forbes',ge:'ge',leodias:'Portal Leo Dias'};
 /* Rádios favoritas, com o link de compartilhar do TuneIn. */
 var RADIOS=[['Classic Pan','seUu3'],['Antena 1','seAGM'],['Alpha','seldb'],['Scalla','seIod'],['Nova Brasil','selgc'],['Rock 89','seFet'],['Kiss','sekHv'],['Jovem Pan','seO42'],['Metropolitana','sekUX'],['Mix','seFER'],['Disney','sfy8p'],['Energia 97','sepNn'],['Gazeta','sekVI'],['Nativa','seO65'],['Band','sez7X'],['Transcontinental','selXA']];
 function radioNome(l){for(var i=0;i<RADIOS.length;i++)if(new RegExp('tun\\.in/'+RADIOS[i][1]+'$').test(txt(l)))return RADIOS[i][0];return ''}
@@ -54,10 +54,11 @@ function padrao(c){
   if(c.tema!=='dividida')c.tema='cheia';
   var dv=c.div=Object.assign({lado:'dir',larg:25,rod:true,alt:25,canto:'lado'},c.div||{}),dq=dv.q||{};dv.q={};
   ['lado','rod'].forEach(function(k){dv.q[k]=Object.assign({tipo:'midia',ajuste:'cover',qr:0,trans:'fade'},dq[k]||{});dv.q[k].itens=(dv.q[k].itens||[])});
-  if(c.tvNome===undefined)c.tvNome='';if(c.avisar===undefined)c.avisar=true;if(c.player!=='pagina')c.player='tv';
+  if(c.tvNome===undefined)c.tvNome='';if(c.avisar===undefined)c.avisar=true;if(c.player!=='pagina')c.player='tv';c.ag=Object.assign({logo:'',capa:''},c.ag||{});
   var it={logo:'tl',relogio:'tc',clima:'tr',noticias:'bl',qr:'bc',insta:'br',dolar:'tr'},o=c.itens||{};c.itens={};
   for(var n in it)c.itens[n]=Object.assign({on:false,pos:it[n]},o[n]||{});
   /* A lista de fontes é também a ordem. As manuais são uma linha dela, que pode aparecer mais de uma vez para revezar. */
+  nt.fontes=nt.fontes.filter(function(f){return f.r!=='r7'}); /* o R7 parou de responder */
   if(!nt.fontes.some(function(f){return f.r==='manual'}))nt.fontes.push({id:'man',r:'manual'});
   /* Até a 1.7 tudo começava só com RSS e as manuais nunca apareciam. */
   if(!nt.v){nt.v=2;if(nt.modo!=='manual')nt.modo='duas';

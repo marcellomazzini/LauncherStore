@@ -392,7 +392,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     /** Quais fontes prontas abrem nesta TV: o painel só oferece as que respondem com notícias. */
     private fun testaFontes(): JSONObject {
         val ok = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
-        listOf("g1", "r7", "canaltech", "infomoney", "forbes", "ge", "leodias", "ultimas", "economia", "esportes")
+        listOf("g1", "canaltech", "infomoney", "forbes", "ge", "leodias", "ultimas", "economia", "esportes")
             .map { f -> Thread { ok[f] = online.testa(rssUrls(f, "")) }.apply { start() } }.forEach { it.join() }
         return JSONObject(ok as Map<*, *>)
     }
@@ -403,7 +403,6 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
             "" -> emptyList()
             "g1" -> listOf("https://g1.globo.com/rss/g1/", "https://pox.globo.com/rss/g1/")
             "ge" -> listOf("https://pox.globo.com/rss/ge/", "https://ge.globo.com/rss/ge/")
-            "r7" -> listOf("https://noticias.r7.com/feed.xml")
             "canaltech" -> listOf("https://feeds2.feedburner.com/canaltechbr", "https://feeds.feedburner.com/canaltechbr")
             "infomoney" -> listOf("https://www.infomoney.com.br/feed/")
             "forbes" -> listOf("https://forbes.com.br/feed/", "https://forbes.com.br/feed")
