@@ -188,7 +188,7 @@ let CN=null;
 const fSt=f=>{
   const e=NOT&&(NOT.fontes||[]).find(z=>z.id===f.id);if(!fontesOk(C).includes(f))return '';if(!NOT)return '<div class="d">Consultando…</div>';if(!e)return '';if(e.erro)return '<div class="er">'+esc(e.erro)+'</div>';
   const c=CN&&(CN.fontes||[]).find(z=>z.id===f.id&&z.n>0),h=C.noticias.volta;if(!c)return '<div class="d">'+e.n+(e.n===1?' notícia':' notícias')+' na lista</div>';
-  const per=!h?'':h===1?' na última hora':' nas últimas '+h+' horas',fim=c.p>=c.n;
+  const per=!h?'':h<1?' nos últimos 30 minutos':h===1?' na última hora':' nas últimas '+h+' horas',fim=c.p>=c.n;
   return '<div class="d"><b>Mostrou '+c.p+' de '+c.n+'</b>'+per+'</div><div class="pg" role="img" aria-label="'+c.p+' de '+c.n+'"><i style="width:'+Math.round(c.p/c.n*100)+'%"></i></div>'+
     (fim?'<div class="d">Todas já passaram. '+(h&&c.volta?'A primeira volta às '+hm(c.volta)+', ou antes se sair uma nova.':'Esperando sair uma nova.')+'</div>':c.ult?'<div class="d">Última: '+esc(c.ult)+', às '+hm(c.em)+'</div>':'<div class="d">Ainda não mostrou nenhuma</div>')};
 const fStTodas=()=>$$('[data-rfs]').forEach(e=>{const f=C.noticias.fontes[+e.dataset.rfs],h=f?fSt(f):'';if(e._h!==h){e._h=h;e.innerHTML=h}});
@@ -396,7 +396,7 @@ function pagNot(){
     '<div class="g">'+bt('+ Fonte de RSS','rf.add','',nR<10?'':'disabled')+'</div><div class="d" id="tfs" role="status">'+tfSt()+'</div>'+
     (nR>1||(nR&&n.manuais.length)?'<div class="d">A TV mostra uma de cada, nesta ordem.'+(nR&&n.manuais.length?' Para as suas aparecerem mais vezes, <button type="button" class="lk" data-a="rf.man"'+(n.fontes.length<20?'':' disabled')+'>coloque em mais um lugar</button>.':'')+'</div>':'')+
     (n.fontes.some(f=>f.r&&!/^(manual|ultimas|economia|esportes)$/.test(f.r))?'<div class="d">Confira se a fonte permite usar as notícias no seu negócio.</div>':'')+
-    (nR?'<label>A mesma notícia pode voltar depois de<select class="f" data-nn="noticias.volta">'+[[1,'1 hora'],[3,'3 horas'],[6,'6 horas'],[12,'12 horas'],[0,'Nunca']].map(o=>op(o[0],o[1],n.volta)).join('')+'</select></label><div class="d">As novas passam primeiro. Se todas já passaram há pouco, a TV segue com as fotos e os vídeos.</div>':'');
+    (nR?'<label>A mesma notícia pode voltar depois de<select class="f" data-nn="noticias.volta">'+[[.5,'30 minutos'],[1,'1 hora'],[6,'6 horas'],[12,'12 horas'],[24,'24 horas'],[0,'Nunca']].map(o=>op(o[0],o[1],n.volta)).join('')+'</select></label><div class="d">As novas passam primeiro. Se todas já passaram há pouco, a TV segue com as fotos e os vídeos.</div>':'');
   h+='<h2 style="margin-top:22px" id="mans">Minhas notícias</h2>'+n.manuais.map((m,i)=>'<div class="e"><input class="f" style="margin:0" data-p="noticias.manuais.'+i+'.t" value="'+esc(m.t)+'" placeholder="Título da notícia" aria-label="Título da notícia"><div class="li">'+(m.img?'<span class="m" style="background-image:url(\''+esc(m.img)+'\')"></span>':'')+bt(m.img?'Remover imagem':'Enviar imagem','n.img:'+i,'','style="min-height:44px"')+mv('n',i,n.manuais.length)+bi(X,'n.tira:'+i,'Remover notícia')+'</div>'+cx('Link da notícia completa (opcional)',m.l||'','noticias.manuais.'+i+'.l','Para o QR Code. https://','inputmode="url" autocapitalize="off"')+ondeN(m,'n.on:'+i)+'</div>').join('')+bt('+ Escrever uma notícia','n.add')+'<div class="d">As suas continuam passando em rodízio.</div>';
   $('#s1n').innerHTML=h+'</div>';
 }

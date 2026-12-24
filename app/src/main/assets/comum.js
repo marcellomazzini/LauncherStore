@@ -120,7 +120,7 @@ function proximaNot(fs,e,o,horas,rep){
   }
   return null;
 }
-function passouNot(e,o,x){e.u[o]=x.fi;[x.n.k,x.n.k2].forEach(function(k){if(!k)return;var i=e.v.indexOf(k);if(i>=0)e.v.splice(i,1);e.v.push(k);if(!e.h)e.h={};e.h[k]=Date.now()});while(e.v.length>2000)delete e.h[e.v.shift()]}
+function passouNot(e,o,x){e.u[o]=x.fi;[x.n.k,x.n.k2].forEach(function(k){if(!k)return;var i=e.v.indexOf(k);if(i>=0)e.v.splice(i,1);e.v.push(k);if(!e.h)e.h={};e.h[k]=Date.now()});while(e.v.length>4000)delete e.h[e.v.shift()]}
 function filasDe(c,x,rss){return filasNot(c,x.id==='w'?'w':'t',rss,x.fonteN)}
 function noticiasDe(c,x,rss){return alterna(filasDe(c,x,rss).map(function(f){return f.l}))}
 function manuaisOk(c){return c.noticias.manuais.filter(function(m){return txt(m.t)})}

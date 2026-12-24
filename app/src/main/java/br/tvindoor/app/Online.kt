@@ -215,11 +215,24 @@ class Online(private val ctx: Context) {
                 if (itens.length() == 0) { err = "Nenhuma notícia nesse link"; continue }
                 val o = JSONObject().put("fonte", key).put("ate", now + 15 * 60_000).put("itens", itens)
                 rssArq(key).writeText(o.toString())
+                if (itens.length() > 10) Thread { maisFotos(key, JSONObject(o.toString())) }.apply { isDaemon = true; start() }
                 return o
             } catch (e: Exception) { }
         }
         rssEspera[key] = now + 2 * 60_000
         return if (same) cache else JSONObject().put("itens", JSONArray()).put("erro", err)
+    }
+
+    /** Fotos da 11ª notícia em diante: de 10 em 10, sem segurar a lista. A TV recebe na próxima leitura. */
+    private fun maisFotos(key: String, o: JSONObject) {
+        try {
+            val itens = o.getJSONArray("itens"); var de = 10
+            while (de < itens.length()) {
+                fotos(itens, de); de += 10
+                synchronized(rssVez[key] ?: return) { if (read(rssArq(key)).optLong("ate") != o.getLong("ate")) return; rssArq(key).writeText(o.toString()) }
+                Thread.sleep(1500)
+            }
+        } catch (e: Exception) { }
     }
 
     private val ogImg = listOf(
@@ -228,7 +241,7 @@ class Online(private val ctx: Context) {
 
     /** Capas já encontradas, para não abrir a mesma matéria de novo a cada 15 minutos. */
     private val capas = object : LinkedHashMap<String, String>(64, 0.75f, true) {
-        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, String>?) = size > 200
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, String>?) = size > 1500
     }
 
     /** Imagem de compartilhar da matéria. Lê só o começo da página, onde ela fica. */
@@ -265,8 +278,8 @@ class Online(private val ctx: Context) {
         .any { r -> (r.find(u)?.groupValues?.get(1)?.toIntOrNull() ?: 9999) < 700 }
 
     /** Nem todo RSS traz a foto da matéria em tamanho bom: nesses casos, usa a capa da própria página. */
-    private fun fotos(itens: JSONArray) {
-        val l = (0 until minOf(10, itens.length())).map { itens.getJSONObject(it) }
+    private fun fotos(itens: JSONArray, de: Int = 0) {
+        val l = (de until minOf(de + 10, itens.length())).map { itens.getJSONObject(it) }
             .filter { it.optString("l").isNotEmpty() && (it.optString("img").isEmpty() || it.optBoolean("fraca") || pequena(it.optString("img"))) }
         val achou = java.util.concurrent.ConcurrentHashMap<JSONObject, String>()
         val t = l.map { x -> val link = x.getString("l"); Thread {
@@ -275,7 +288,7 @@ class Online(private val ctx: Context) {
         val fim = System.currentTimeMillis() + 9000
         for (x in t) x.join(maxOf(1, fim - System.currentTimeMillis()))
         for (x in l) achou[x]?.let { x.put("img", it) }
-        for (i in 0 until itens.length()) itens.getJSONObject(i).remove("fraca")
+        for (i in de until minOf(de + 10, itens.length())) itens.getJSONObject(i).remove("fraca")
     }
 
     @Suppress("DEPRECATION")
@@ -298,7 +311,7 @@ class Online(private val ctx: Context) {
         p.setInput(ByteArrayInputStream(body), null)
         var dentro = false; var titulo = ""; var img = ""; var html = ""; var tag = ""; var lk = ""; var fraca = false
         try {
-            while (out.length() < 30) {
+            while (out.length() < 100) {
                 when (p.next()) {
                     XmlPullParser.END_DOCUMENT -> return out
                     XmlPullParser.START_TAG -> {

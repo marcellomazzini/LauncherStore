@@ -393,7 +393,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         }.apply { start() } }.forEach { it.join() }
         for ((i, f) in todas.withIndex()) {
             val r = lidas[i] ?: continue; val l = r.optJSONArray("itens") ?: JSONArray()
-            for (k in 0 until minOf(30, l.length())) itens.put(JSONObject(l.getJSONObject(k).toString()).put("o", f.opt("id")))
+            for (k in 0 until minOf(100, l.length())) itens.put(JSONObject(l.getJSONObject(k).toString()).put("o", f.opt("id")))
             estado.put(JSONObject().put("id", f.opt("id")).put("n", l.length()).put("erro", if (l.length() == 0) r.optString("erro", "Nenhuma notícia nesse link") else ""))
         }
         return JSONObject().put("itens", itens).put("fontes", estado)
