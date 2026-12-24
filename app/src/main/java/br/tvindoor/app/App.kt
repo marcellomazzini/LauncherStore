@@ -11,5 +11,6 @@ class App : Application() {
             e.printStackTrace()
         }
         try { Ligou.vigia(this) } catch (e: Exception) { }
+        android.os.Handler(mainLooper).postDelayed({ Icone.renova(this) }, 15_000)
     }
 }

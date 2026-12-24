@@ -19,14 +19,16 @@
     <application
         android:name=".App"
         android:label="@string/app_name"
-        android:icon="@drawable/ic_launcher"
-        android:roundIcon="@drawable/ic_redondo"
-        android:banner="@drawable/ic_banner"
+        android:icon="@drawable/tvi_app"
+        android:roundIcon="@drawable/tvi_redondo"
+        android:banner="@drawable/tvi_faixa"
         android:requestLegacyExternalStorage="true"
         android:usesCleartextTraffic="true"
         android:hardwareAccelerated="true">
         <activity
             android:name=".MainActivity"
+            android:icon="@drawable/tvi_icone"
+            android:banner="@drawable/tvi_faixa"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="landscape"
@@ -44,6 +46,13 @@
             </intent-filter>
         </activity>
         <receiver android:name=".InstalaReceiver" android:exported="false" />
+        <!-- Depois de atualizar, avisa os launchers para lerem o ícone de novo (a Fire TV costuma ficar sem). -->
+        <receiver android:name=".AtualizouReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".IconeReceiver" android:exported="false" android:enabled="false" />
         <receiver android:name=".LigouReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
