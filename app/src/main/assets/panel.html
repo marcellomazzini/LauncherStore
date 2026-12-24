@@ -443,6 +443,9 @@ function listaMus(f){
   return l.map((x,i)=>'<div class="e">'+(l.length>1||lo?'<div class="li"><span style="flex:1;font-size:15px;font-weight:600">'+esc(txt(x.nome)||um+' '+(i+1))+tocaAgora(x.id)+'</span>'+(l.length>1?mover('pl',f+'.'+i,l.length):'')+bi(X,'pl.tira:'+f+'.'+i,'Remover '+um.toLowerCase()+' '+(i+1))+'</div>'+cx('Nome (opcional)',x.nome,'musica.listas.'+f+'.'+i+'.nome',lo?'Ex.: Promoção da semana':'Ex.: Manhã'):'')+
       cx(sc?'Link do SoundCloud':'Link da playlist',x.link,'musica.listas.'+f+'.'+i+'.link',EXL[f],'inputmode="url" autocapitalize="off"')+'<div class="er" data-lkm="'+f+'.'+i+'" role="alert">'+linkRuim(x.link,f)+'</div>'+(l.length>1||lo?bt(lo?'Falar agora':'Tocar esta','m.abre:'+x.id):'')+'</div>').join('');
 }
+/* O player escolhido depende de um app que esta TV não tem. */
+const faltaApp=f=>(f==='spotify'||f==='ytm')&&!!MS.tem&&MS.tem.indexOf(f)<0;
+const semApp=f=>'<div class="av" role="alert" style="margin-top:12px"><b>'+(f==='ytm'&&MS.fire?'O YouTube Music não funciona na Fire TV.</b> Não existe um app dele na loja da Amazon. Nesta TV, use Spotify, TuneIn ou SoundCloud.':'O '+FM[f]+' não está instalado nesta TV.</b> Instale pela loja de apps da TV, entre na sua conta e volte aqui.')+'</div>';
 function pagMus(){
   const m=C.musica,f=mF(),ext=extF(),app=FM[f],l=m.listas[f]||[],sc=f==='sc',lo=m.fonte==='sc'&&m.base,
     toca=bt(MS.tocando?icPara:icToca,'m.cmd:'+(MS.tocando?'pause':'play'),'p pl','id="mtp"'),ctl=f==='radio'?toca:'<div class="g g3">'+bt(icAnt,'m.cmd:anterior','pl')+toca+bt(icProx,'m.cmd:proxima','pl')+'</div>';
@@ -459,11 +462,13 @@ function pagMus(){
   }
   if(f==='radio')h+='<div class="d">Rádios favoritas</div><div class="g g2">'+RADIOS.map((r,i)=>{const on=radioNome(m.radio)===r[0];return bt(r[0],'m.fav:'+i,on?'on':'','aria-pressed="'+on+'" style="min-height:44px"')}).join('')+'</div>'+
     cx('Link da Rádio',m.radio,'musica.radio','http://tun.in/','inputmode="url" autocapitalize="off"')+ctl+'<div class="d">'+DICA.radio+(lo?' Como é ao vivo, a rádio continua por trás da locução, sem som.':'')+'</div>';
+  else if(!sc&&faltaApp(f))h+=semApp(f);
   else if(!sc)h+=listaMus(f)+(l.length?ctl:'')+bt(l.length?'+ Outra playlist':'+ Adicionar playlist','pl.add:'+f,l.length?'':'p')+
       '<div class="d">'+DICA[f]+(l.length>1?' Tocam nesta ordem e recomeçam no fim.':'')+(lo?' A música pausa na locução e continua de onde parou.':'')+'</div>';
   h+='</div><div class="c">'+tit('Vídeos com som')+'<div class="d">O som é escolhido em cada vídeo, na aba Conteúdo. Com som, a música pausa e volta quando ele termina. Mudo, a música continua.'+(lo?' A locução espera o vídeo com som terminar.':'')+'</div>'+'</div>'+
     '<div class="c">'+tit('Caixa Bluetooth','<span id="cxb">'+caixa()+'</span>')+bt('Abrir o Bluetooth na TV','def:bluetooth')+'</div>';
-  if(ext)h+='<div class="c"><div id="cbs">'+cobreSt()+'</div>'+tit('Não tocou ou parou?')+'<div class="d">Deixe o app TV Indoor aberto na tela da TV e toque no botão abaixo. O '+app+' vai abrir na TV: entre com sua conta e dê play. Se a propaganda não voltar, aperte Voltar no controle.</div>'+bt('Abrir o '+app+' na TV','m.mostra:'+(l.length?l[0].id:0))+'</div>';
+  if(ext&&faltaApp(f));
+  else if(ext)h+='<div class="c"><div id="cbs">'+cobreSt()+'</div>'+tit('Não tocou ou parou?')+'<div class="d">Deixe o app TV Indoor aberto na tela da TV e toque no botão abaixo. O '+app+' vai abrir na TV: entre com sua conta e dê play. Se a propaganda não voltar, aperte Voltar no controle.</div>'+bt('Abrir o '+app+' na TV','m.mostra:'+(l.length?l[0].id:0))+'</div>';
   else h+='<div class="c">'+tit('Não tocou ou parou?')+'<div class="d">Deixe o app TV Indoor aberto na tela da TV, confira a internet dela e toque em Tocar.'+(sc?'':' Se uma rádio não tocar, ela pode estar fora do ar ou não liberar o som fora do TuneIn: escolha outra.')+'</div></div>';
   $('#s5').innerHTML=h;
 }
@@ -597,7 +602,7 @@ async function vivo(){
   if(!carregado||!$('#a4'))return;
   try{
     if(C.nuvem.on||aj==='armaz'){const a=NV&&JSON.stringify(NV.itens),c=NV&&NV.chave;NV=await pj('/api/nuvem');if(a!==JSON.stringify(NV.itens)){previa();pag1()}if(aj==='armaz'){if(c!==NV.chave)pag4();else troca1('#nvs',nuvSt())}}
-    if($('#a3').offsetParent){const t=MS.tocando,cb=MS.cobre;MS=await pj('/api/musica');SOM=await pj('/api/som');if(cb!==MS.cobre&&!digita())pag4();$$('[data-ta]').forEach(e=>{e.textContent=MS.tocando&&MS.id===+e.dataset.ta?'Tocando agora':''});troca1('#mst',musSt());troca1('#cxb',caixa());if(t!==MS.tocando&&$('#mtp')){$('#mtp').innerHTML=MS.tocando?icPara:icToca;$('#mtp').dataset.a='m.cmd:'+(MS.tocando?'pause':'play')}}
+    if($('#a3').offsetParent){const t=MS.tocando,cb=MS.cobre+'|'+MS.tem;MS=await pj('/api/musica');SOM=await pj('/api/som');if(cb!==MS.cobre+'|'+MS.tem&&!digita())pag4();$$('[data-ta]').forEach(e=>{e.textContent=MS.tocando&&MS.id===+e.dataset.ta?'Tocando agora':''});troca1('#mst',musSt());troca1('#cxb',caixa());if(t!==MS.tocando&&$('#mtp')){$('#mtp').innerHTML=MS.tocando?icPara:icToca;$('#mtp').dataset.a='m.cmd:'+(MS.tocando?'pause':'play')}}
     {const a=PO&&JSON.stringify(PO.itens),c=PO&&PO.chave+PO.conta+PO.fase,k=PO&&PO.chave;PO=await pj('/api/posts');if(a!==JSON.stringify(PO.itens)||k!==PO.chave){previa();if(!digita()){pag1();pag2();pagProg()}}if(aj==='chaves'&&c!==PO.chave+PO.conta+PO.fase&&!digita())pag4();$$('[data-pst]').forEach(e=>{const h=posSt();if(e.innerHTML!==h)e.innerHTML=h})}
     LV=await pj('/api/live');troca1('#lst',livSt());
     if(notAb&&$('#a1').offsetParent){CN=await pj('/api/noticias/conta');fStTodas()}

@@ -42,7 +42,8 @@ object Musica {
     fun podeCobrir(c: Context): Boolean = try { Settings.canDrawOverlays(c) } catch (e: Exception) { false }
 
     fun estado(c: Context, tv: String): String = JSONObject(tv).put("cobre", podeCobrir(c)).put("fire", fire).put("aviso", aviso)
-        .put("ja", org.json.JSONArray(listOf("spotify", "ytm").filter { jaTocou(c, it) })).toString()
+        .put("ja", org.json.JSONArray(listOf("spotify", "ytm").filter { jaTocou(c, it) }))
+        .put("tem", org.json.JSONArray(listOf("spotify", "ytm").filter { pacote(c, it) != null })).toString()
 
     /** Já tocou uma vez nesta TV: a conta está pronta e dá para trocar de playlist sem mostrar o app. */
     private fun jaTocou(c: Context, fonte: String) = prefs(c).getBoolean("ja_$fonte", false) ||
