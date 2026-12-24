@@ -366,9 +366,9 @@ if(!NE.u||!NE.v||!NE.v.indexOf)NE={u:{},v:[]};
 var WN={id:'w',t:'noticia'};
 function lugarN(x){return x.id==='w'?'w':'t'}
 /* Tem notícia que ainda não passou? */
-function novaNot(x){return !!proximaNot(filasDe(C,x,noticias),NE,lugarN(x),C.noticias.rep)}
+function novaNot(x){return !!proximaNot(filasDe(C,x,noticias),NE,lugarN(x),C.noticias.volta)}
 /* O conteúdo repete a mais antiga só quando não há mais nada para mostrar. O widget some até sair uma nova. */
-function escolheNot(x){var f=filasDe(C,x,noticias),g=lugarN(x);return proximaNot(f,NE,g,C.noticias.rep)||(x.id!=='w'||temQuadro('noticias')?proximaNot(f,NE,g,true):null)}
+function escolheNot(x){var f=filasDe(C,x,noticias),g=lugarN(x);return proximaNot(f,NE,g,C.noticias.volta)||(x.id!=='w'||temQuadro('noticias')?proximaNot(f,NE,g,0,true):null)}
 function noticiaDe(x){
   var fs=filasDe(C,x,noticias),n=NX[x.id],i,j;
   if(n){for(i=0;i<fs.length;i++)for(j=0;j<fs[i].l.length;j++)if(fs[i].l[j].k===n.n.k)return fs[i].l[j];
@@ -378,8 +378,20 @@ function noticiaDe(x){
 function outraNot(x){
   if(x.t!=='noticia'||(PREVIA&&x!==WN))return;
   var n=escolheNot(x);if(!n){delete NX[x.id];return}
-  NX[x.id]=n;passouNot(NE,lugarN(x),n);if(!PREVIA)try{localStorage.setItem('not2',JSON.stringify(NE))}catch(z){}
+  NX[x.id]=n;passouNot(NE,lugarN(x),n);contaNot();if(!PREVIA)try{localStorage.setItem('not2',JSON.stringify(NE))}catch(z){}
 }
+/* Conta para o painel, por fonte: quantas notícias há, quantas já passaram, qual foi a última e quando a primeira pode voltar. */
+var tCN=0;
+function contaNot(){
+  if(PREVIA)return;clearTimeout(tCN);tCN=setTimeout(function(){
+    var h=C.noticias.volta,agora=Date.now(),r=fontesOk(C).map(function(f){
+      var c=Object.assign({},C,{noticias:Object.assign({},C.noticias,{manuais:[],fontes:[Object.assign({},f,{onde:'2'})]})}),l=(filasNot(c,'w',noticias,0)[0]||{l:[]}).l,o={id:f.id,n:l.length,p:0,ult:'',em:0,volta:0};
+      l.forEach(function(x){var i=vistaNot(NE,x),q=i<0?0:NE.h&&NE.h[NE.v[i]]||0;if(!q)return;if(q>o.em){o.em=q;o.ult=x.t}
+        if(h&&agora-q>=h*3600000)return;o.p++;if(h&&(!o.volta||q+h*3600000<o.volta))o.volta=q+h*3600000});
+      return o});
+    fetch('/api/noticias/conta',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify({agora:agora,fontes:r})}).catch(function(){})},300);
+}
+if(!PREVIA)setInterval(contaNot,30000);
 function manchete(){if(!NX.w){outraNot(WN);WN.s=0}return NX.w?noticiaDe(WN):null}
 /* O próximo da lista. Página de notícia sem novidade perde a vez. */
 function depoisDe(l,i){for(var s=1;s<=l.length;s++){var x=l[(i+s)%l.length];if(x.t!=='noticia'||novaNot(x))return x}return l[(i+1)%l.length]}
@@ -790,7 +802,7 @@ function aplica(t){
 if(!PREVIA)fetch('/api/apps').then(function(r){return r.json()}).catch(function(){return []}).then(function(l){INST=l;if(!C.apps&&tela==='home')desenhaHome()});
 function carrega(){fetch('/api/config',{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){if(t!==bruto){var p=!bruto;aplica(t);if(p)comeca()}}).catch(function(){})}
 function puxaClima(){if(!txt(C.cidade))return;var q=C.cidade;fetch('/api/clima',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(q!==C.cidade)return;var a=JSON.stringify(clima);clima=j;if(a!==JSON.stringify(j)){if(tela==='home'&&!PREVIA)desenhaHome();else sobrepoe();if(PREVIA&&atual&&atual.t==='demo'&&lista().length)toca(lista()[0])}if(j.erro)setTimeout(puxaClima,65000)}).catch(function(){})}
-function puxaNoticias(){if(!fontesOk(C).length){noticias=[];return}fetch('/api/noticias',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){noticias=j.itens||[];sobrepoe();if(PREVIA&&atual){if(atual.t==='noticia')toca(atual);else if(atual.t==='demo'&&lista().length)toca(lista()[0])}}).catch(function(){})}
+function puxaNoticias(){if(!fontesOk(C).length){noticias=[];return}fetch('/api/noticias',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){noticias=j.itens||[];sobrepoe();contaNot();if(PREVIA&&atual){if(atual.t==='noticia')toca(atual);else if(atual.t==='demo'&&lista().length)toca(lista()[0])}}).catch(function(){})}
 setInterval(function(){if(!pausado)puxaClima()},600000);setInterval(function(){if(!pausado)puxaNoticias()},300000);
 function status(){if(!A||!A.status||tela!=='home')return;try{var j=JSON.parse(A.status());if(JSON.stringify(j)!==JSON.stringify(est)){est=j;desenhaHome()}}catch(e){}}
 setInterval(status,4000);

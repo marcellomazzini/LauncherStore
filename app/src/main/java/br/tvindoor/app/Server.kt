@@ -213,6 +213,8 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/posts/capa" -> posts.capa(session.parms["id"] ?: "")?.let {
                     newFixedLengthResponse(Response.Status.OK, "image/jpeg", it.inputStream(), it.size.toLong()).apply { addHeader("Cache-Control", "max-age=3600") } } ?: notFound()
                 uri == "/api/posts/pega" && session.method == Method.POST -> posts.pega(body(session).optString("ref").trim()).let { if (it.has("error")) resultado(it.getString("error")) else json(it.toString()) }
+                uri == "/api/noticias/conta" && session.method == Method.GET -> json(contaNot)
+                uri == "/api/noticias/conta" && daTv(session) -> { contaNot = body(session).toString(); OK() }
                 uri == "/api/live" && session.method == Method.GET -> json(live.estado().toString())
                 uri == "/api/live" -> aoVivo(body(session))
                 uri == "/api/tvs" -> json(tvs.procura().toString())
@@ -288,6 +290,9 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     private fun faxina(text: String) {
         midia.limpa({ !it.startsWith("nuvem-") && !it.startsWith("insta-") && !text.contains(it) }, 3_600_000)
     }
+
+    /** Quantas notícias de cada fonte já passaram: a página da TV conta, o painel lê. */
+    @Volatile private var contaNot = "{}"
 
     private fun OK() = json("{\"ok\":true}")
 

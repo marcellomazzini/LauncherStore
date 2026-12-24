@@ -71,7 +71,8 @@ function padrao(c){
     [c.galeria,c.div.q.lado.itens,c.div.q.rod.itens].concat(c.prog.map(function(p){return p.itens})).forEach(function(l){l.forEach(function(x){if(x.t==='noticia'){var o=x.origem||(x.fonteN?'manual':'rss');pg.push(o);if(o!=='manual')x.fonteN=0;delete x.origem}})});
     var ond=function(tipo,outro){var w=wm!==outro,t=!pg.length||pg.some(function(o){return o!==outro});return w&&t?'2':w?'w':'t'};
     nt.fontes.forEach(function(f){if(f.r!=='manual'&&!f.onde)f.onde=ond('rss','manual')});nt.manuais.forEach(function(m){if(!m.onde)m.onde=ond('manual','rss')})}
-  delete nt.modo;nt.rep=!!nt.rep;nt.cada=+nt.cada||60;
+  delete nt.modo;delete nt.rep;if(typeof nt.volta!=='number')nt.volta=1; /* horas até a mesma notícia poder voltar; 0 = nunca */
+  nt.cada=+nt.cada||60;
   return c;
 }
 function ehV(c){return c.orient!=='h'}
@@ -109,17 +110,17 @@ function filasNot(c,g,rss,so){
 /* Marca curta do título ou do link: a mesma notícia em outra fonte, ou com o título corrigido, conta como já vista. */
 function chaveNot(s){var h=5381,g=52711,i,c;s=simples(s);for(i=0;i<s.length;i++){c=s.charCodeAt(i);h=(h*33^c)>>>0;g=(g*31+c)>>>0}return h.toString(36)+g.toString(36)}
 function vistaNot(e,n){return Math.max(e.v.indexOf(n.k),n.k2?e.v.indexOf(n.k2):-1)}
-/* A próxima notícia: a fila seguinte à última usada e, nela, a primeira que ainda não passou. Do RSS, nada se repete, a não ser com rep. */
-function proximaNot(fs,e,o,rep){
-  var i=0,j,n,q,p,m,r;for(j=0;j<fs.length;j++)if(fs[j].id===e.u[o])i=(j+1)%fs.length;
+/* A próxima notícia: a fila seguinte à última usada e, nela, a primeira que ainda não passou. Sem novas no RSS, volta a mais antiga, desde que tenha passado há mais de tantas horas. rep: volta sem esperar. */
+function proximaNot(fs,e,o,horas,rep){
+  var agora=Date.now(),i=0,j,n,q,p,m,r;for(j=0;j<fs.length;j++)if(fs[j].id===e.u[o])i=(j+1)%fs.length;
   for(n=0;n<fs.length;n++){
     q=fs[(i+n)%fs.length];r=null;m=1e9;
-    for(j=0;j<q.l.length;j++){p=vistaNot(e,q.l[j]);if(p<0){r=q.l[j];break}if((q.man||rep)&&p<m){m=p;r=q.l[j]}}
+    for(j=0;j<q.l.length;j++){p=vistaNot(e,q.l[j]);if(p<0){r=q.l[j];break}if(p<m&&(q.man||rep||(horas>0&&Math.abs(agora-(e.h&&e.h[e.v[p]]||0))>=horas*3600000))){m=p;r=q.l[j]}}
     if(r)return {fi:q.id,n:r};
   }
   return null;
 }
-function passouNot(e,o,x){e.u[o]=x.fi;[x.n.k,x.n.k2].forEach(function(k){if(!k)return;var i=e.v.indexOf(k);if(i>=0)e.v.splice(i,1);e.v.push(k)});while(e.v.length>2000)e.v.shift()}
+function passouNot(e,o,x){e.u[o]=x.fi;[x.n.k,x.n.k2].forEach(function(k){if(!k)return;var i=e.v.indexOf(k);if(i>=0)e.v.splice(i,1);e.v.push(k);if(!e.h)e.h={};e.h[k]=Date.now()});while(e.v.length>2000)delete e.h[e.v.shift()]}
 function filasDe(c,x,rss){return filasNot(c,x.id==='w'?'w':'t',rss,x.fonteN)}
 function noticiasDe(c,x,rss){return alterna(filasDe(c,x,rss).map(function(f){return f.l}))}
 function manuaisOk(c){return c.noticias.manuais.filter(function(m){return txt(m.t)})}
