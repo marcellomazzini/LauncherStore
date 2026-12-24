@@ -29,7 +29,7 @@ function padrao(c){
   var d={orient:'h',galeria:[],trans:'fade',posModo:'bloquear',nome:'',logo:'',logoO:'',logoM:'',cidade:'',insta:'',qrs:[],inicio:'home',espera:10};
   for(var k in d)if(c[k]===undefined||c[k]===null)c[k]=d[k];
   c.cores=Object.assign({},CORES,c.cores||{});
-  c.noticias=Object.assign({modo:'rss',manuais:[]},c.noticias||{});
+  c.noticias=Object.assign({manuais:[]},c.noticias||{v:2});
   /* Até a 1.6 havia uma fonte só. */
   var nt=c.noticias;if(!nt.fontes)nt.fontes=nt.rss?[{id:1,r:nt.rss,nome:nt.rssNome||'',link:nt.rssLink||''}]:[];delete nt.rss;delete nt.rssNome;delete nt.rssLink;
   c.nuvem=Object.assign({on:false,link:'',cada:10,modo:'juntos',seg:10,qr:0},c.nuvem||{});
@@ -55,6 +55,12 @@ function padrao(c){
   if(c.tvNome===undefined)c.tvNome='';if(c.avisar===undefined)c.avisar=true;
   var it={logo:'tl',relogio:'tc',clima:'tr',noticias:'bl',qr:'bc',insta:'br',dolar:'tr'},o=c.itens||{};c.itens={};
   for(var n in it)c.itens[n]=Object.assign({on:false,pos:it[n]},o[n]||{});
+  /* A lista de fontes é também a ordem. As manuais são uma linha dela, que pode aparecer mais de uma vez para revezar. */
+  if(!nt.fontes.some(function(f){return f.r==='manual'}))nt.fontes.push({id:'man',r:'manual'});
+  /* Até a 1.7 tudo começava só com RSS e as manuais nunca apareciam. */
+  if(!nt.v){nt.v=2;if(nt.modo!=='manual')nt.modo='duas';
+    [c.galeria,c.div.q.lado.itens,c.div.q.rod.itens].concat(c.prog.map(function(p){return p.itens})).forEach(function(l){l.forEach(function(x){if(x.t==='noticia'&&origemDe(x)==='rss')x.origem='duas'})})}
+  if(!nt.modo)nt.modo='duas';
   return c;
 }
 function ehV(c){return c.orient!=='h'}
@@ -74,7 +80,7 @@ function qrBom(q){return !!(q&&txt(q.t)&&(q.img||qrTexto(q)))}
 function qrSvg(t){
   try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];var q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:1,margin:0,scalable:true})}catch(e){return ''}
 }
-function fontesOk(c){return c.noticias.fontes.filter(function(f){return f.r&&(f.r!=='outro'||txt(f.link))})}
+function fontesOk(c){return c.noticias.fontes.filter(function(f){return f.r&&f.r!=='manual'&&(f.r!=='outro'||txt(f.link))})}
 function nomeFonte(f){return f.r==='outro'?(txt(f.nome)||txt(f.link).replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,'')||'Notícias'):(FONTES[f.r]||'')}
 /* Página de notícia: de onde ela tira as notícias. Até a 1.6 era o RSS ou uma manual escolhida. */
 function origemDe(x){return x.origem||(x.fonteN?'manual':'rss')}
@@ -83,13 +89,22 @@ function alterna(ls){
   var r=[],m=0,i;ls=ls.filter(function(l){return l.length});ls.forEach(function(l){m=Math.max(m,l.length)});
   for(i=0;i<m;i++)ls.forEach(function(l){r.push(l[i%l.length])});return r;
 }
-function listaNoticias(c,modo,rss,so){
-  var ls=[];
-  if(modo!=='manual')ls=c.noticias.fontes.map(function(f){return (rss||[]).filter(function(r){return r.o===f.id}).map(function(r){return {t:r.t,img:r.img,f:nomeFonte(f),l:r.l||''}})});
-  if(modo!=='rss')ls.push(manuaisOk(c).filter(function(m){return !so||m.id===so}).map(function(m){return {t:m.t,img:m.img,f:'',l:link(m.l)}}));
-  return alterna(ls);
+/* Uma fila por linha da lista, na ordem do painel. */
+function filasNot(c,modo,rss,so){
+  var man=manuaisOk(c).filter(function(m){return !so||m.id===so}).map(function(m){return {k:'m'+m.id,t:m.t,img:m.img,f:'',l:link(m.l)}});
+  if(so)return man.length?[{id:'man',l:man}]:[];
+  return c.noticias.fontes.map(function(f){return {id:String(f.id),l:f.r==='manual'?(modo==='rss'?[]:man):modo==='manual'?[]:(rss||[]).filter(function(r){return r.o===f.id}).map(function(r){return {k:'r'+r.t,t:r.t,img:r.img,f:nomeFonte(f),l:r.l||''}})}}).filter(function(f){return f.l.length});
 }
-function noticiasDe(c,x,rss){var o=origemDe(x);return listaNoticias(c,o,rss,o==='manual'?x.fonteN:0)}
+/* A próxima notícia: a fila seguinte à última usada e, nela, a primeira que ainda não passou (ou a que passou há mais tempo). */
+function proximaNot(fs,e,o){
+  if(!fs.length)return null;
+  var i=0,j,n=0,p,m=1e9,r=null;for(j=0;j<fs.length;j++)if(fs[j].id===e.u[o])i=(j+1)%fs.length;
+  for(;n<fs[i].l.length;n++){p=e.v.indexOf(fs[i].l[n].k);if(p<0){r=fs[i].l[n];break}if(p<m){m=p;r=fs[i].l[n]}}
+  return {fi:fs[i].id,n:r};
+}
+function passouNot(e,o,x){e.u[o]=x.fi;var i=e.v.indexOf(x.n.k);if(i>=0)e.v.splice(i,1);e.v.push(x.n.k);if(e.v.length>400)e.v.shift()}
+function filasDe(c,x,rss){var o=origemDe(x);return filasNot(c,o,rss,o==='manual'?x.fonteN:0)}
+function noticiasDe(c,x,rss){return alterna(filasDe(c,x,rss).map(function(f){return f.l}))}
 function manuaisOk(c){return c.noticias.manuais.filter(function(m){return txt(m.t)})}
 function arroba(s){s=txt(s).replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/[\/?].*$/,'');return s.replace(/^@+/,'')}
 function achar(l,id){for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null}

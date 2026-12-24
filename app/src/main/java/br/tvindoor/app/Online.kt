@@ -192,6 +192,15 @@ class Online(private val ctx: Context) {
         return synchronized(rssVez.putIfAbsent(key, nova) ?: nova) { rssDe(urls, key) }
     }
 
+    private val testes = java.util.concurrent.ConcurrentHashMap<String, Pair<Boolean, Long>>()
+    /** A fonte abre e traz notícias? Vale por 6 horas; se falhou, tenta de novo depois de 5 minutos. */
+    fun testa(urls: List<String>): Boolean {
+        val key = urls.joinToString("|"); val now = System.currentTimeMillis()
+        testes[key]?.let { if (now < it.second) return it.first }
+        val ok = urls.any { u -> try { parse(get(u).body, u).length() > 0 } catch (e: Exception) { false } }
+        testes[key] = ok to now + if (ok) 6 * 3600_000L else 5 * 60_000L
+        return ok
+    }
     private fun rssDe(urls: List<String>, key: String): JSONObject {
         val now = System.currentTimeMillis()
         val cache = read(rssArq(key))

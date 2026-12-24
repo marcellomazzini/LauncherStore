@@ -11,7 +11,7 @@ Feito a partir da [Tela de Boas-Vindas](https://github.com/marcellomazzini/Launc
 2. Abra o arquivo e permita instalar de fontes desconhecidas.
 3. Abra o **TV Indoor**. Aparecem um QR code e um endereço, como `192.168.0.10:8090`.
 4. Com o celular no mesmo Wi-Fi, aponte a câmera ou digite o endereço no navegador. A tela da TV fecha sozinha.
-5. Em **Ajustes > Tema e posição da TV**, escolha o tema. Depois monte a aba **Conteúdo**, que muda conforme ele. Tudo é salvo sozinho.
+5. Em **Ajustes > Tema e Cores da Marca**, escolha o tema. Depois monte a aba **Conteúdo**, que muda conforme ele. Tudo é salvo sozinho.
 6. Em **Ajustes**, se quiser, use o TV Indoor como launcher padrão para abrir junto com a TV.
 
 ## Quem pode mexer
@@ -26,7 +26,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
 - **Widgets por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
 - **Telas completas de Clima e Dólar:** entram na sequência do conteúdo, na horizontal e na vertical. Clima com a previsão de 3 dias; dólar comercial, turismo ou os dois.
-- **Notícia em tela cheia** com imagem, título e fonte, do RSS, manual ou das duas, uma por vez. Prontas para escolher: G1, R7, Canaltech, InfoMoney, Forbes, ge, Portal Leo Dias e Agência Brasil. Aceita até 10 fontes de RSS e alterna: uma de cada fonte, depois uma manual. O QR Code da notícia completa é opcional.
+- **Notícia em tela cheia** com imagem, título e fonte, do RSS, manual ou das duas, uma por vez. Prontas para escolher: G1, R7, Canaltech, InfoMoney, Forbes, ge, Portal Leo Dias e Agência Brasil. O painel só lista as que respondem na TV. Aceita até 10 fontes de RSS. A ordem é livre, com as manuais em um ou mais lugares para revezar. A TV passa sempre para a próxima e lembra onde parou, mesmo ao reabrir. O QR Code da notícia completa é opcional.
 - **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Cada foto ou vídeo escolhe o seu.
 - **Tela inicial** com até 6 apps, Wi-Fi e Bluetooth reais. Ordem padrão: TV ao Vivo, YouTube, Netflix, Spotify, Arquivos e Google Drive.
 - **Banner e rodapé** aceitam as mesmas opções do quadro principal: fotos, vídeos, YouTube, notícias, QR code, tempo, som e transição. Quadro em pé aceita só Shorts; deitado, só vídeos normais.
@@ -34,7 +34,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Onde guardar:** fotos em `Download/Imagens`, vídeos em `Download/Vídeos` e músicas em `Download/Músicas`, na memória da TV, em um pendrive ou em um cartão. Ao trocar, os arquivos são movidos. Algumas TVs não liberam o pendrive para os apps.
 - **Música ambiente:** aba própria no painel, com TuneIn (16 rádios favoritas ou o link de outra), Rádio Corporativa (link público do SoundCloud), Spotify ou YouTube Music. Vídeos com som ficam mudos enquanto a música toca.
 - **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
-- **Programação de Conteúdo (em Ajustes):** horários como almoço e jantar, com conteúdo próprio, que entram por cima e saem sozinhos.
+- **Programação de Conteúdo (no fim da aba Conteúdo):** horários como almoço e jantar, com conteúdo próprio, que entram por cima e saem sozinhos.
 - **Ao vivo:** live do YouTube pelo link, em uma TV ou em todas do mesmo Wi-Fi, com volta automática.
 - **Instagram:** escolha posts para misturar com as suas fotos ou use só o feed, atualizado sozinho.
 - **Dólar** comercial e turismo, em Widgets.
@@ -45,7 +45,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 O painel é o mesmo no Wi-Fi da loja e de fora. De fora, use o [Tailscale](https://tailscale.com), uma rede privada entre os aparelhos. **Nunca abra a porta 8090 no roteador:** o painel não tem senha.
 
 1. Instale o Tailscale na TV e no aparelho da agência, com a mesma conta.
-2. Em **Ajustes > Agência**, veja o endereço da TV (começa com `100.`) e abra no navegador da agência.
+2. Em **Ajustes > Manutenção**, veja o endereço da TV (começa com `100.`) e abra no navegador da agência.
 3. Em **Minhas TVs**, adicione as outras. A lista fica guardada em todas e só aparece para quem chega pelo Tailscale.
 
 Dali dá para abrir cada TV, enviar a mesma montagem para várias, entrar ao vivo e bloquear o painel no Wi-Fi da loja. Se duas pessoas abrirem a mesma TV, o painel avisa e pergunta antes de uma passar por cima da outra.
@@ -53,7 +53,7 @@ Dali dá para abrir cada TV, enviar a mesma montagem para várias, entrar ao viv
 ## Pasta na nuvem (Google Drive)
 1. Crie uma pasta e compartilhe como **Qualquer pessoa com o link**. Não coloque nada particular nela.
 2. Em console.cloud.google.com, crie um projeto, ative a **Google Drive API** e crie uma chave de API restrita a ela.
-3. No painel: **Ajustes > Pasta na nuvem**. Cole o link e a chave.
+3. No painel: **Ajustes > Armazenamento**. Cole o link e a chave.
 
 A TV verifica a pasta no intervalo escolhido e segue a ordem do nome dos arquivos. A chave fica só na TV e não volta para o painel. Sem internet, a TV continua com o que já baixou.
 
@@ -70,7 +70,7 @@ As músicas e as playlists tocam na ordem do painel. No fim da última, volta pa
 
 O Spotify e o YouTube Music precisam estar instalados na TV, com a conta aberta. Eles tocam em segundo plano. Na primeira vez, **Tocar** mostra o app na TV para entrar na conta e dar play. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Música > Permitir na TV**. Se a TV não tiver essa opção:
 
-**Fire TV:** a Amazon não deixa trocar o launcher, então o TV Indoor abre sozinho quando ela liga ou acorda (**Ajustes > Abrir ao ligar a TV**). Na Fire OS 7 é direto. Na Fire OS 8, precisa da permissão abaixo. O botão Home sempre vai para a tela da Amazon.
+**Fire TV:** a Amazon não deixa trocar o launcher, então o TV Indoor abre sozinho quando ela liga ou acorda (**Ajustes > Tela inicial e Apps**). Na Fire OS 7 é direto. Na Fire OS 8, precisa da permissão abaixo. O botão Home sempre vai para a tela da Amazon.
 
 Na Fire TV não existe essa tela: a permissão só sai por ADB, de um computador. Sem ela, use **Tocar** e ligue a repetição no Spotify.
 
@@ -98,7 +98,7 @@ Uma barra com os botões aparece por 3 segundos. No YouTube as teclas funcionam,
 ## Gerar o APK
 Cada envio para o ramo `main` gera o APK no GitHub Actions e atualiza a página Releases.
 
-Todas as versões usam a mesma chave de assinatura, então a TV instala a nova por cima da antiga, sem perder nada. A chave fica no segredo `CHAVE_TVINDOOR`, em **Settings > Secrets and variables > Actions**. Sem ele o APK não é gerado. Guarde uma cópia em lugar seguro e nunca envie para o repositório: se ela se perder, será preciso desinstalar para trocar de chave. As versões até a 1.4 não tinham chave fixa; delas para a seguinte é preciso desinstalar uma última vez (salve antes em **Ajustes > Cópia de segurança**).
+Todas as versões usam a mesma chave de assinatura, então a TV instala a nova por cima da antiga, sem perder nada. A chave fica no segredo `CHAVE_TVINDOOR`, em **Settings > Secrets and variables > Actions**. Sem ele o APK não é gerado. Guarde uma cópia em lugar seguro e nunca envie para o repositório: se ela se perder, será preciso desinstalar para trocar de chave. As versões até a 1.4 não tinham chave fixa; delas para a seguinte é preciso desinstalar uma última vez (salve antes em **Ajustes > Atualização e Backup**).
 
 ## Serviços e licenças
 - Clima: [MET Norway](https://api.met.no/), CC BY 4.0. Leia os [termos de uso](https://docs.api.met.no/doc/TermsOfService). Para distribuir em muitas TVs, eles pedem um servidor intermediário próprio.

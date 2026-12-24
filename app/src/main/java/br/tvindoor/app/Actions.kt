@@ -37,7 +37,7 @@ object Actions {
 
     /** Pede ao Android para tornar este launcher o padrão. */
     fun setDefault(ctx: Context) {
-        if (Musica.fire) { toast(ctx, "A Fire TV não permite trocar o launcher. No painel, veja Ajustes, Abrir ao ligar a TV"); return }
+        if (Musica.fire) { toast(ctx, "A Fire TV não permite trocar o launcher. No painel, veja Ajustes, Tela inicial e Apps"); return }
         val a = MainActivity.inst
         if (a != null) a.runOnUiThread { a.requestHome() } else homeSettings(ctx)
     }

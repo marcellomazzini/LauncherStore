@@ -341,10 +341,24 @@ if(!PREVIA)setInterval(function(){
   if(!PG.id)PG.volta=atual?atual.id:0;PG.id=i;falhas=0;
   var l=lista();if(l.length)toca((!i&&achar(l,PG.volta))||l[0]);else proximo();
 },5000);
-/* Cada passagem mostra a notícia seguinte. */
-var NX={};
-function noticiaDe(x){var l=noticiasDe(C,x,noticias);return l.length?l[(NX[x.id]||0)%l.length]:null}
-function outraNot(x){if(x.t==='noticia'&&!PREVIA)NX[x.id]=NX[x.id]===undefined?0:NX[x.id]+1}
+/* Cada passagem mostra a notícia seguinte. O que já passou fica guardado na TV: nem reabrir o app recomeça do zero.
+   Os itens de tela cheia dividem a mesma conta (t); o widget e o quadro de notícias têm a deles (w). */
+var NX={},NE={};
+try{if(!PREVIA)NE=JSON.parse(localStorage.getItem('not')||'{}')||{}}catch(e){NE={}}
+['t','w'].forEach(function(k){var e=NE[k];if(!e||!e.u||!e.v||!e.v.indexOf)NE[k]={u:{},v:[]}});
+var WN={id:'w',t:'noticia'};
+function noticiaDe(x){
+  var fs=filasDe(C,x,noticias),n=NX[x.id],i,j;
+  if(n){for(i=0;i<fs.length;i++)for(j=0;j<fs[i].l.length;j++)if(fs[i].l[j].k===n.n.k)return fs[i].l[j];
+    if(n.n.f&&origemDe(x)!=='manual'&&fontesOk(C).some(function(f){return String(f.id)===n.fi}))return n.n}
+  n=proximaNot(fs,NE[x.id==='w'?'w':'t'],origemDe(x));return n?n.n:null;
+}
+function outraNot(x){
+  if(x.t!=='noticia'||(PREVIA&&x!==WN))return;
+  var e=NE[x.id==='w'?'w':'t'],o=origemDe(x),n=proximaNot(filasDe(C,x,noticias),e,o);if(!n){delete NX[x.id];return}
+  NX[x.id]=n;passouNot(e,o,n);if(!PREVIA)try{localStorage.setItem('not',JSON.stringify(NE))}catch(z){}
+}
+function manchete(){WN.origem=C.noticias.modo;if(!NX.w)outraNot(WN);return noticiaDe(WN)}
 function qrNot(x,d){return x.qrN&&d&&d.l?qrSvg(d.l):''}
 function avisaTv(s){if(A&&A.tocando)A.tocando(s)}
 function iniciar(){mostra('show');monta();PG.id=idProg();avisaTv(true);document.activeElement&&document.activeElement.blur();falhas=0;var l=lista(),x=l[0]||{t:'demo',id:0};if(!(C.musica.som==='pausa'&&x.som))musAbre();toca(x)}
@@ -534,7 +548,6 @@ function youtube(x,cx,el,n){
 }
 
 /* ---------- itens por cima ---------- */
-var nv=0;
 function sobrepoe(){
   atualizaQuadros();
   var s=$('sobre');if(!atual){s.innerHTML='';return}
@@ -549,7 +562,7 @@ function sobrepoe(){
   if(I.dolar.on)h.dolar=din();
   if(I.clima.on)h.clima=wx(v&&rc?'pq':'');
   if(I.insta.on&&arroba(C.insta))h.insta='<div class="ins">'+INSTA+esc(arroba(C.insta))+'</div>';
-  if(I.noticias.on&&!nt){var l=manchetes();if(l.length){var m=l[nv%l.length];h.noticias='<div class="ntc">'+(m.img?'<div class="i" data-bg="'+esc(m.img)+'"></div>':'')+'<div><b>'+esc(m.t)+'</b>'+(m.f?'<span>'+esc(m.f)+'</span>':'')+'</div></div>'}}
+  if(I.noticias.on&&!nt){var m=manchete();if(m){h.noticias='<div class="ntc">'+(m.img?'<div class="i" data-bg="'+esc(m.img)+'"></div>':'')+'<div><b>'+esc(m.t)+'</b>'+(m.f?'<span>'+esc(m.f)+'</span>':'')+'</div></div>'}}
   var q=I.qr.on&&atual.qr?achar(C.qrs,atual.qr):null;
   if(qrBom(q)){var g=q.img?'<img alt="" src="'+esc(q.img)+'">':qrSvg(qrTexto(q));if(g)h.qr='<div class="qr">'+g+'<div>'+esc(q.t)+'</div></div>'}
   /* O que já está em um quadro próprio não se repete por cima da foto. */
@@ -573,8 +586,9 @@ function sobeCentro(s){
   ['bl','br'].forEach(function(k){var e=s.querySelector('[data-w="'+k+'"]');if(!e)return;var w=Math.max(e.offsetWidth,e.querySelector('.logo img')?170:0),x=k==='bl'?48:VW-48-w;if(x<b&&x+w>a)alto=Math.max(alto,e.offsetHeight)});
   if(alto)c.style.bottom=48+alto+28+'px';
 }
-function manchetes(){return listaNoticias(C,C.noticias.modo,noticias,0)}
-setInterval(function(){if(atual&&!pausado&&manchetes().length>1){nv++;sobrepoe()}},10000);
+/* Só anda quando está na tela: assim nenhuma notícia passa sem ser vista. */
+function temManchete(){var q=C.tema==='dividida'&&quadros(C);return (C.itens.noticias.on&&!pagina(atual)&&atual.t!=='youtube')||(q&&['lado','rod'].some(function(k){return q[k]&&C.div.q[k].tipo==='noticias'}))}
+setInterval(function(){if(atual&&!pausado&&tela==='show'&&temManchete()){WN.origem=C.noticias.modo;outraNot(WN);sobrepoe()}},10000);
 
 /* ---------- telas divididas: banner lateral e rodapé ---------- */
 var QS={lado:{n:0},rod:{n:0}};
@@ -652,7 +666,7 @@ function quadroInfo(e,b,c,k){
   cabeInfo();if(novo)[].slice.call(e.querySelectorAll('img')).forEach(function(i){i.onload=cabeInfo});
 }
 function quadroNot(e,b,c,k){
-  var l=manchetes(),m=l.length?l[nv%l.length]:PREVIA?{t:'Escolha uma fonte na aba Widgets',f:''}:null;if(!m){poeHtml(e,'<div></div>');return}
+  var m=manchete()||(PREVIA?{t:'Escolha uma fonte na aba Widgets',f:''}:null);if(!m){poeHtml(e,'<div></div>');return}
   if(poeHtml(e,htmlNot(b,c,k,m)))fundoNot(e,m);
 }
 function htmlNot(b,c,k,m,qd){

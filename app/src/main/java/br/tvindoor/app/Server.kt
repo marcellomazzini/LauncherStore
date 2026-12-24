@@ -182,6 +182,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     if (som.isEmpty()) notFound()
                     else newFixedLengthResponse(Response.Status.TEMPORARY_REDIRECT, "text/plain", "").apply { addHeader("Location", som); addHeader("Cache-Control", "no-store") }
                 }
+                uri == "/api/noticias/teste" -> json(testaFontes().toString())
                 uri == "/api/noticias" -> json(noticias().toString())
                 uri == "/api/espaco" -> json(JSONObject().put("livre", midia.livre()).toString())
                 uri == "/api/guardar" && session.method == Method.GET -> json(midia.estado().toString())
@@ -368,19 +369,26 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         val n = cfg().optJSONObject("noticias") ?: JSONObject()
         val fontes = n.optJSONArray("fontes") ?: JSONArray().put(JSONObject().put("id", 1).put("r", n.optString("rss")).put("link", n.optString("rssLink"))) // até a 1.6 era uma só
         val itens = JSONArray(); val estado = JSONArray()
-        val todas = (0 until minOf(10, fontes.length())).map { fontes.getJSONObject(it) }
+        val todas = (0 until fontes.length()).map { fontes.getJSONObject(it) }.filter { it.optString("r") != "manual" }.take(10)
         val lidas = java.util.concurrent.ConcurrentHashMap<Int, JSONObject>()
         todas.mapIndexed { i, f -> Thread {
             try { rssUrls(f.optString("r"), f.optString("link")).let { if (it.isNotEmpty()) lidas[i] = online.rss(it) } } catch (e: Exception) { }
         }.apply { start() } }.forEach { it.join() }
         for ((i, f) in todas.withIndex()) {
             val r = lidas[i] ?: continue; val l = r.optJSONArray("itens") ?: JSONArray()
-            for (k in 0 until minOf(10, l.length())) itens.put(JSONObject(l.getJSONObject(k).toString()).put("o", f.opt("id")))
+            for (k in 0 until minOf(15, l.length())) itens.put(JSONObject(l.getJSONObject(k).toString()).put("o", f.opt("id")))
             estado.put(JSONObject().put("id", f.opt("id")).put("n", l.length()).put("erro", if (l.length() == 0) r.optString("erro", "Nenhuma notícia nesse link") else ""))
         }
         return JSONObject().put("itens", itens).put("fontes", estado)
     }
 
+    /** Quais fontes prontas abrem nesta TV: o painel só oferece as que respondem com notícias. */
+    private fun testaFontes(): JSONObject {
+        val ok = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+        listOf("g1", "r7", "canaltech", "infomoney", "forbes", "ge", "leodias", "ultimas", "economia", "esportes")
+            .map { f -> Thread { ok[f] = online.testa(rssUrls(f, "")) }.apply { start() } }.forEach { it.join() }
+        return JSONObject(ok as Map<*, *>)
+    }
     private fun rssUrls(r: String, link: String): List<String> {
         val eb = "https://agenciabrasil.ebc.com.br"
         return when (r) {
