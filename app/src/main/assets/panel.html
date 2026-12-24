@@ -13,7 +13,8 @@ button{cursor:pointer}:focus-visible{outline:3px solid #0a66d6;outline-offset:2p
 #cab{position:sticky;top:0;z-index:5;background:#111113;color:#fff;padding:12px 16px}
 .li{display:flex;align-items:center}.li>*+*{margin-left:8px}
 #cab .li{justify-content:space-between}
-#sit{font-size:14px;font-weight:600;white-space:nowrap}#sit:before{content:"";display:inline-block;width:10px;height:10px;border-radius:5px;background:#34c759;margin-right:8px}#sit.off:before{background:#ff453a}
+#cab h1{white-space:nowrap}#sit{min-width:0;margin:0;padding:6px 0 6px 12px;border:0;background:none;color:inherit;font:600 14px/1.2 Inter,system-ui,sans-serif;display:flex;align-items:center;cursor:pointer}
+#sit i{flex:none;width:11px;height:11px;border-radius:6px;background:#34c759;margin-right:8px}#sit.off i{background:#ff453a}#sit span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}#sit small{display:block;font-size:12px;font-weight:500;color:#ffb4ae}
 #tvb{display:flex;justify-content:center;margin-top:10px}
 #tv{position:relative;overflow:hidden;border:3px solid #6e6e73;border-radius:8px;background:#000;width:300px;height:169px}
 #tv.v{width:112px;height:199px}
@@ -78,7 +79,7 @@ ol{margin:0;padding-left:20px;font-size:14px;line-height:1.5;color:#55555c}code{
 @media(min-width:1700px){main{grid-template-columns:repeat(4,minmax(290px,1fr))}#lado{width:30%}}
 </style></head><body>
 <div id="nova"></div>
-<div id="cab"><div class="li"><h1>Painel TV Indoor</h1><span id="sit" role="status">TV conectada</span></div><div id="ag"></div><div id="tvb"></div><div id="junto" role="status"></div></div>
+<div id="cab"><div class="li"><h1>Painel TV Indoor</h1><button type="button" id="sit" data-a="ir.nome"><i></i><span>Minha TV</span></button></div><div id="ag"></div><div id="tvb"></div><div id="junto" role="status"></div></div>
 <div class="des"><main>
 <section class="aba on" id="a1"><div class="hh">Conteúdo</div><div id="s1"></div><div id="s1b"></div><div id="s1c"></div></section>
 <section class="aba" id="a2"><div class="hh">Widgets</div><div id="s2"></div><div id="s3"></div><div id="s2b"></div></section>
@@ -109,7 +110,10 @@ async function salva(){
     if(!r.ok)throw 0;REV=(await r.json()).rev||'';if(!denovo)pend=false;sit(true)}catch(e){sit(false);setTimeout(salva,4000)}
   salvando=false;if(denovo){denovo=false;salva()}
 }
-function sit(ok){$('#sit').className=ok?'':'off';$('#sit').textContent=ok?'TV conectada':'Sem conexão com a TV'}
+/* Bolinha verde ou vermelha e o nome da TV; tocar leva ao campo do nome. */
+let sitOk=true;
+function sit(ok){sitOk=ok;const e=$('#sit'),n=(carregado&&txt(C.tvNome))||'Minha TV';e.className=ok?'':'off';e.innerHTML='<i></i><span>'+esc(n)+(ok?'':'<small>Sem conexão</small>')+'</span>';e.setAttribute('aria-label',n+(ok?', conectada':', sem conexão')+'. Mudar o nome')}
+addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.p==='tvNome')setTimeout(()=>sit(sitOk),0)});
 /* ---------- duas pessoas no mesmo painel ---------- */
 let OUT=[],novaFora=false,via='wifi';
 const quem=v=>v===via?'Outra pessoa':v==='agencia'?'A agência':'Alguém no Wi-Fi da loja';
@@ -311,12 +315,12 @@ const pode=(n,p)=>p==='tc'?n==='relogio':true;
 const dono=(p,n)=>Object.keys(C.itens).find(o=>o!==n&&C.itens[o].on&&C.itens[o].pos===p);
 const preenchido=n=>n==='logo'?!!(C.logo||txt(C.nome)):n==='clima'?!!txt(C.cidade):n==='relogio'||n==='dolar'?true:n==='insta'?!!arroba(C.insta):n==='noticias'?((C.noticias.modo!=='manual'&&fontesOk(C).length>0)||(C.noticias.modo!=='rss'&&manuaisOk(C).length>0)):C.qrs.some(qrBom);
 function estado(n){
-  if(!C.itens[n].on)return 'Oculto';if(!preenchido(n))return 'Oculto: falta preencher';
+  if(!C.itens[n].on)return 'Mostrar na TV';if(!preenchido(n))return 'Falta preencher para aparecer';
   if(n==='clima'&&CLI&&CLI.erro)return CLI.erro;if(n==='dolar'&&DO&&DO.erro)return DO.erro;
   if(n==='qr'&&![].concat(C.galeria,...C.prog.map(p=>p.itens)).some(x=>x.qr&&qrBom(achar(C.qrs,x.qr))))return 'Escolha o QR code em cada foto ou vídeo';
   return 'Aparecendo na TV';
 }
-const topoItem=n=>'<div class="li" style="justify-content:space-between"><h2>'+NOME[n]+'<br><span class="d" style="font-weight:500" data-e="'+n+'">'+estado(n)+'</span></h2>'+bt(C.itens[n].on?'Ligado':'Desligado','i.liga:'+n,C.itens[n].on?'on':'','aria-pressed="'+C.itens[n].on+'" style="width:110px;flex:none"')+'</div>';
+const topoItem=n=>'<div class="li" style="justify-content:space-between"><h2>'+NOME[n]+'<br><span class="d" style="font-weight:500" data-e="'+n+'">'+estado(n)+'</span></h2>'+bt(C.itens[n].on?'Ligado':'Ligar','i.liga:'+n,C.itens[n].on?'on':'','aria-pressed="'+C.itens[n].on+'" style="width:110px;flex:none"')+'</div>';
 function lugares(n){
   const l=Object.keys(LUGARES).filter(p=>pode(n,p)),tr=C.posModo==='trocar',oc=[];
   const h='<div class="g g'+l.length+'">'+l.map(p=>{const q=dono(p,n),on=C.itens[n].pos===p&&!q;if(q)oc.push(NOME[q]);
@@ -328,7 +332,7 @@ function cardCores(){
   const co=[['itens','Widgets sobre a foto'],['titulo','Textos de posts, notícias, clima e dólar'],['destaque','Destaque: botão e títulos de clima e dólar'],['fundo','Fundo: posts, notícias, clima e dólar']];
   return '<div class="c">'+tit('Cores da Marca','Toque na cor ou digite o código')+co.map(k=>'<div class="li"><span style="flex:1;font-size:15px">'+k[1]+'</span><input type="color" data-c="'+k[0]+'" value="'+(corOk(C.cores[k[0]])?C.cores[k[0]]:'#ffffff')+'" aria-label="'+k[1]+'"><input class="f" style="flex:none;width:104px" maxlength="7" data-cx="'+k[0]+'" value="'+esc(C.cores[k[0]])+'" aria-label="Código: '+k[1]+'"></div>').join('')+'<div class="er" id="avc" role="alert">'+avisoCor()+'</div>'+bt('Voltar às cores padrão','cores')+'</div>'}
 function pag2(){
-  $('#s2').innerHTML='<div class="c">'+tit('Posição ocupada','O que fazer se já tiver um widget no lugar')+seg(2,[['bloquear','Bloquear'],['trocar','Trocar os dois']],C.posModo,'posModo')+'</div>'+
+  $('#s2').innerHTML='<div class="c">'+tit('Widget Posição','Se o lugar escolhido já tiver outro widget')+seg(2,[['bloquear','Bloquear'],['trocar','Trocar de lugar']],C.posModo,'posModo')+'</div>'+
   '<div class="c">'+topoItem('logo')+'<div class="li">'+(C.logo?'<div class="lg"><img alt="Logotipo atual" src="'+esc(C.logo)+'"></div>':'')+'<div style="flex:1" class="g">'+bt(C.logo?'Trocar logotipo':'Enviar logotipo','logo.env')+(C.logo?bt('Remover','logo.tira'):'')+'</div></div>'+(C.logo?'<div class="d">Fundo do logotipo</div>'+seg(3,[['orig','Original'],['sem','Sem fundo'],['miolo','Sem fundo e miolo']],C.logoM||'orig','logo.modo')+'<div class="d" role="status">'+(avLogo?esc(avLogo):'O miolo é o espaço dentro das letras, como no O e no A.')+'</div>':'<div class="d">O fundo sai sozinho ao enviar. Sem logotipo, aparece o nome.</div>')+cx('Nome do negócio',C.nome,'nome','Seu Negócio')+lugares('logo')+'</div>'+
   '<div class="c">'+topoItem('clima')+cx('Cidade e estado',C.cidade,'cidade','Em branco = oculto. Ex.: Santos, SP')+lugares('clima')+'<div class="d">Dados: <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0). Cidades: © OpenStreetMap.</div></div>'+
   '<div class="c">'+topoItem('relogio')+lugares('relogio')+'</div>'+
@@ -337,7 +341,7 @@ function pag2(){
   $('#s2b').innerHTML=cardPosts();
 }
 function cardPosts(){const tem=PO&&PO.chave,on=C.posts.on;
-  return '<div class="c'+(tem||on?'':' cz')+'"><div class="li" style="justify-content:space-between"><h2>Posts do Instagram<br><span class="d" style="font-weight:500">'+(on?tem?'No lugar do seu conteúdo':'Ligado, falta a conta':'Mostrar o feed no lugar do seu conteúdo')+'</span></h2>'+bt(on?'Ligado':'Desligado','p.so:'+(on?0:1),on?'on':'','aria-pressed="'+on+'" style="width:110px;flex:none"'+(tem||on?'':' disabled'))+'</div>'+(tem?'<div class="d">Para misturar só alguns posts com as suas fotos, use + Posts do Instagram na aba Conteúdo.</div>':semChave('Esta opção libera depois de cadastrar a conta do Instagram.'))+'</div>'}
+  return '<div class="c'+(tem||on?'':' cz')+'"><div class="li" style="justify-content:space-between"><h2>Posts do Instagram<br><span class="d" style="font-weight:500">'+(on?tem?'No lugar do seu conteúdo':'Ligado, falta a conta':'Mostrar o feed no lugar do seu conteúdo')+'</span></h2>'+bt(on?'Ligado':'Ligar','p.so:'+(on?0:1),on?'on':'','aria-pressed="'+on+'" style="width:110px;flex:none"'+(tem||on?'':' disabled'))+'</div>'+(tem?'<div class="d">Para misturar só alguns posts com as suas fotos, use + Posts do Instagram na aba Conteúdo.</div>':semChave('Esta opção libera depois de cadastrar a conta do Instagram.'))+'</div>'}
 /* ---------- 3. notícias e QR ---------- */
 const QT={Instagram:['Nome do perfil','seunegocio'],Site:['Endereço do site','https://'],WhatsApp:['Número com DDD','(13) 90000-0000'],Pix:['Pix copia e cola','Cole o código gerado no seu banco'],'Cardápio':['Link do cardápio','https://'],'Catálogo':['Link do catálogo','https://'],'Avaliação no Google':['Link de avaliação','https://'],Outro:['Link ou texto','https://']};
 function pag3(){
@@ -368,7 +372,7 @@ let GD=null,gdE='';
 const gdSt=()=>!GD?'':GD.mudando?'<div class="d">Movendo arquivos'+(GD.total?': '+GD.feitos+' de '+GD.total:'')+'…</div>':gdE||GD.erro?'<div class="er">'+esc(gdE||GD.erro)+'</div>':'';
 async function gdVe(){try{GD=await pj('/api/guardar');if(!GD.mudando)espaco()}catch(e){gdE='Não foi possível verificar agora.'}if(aj==='armaz')pag4()}
 const TIT={tema:'Tema e Cores da Marca',inicio:'Tela inicial e Apps',armaz:'Armazenamento',chaves:'Contas e chaves (API)',manut:'Manutenção',atual:'Atualização e Backup'};
-const LIGA=(on,a)=>bt(on?'Ligado':'Desligado',a,on?'on':'','aria-pressed="'+!!on+'" style="width:110px;flex:none"');
+const LIGA=(on,a)=>bt(on?'Ligado':'Ligar',a,on?'on':'','aria-pressed="'+!!on+'" style="width:110px;flex:none"');
 const topoAj=(t,d,on,a)=>'<div class="li" style="justify-content:space-between"><h2>'+t+'<br><span class="d" style="font-weight:500">'+d+'</span></h2>'+LIGA(on,a)+'</div>';
 const ck=(on,a,n,d)=>'<button type="button" class="ck'+(on?' on':'')+'" data-a="'+a+'" aria-pressed="'+!!on+'"><i>'+S('M4 10.500l4 4L16 6')+'</i><span>'+esc(n)+(d?'<small>'+esc(d)+'</small>':'')+'</span></button>';
 const quandoTxt=q=>{if(!q)return 'Ainda não sincronizou';const d=new Date(q),h=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});return 'Última: '+(d.toDateString()===new Date().toDateString()?'hoje':d.toLocaleDateString('pt-BR'))+', '+h};
@@ -519,7 +523,7 @@ const digita=()=>document.activeElement&&document.activeElement.matches('input')
 const pj=async(u,o)=>(await api(u,Object.assign({cache:'no-store'},o||{}))).json();
 const troca1=(id,h)=>{const e=$(id);if(e&&e.innerHTML!==h)e.innerHTML=h};
 const hm=q=>new Date(q).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-const dolSt=()=>{if(!DO)return usaDolar(C)?'Consultando…':'Desligado';if(DO.erro)return esc(DO.erro);
+const dolSt=()=>{if(!DO)return usaDolar(C)?'Consultando…':'';if(DO.erro)return esc(DO.erro);
   const um=(x,n)=>x?n+': R$ '+x.v.toFixed(2).replace('.',',')+', '+new Date(x.t).toLocaleDateString('pt-BR')+' às '+hm(x.t)+'. Fonte: '+esc(x.fonte):n+': indisponível agora';
   return [C.dolar.tipo!=='tur'?um(DO.com,'Comercial'):'',C.dolar.tipo!=='com'?um(DO.tur,'Turismo'):''].filter(Boolean).join('<br>')};
 const livSt=()=>{const l=LV;if(!l)return '';return (l.msg?'<div class="'+(/avisada|Avisando|Nenhuma outra/.test(l.msg)?'d':'er')+'">'+esc(l.msg)+'</div>':'')+'<div class="d">'+(l.id?'<b>Ao vivo agora</b>':'Nenhuma live no ar')+'</div>'};
@@ -679,6 +683,7 @@ const AC={
     envia('/api/copiar',{tvs:l.map(t=>({ip:t.ip,nome:(t.cliente?t.cliente+', ':'')+(t.nome||t.ip)})),partes}).then(async r=>{if(!r.ok)alert((await r.json()).error);CP={fase:'copiando',tv:'',feitos:0,total:0};vivo()}).catch(()=>{});return 2},
   'ag.live':c=>{agL=txt($('#agv').value);agFaz({acao:'live',cmd:c,link:agL,ids:AG.tvs.filter(t=>agM[t.id]).map(t=>t.id)}).then(j=>{agR=j?(c==='entrar'?'Entraram ao vivo: ':'Encerradas: ')+j.n+' de '+j.de+(j.n<j.de?'. As outras não responderam.':''):agE;agE='';pag4()});return 2},
   'ag.acesso':v=>{if(v==='agencia'&&!confirm('Bloquear o painel no Wi-Fi da loja? Só a agência poderá mudar esta TV.'))return 2;agFaz({acao:'acesso',so:v==='agencia'});return 2},
+  'ir.nome':()=>{$('[data-aba="4"]').click();abreAj('manut');setTimeout(()=>{const e=$('[data-p="tvNome"]');if(e){e.scrollIntoView({block:'center'});e.focus({preventScroll:true})}},400);return 2},
   'ir.chaves':()=>{$('[data-aba="4"]').click();abreAj('chaves');return 2},
   'k.troca':k=>{ed[k]=!ed[k];pag4();return 2},'k.tira':k=>{if(confirm('Remover esta chave da TV? As funções que dependem dela param.'))guardaChave(k,'').catch(()=>{});return 2},
   'k.salva':k=>{const v=txt($('#k-'+k).value);if(v)guardaChave(k,v).catch(()=>{});return 2},
