@@ -183,6 +183,7 @@ class MainActivity : Activity() {
         /** Devolve false quando o vídeo se perdeu e precisa ser aberto de novo. */
         @JavascriptInterface fun videoToca(): Boolean { runOnUiThread { video.toca() }; return video.vivo }
         @JavascriptInterface fun videoDeNovo() { runOnUiThread { video.deNovo() } }
+        @JavascriptInterface fun aparelho(): String = Aparelho.json(this@MainActivity).toString()
         @JavascriptInterface fun videoPara(n: Int) { runOnUiThread { video.para(n) } }
         @JavascriptInterface fun tocando(sim: Boolean) { tocando = sim }
         @JavascriptInterface fun musicaAbre(fonte: String, link: String) { runOnUiThread { Musica.abre(this@MainActivity, fonte, link) } }

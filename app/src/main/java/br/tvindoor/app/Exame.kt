@@ -39,7 +39,6 @@ object Exame {
                 if (tipo == mime && t.containsKey(MediaFormat.KEY_PROFILE)) x.setInteger(MediaFormat.KEY_PROFILE, t.getInteger(MediaFormat.KEY_PROFILE))
                 lista.findDecoderForFormat(x)
             } catch (x: Exception) { null }
-            fun lento(c: String) = Regex("^(OMX\\.google|c2\\.android|OMX\\.ffmpeg)", RegexOption.IGNORE_CASE).containsMatchIn(c)
             val cheio = acha(true); val algum = cheio ?: acha(false)
             val g = t.num("rotation-degrees"); if (g == 90 || g == 270) { val a = w; w = h; h = a }
             val lado = minOf(w, h)
@@ -47,7 +46,7 @@ object Exame {
                 (if (fps > 0) ", $fps quadros" else "") + ", " + (NOMES[mime] ?: mime.removePrefix("video/"))
             o.put("w", w).put("h", h).put("info", info)
             if (algum == null) o.put("ruim", true).put("aviso", "O chip desta TV não toca este vídeo ($info). Envie em Full HD, MP4 (H.264).")
-            else if ((cheio == null || lento(algum)) && w * h > 1280 * 720) o.put("aviso", "Este vídeo é pesado para esta TV ($info) e pode travar. Em Full HD com 30 quadros fica liso.")
+            else if ((cheio == null || Aparelho.lento(algum)) && w * h > 1280 * 720) o.put("aviso", "Este vídeo é pesado para esta TV ($info) e pode travar. Em Full HD com 30 quadros fica liso.")
         } finally { e.release() }
     }
 

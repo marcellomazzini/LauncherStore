@@ -95,7 +95,7 @@ button:focus{outline:0}
 .qr svg,.qr img{display:block;width:100%;height:auto}.qr div{margin-top:10px;font-size:26px;font-weight:700;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
 #barra{position:absolute;left:0;right:0;bottom:60px;display:flex;justify-content:center;opacity:0;transition:opacity .25s;pointer-events:none}
 #barra.on{opacity:1}
-#barra div{display:flex;padding:18px 24px;border-radius:40px;background:rgba(17,17,19,.88)}
+#barra div{display:flex;padding:18px 24px;border-radius:40px;background:rgba(17,17,19,.8);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 40px rgba(0,0,0,.4)}
 #barra span{display:flex;flex-direction:column;align-items:center;width:150px;padding:14px 0 10px;border-radius:26px;font-size:22px;font-weight:600}
 #barra span{white-space:nowrap}#barra span.on{background:#fff;color:#111113}
 #barra svg{width:52px;height:52px;margin-bottom:8px;display:block}
@@ -579,19 +579,27 @@ function agenda(x,n){clearTimeout(relogio);if(PREVIA&&!roda)return;var ms=Math.m
 var ytFila=[],ytPedido=false;
 window.onYouTubeIframeAPIReady=function(){ytFila.splice(0).forEach(function(f){f()})};
 function comYt(f,erro){if(window.YT&&YT.Player)return f();ytFila.push(f);if(!ytPedido){ytPedido=true;var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=function(){ytPedido=false;ytFila=[];erro()};document.head.appendChild(s)}}
-/* O YouTube escolhe a qualidade pelo tamanho do player vezes a densidade da tela. No palco de 1920 ele pedia 4K para mostrar Full HD, e travava.
-   Aqui o player tem o tamanho real da tela (até Full HD) e só é ampliado. A sobra em cima e embaixo fica fora da vista, com o título e o canal. */
-var YQ=[1,.667,.445],yq=0;
-try{var yqs=JSON.parse(localStorage.getItem('ytq')||'0');if(yqs&&Date.now()-yqs.t<21600000)yq=Math.min(2,+yqs.q||0)}catch(e){}
+/* O YouTube escolhe a qualidade pelo tamanho do player vezes a densidade da tela. No palco de 1920 ele pedia mais do que a tela mostra, e travava.
+   Aqui o player tem o tamanho real da tela e só é ampliado. A sobra em cima e embaixo fica fora da vista, com o título e o canal. */
+/* Cada aparelho no seu melhor: nunca acima da tela dele, nunca acima do que o chip toca; TV box simples já começa em HD. */
+var APAR={},NIV=[],yq=0;
+try{APAR=JSON.parse(A&&A.aparelho&&A.aparelho()||'{}')||{}}catch(e){APAR={}}
+(function(){
+  var t=APAR.tela||Math.round(Math.min(innerWidth,innerHeight)*(window.devicePixelRatio||1)),m=0;
+  (APAR.chip||[]).forEach(function(c){if(c.n==='VP9'||c.n==='AV1')m=Math.max(m,c.h)});
+  NIV=[2160,1440,1080,720,480].filter(function(v){return v<=Math.max(720,t)&&(v<=1080||(m>=2160&&!APAR.fraco))});
+  if(APAR.fraco)yq=Math.max(0,NIV.indexOf(720));
+  try{var g=JSON.parse(localStorage.getItem('ytq')||'0');if(g&&g.h&&Date.now()-g.t<21600000)yq=Math.max(yq,NIV.indexOf(g.h))}catch(e){}
+})();
 function ajustaYt(d){
-  var k=Math.min(1,1/(window.devicePixelRatio||1))*YQ[yq],w=Math.round(d._W*k),h=Math.round(d._H*k),m=Math.max(70,Math.round(h*.12));
+  var k=Math.min(1,NIV[yq]/1080/(window.devicePixelRatio||1)),w=Math.round(d._W*k),h=Math.round(d._H*k),m=Math.max(70,Math.round(h*.12));
   d.style.cssText='position:absolute;left:0;top:'+(-m/k)+'px;width:'+w+'px;height:'+(h+2*m)+'px;transform-origin:0 0;transform:scale('+1/k+')';
 }
 function caixaYt(pai,W,H){var d=document.createElement('div'),i=document.createElement('div');d._W=W;d._H=H;pai.style.overflow='hidden';ajustaYt(d);d.appendChild(i);pai.appendChild(d);d._i=i;return d}
 function semCc(p){try{p.unloadModule('captions');p.unloadModule('cc')}catch(e){}try{p.setOption('captions','track',{})}catch(e){}}
-/* Parou para carregar no meio do vídeo: baixa um nível de qualidade (Full HD, HD, SD) e guarda por 6 horas. */
+/* Parou para carregar no meio do vídeo: baixa um nível de qualidade e guarda por 6 horas. */
 function olhaYt(d,estado,andou){
-  if(estado===3&&andou&&!congelado){d._p=(d._p||0)+1;clearTimeout(d._t);var desce=function(){if(yq<2){yq++;d._p=0;try{localStorage.setItem('ytq',JSON.stringify({q:yq,t:Date.now()}))}catch(e){}ajustaYt(d)}};if(d._p>=3)desce();else d._t=setTimeout(desce,3000)}
+  if(estado===3&&andou&&!congelado){d._p=(d._p||0)+1;clearTimeout(d._t);var desce=function(){if(yq<NIV.length-1){yq++;d._p=0;try{localStorage.setItem('ytq',JSON.stringify({h:NIV[yq],t:Date.now()}))}catch(e){}ajustaYt(d)}};if(d._p>=3)desce();else d._t=setTimeout(desce,3000)}
   else clearTimeout(d._t);
 }
 var YV={autoplay:1,controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,cc_load_policy:0,modestbranding:1,playsinline:1,mute:1,origin:location.origin};
