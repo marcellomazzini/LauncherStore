@@ -541,10 +541,17 @@ setInterval(vivo,3000);
 setInterval(()=>{if(ST.fire&&aj==='inicio'&&!document.hidden){const a=ST.cobre;estadoTv().then(()=>{if(a!==ST.cobre&&!digita())pag4()}).catch(()=>{})}},4000);
 const limpa2=()=>{agE='';agR=''};
 function agTopo(){pj('/api/agencia').then(j=>{AG=j;const e=$('#ag'),on=j.via==='agencia';e.style.display=on?'block':'none';e.innerHTML=on?bt('Minhas TVs'+(j.tvs.length?' ('+j.tvs.length+')':''),'ir.ag'):'';if(aj==='manut')pag4()}).catch(()=>{})}
-async function agVe(){try{AG=await pj('/api/agencia');if(aj==='manut'&&!digita())pag4();if(AG.via==='agencia'){AE=await pj('/api/agencia?estado=1');AG=await pj('/api/agencia');if(aj==='manut'&&!digita())pag4()}}catch(e){}}
+/* Quem está escrevendo não perde o texto: a página se atualiza quando o campo fica livre. */
+let mjT=0;
+function manutJa(){clearTimeout(mjT);if(aj!=='manut')return;
+  if(!digita())return pag4();
+  const a=document.activeElement,v=a.dataset.p==='tvNome'?[a.selectionStart,a.selectionEnd]:null;
+  if(v){pag4();const e=$('[data-p="tvNome"]');if(e){e.focus({preventScroll:true});try{e.setSelectionRange(v[0],v[1])}catch(x){}}}
+  else mjT=setTimeout(manutJa,800)}
+async function agVe(){try{AG=await pj('/api/agencia');manutJa();if(AG.via==='agencia'){AE=await pj('/api/agencia?estado=1');AG=await pj('/api/agencia');manutJa()}}catch(e){}}
 async function agFaz(o){limpa2();try{const r=await envia('/api/agencia',o),j=await r.json();if(!r.ok){agE=j.error;pag4();return null}agN=null;agTopo();agVe();return j}catch(e){agE='Sem conexão com a TV.';pag4();return null}}
 setInterval(()=>{if(aj==='manut'&&!document.hidden&&AG&&AG.via==='agencia')agVe()},20000);
-async function procura(){TVS=null;if(!digita())pag4();try{TVS=await pj('/api/tvs')}catch(e){TVS=[]}if(aj==='manut'&&!digita())pag4()}
+async function procura(){TVS=null;if(!digita())pag4();try{TVS=await pj('/api/tvs')}catch(e){TVS=[]}manutJa()}
 async function abreAj(k){aj=k;ed={};ig=null;pag4();previa();scrollTo(0,0);
   if(k==='manut'){limpa2();agN=null;agVe();procura()}
   if(k==='armaz'){gdE='';gdVe()}
