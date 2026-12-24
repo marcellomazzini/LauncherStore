@@ -1013,7 +1013,8 @@ var roda=false;
 if(PREVIA){
   tela='show';$('show').style.display='block';ajusta();
   addEventListener('message',function(e){
-    if(e.source!==parent||e.origin!==location.origin||!e.data||!e.data.cfg)return;
+    /* Sem conferir e.source: o Safari informa a própria prévia como remetente e tudo seria ignorado. A origem basta. */
+    if(e.origin!==location.origin||!e.data||!e.data.cfg)return;
     var m=e.data;PRV=m.prog||0;NUV=m.nuvem||[];IG=m.posts||[];if(m.dolar)dolar=m.dolar;var g=JSON.stringify([C.orient,C.cores,C.noticias,formaTema(C)]);aplica(JSON.stringify(m.cfg));roda=!!m.roda;
     if(roda&&!m.forca&&atual&&achar(lista(),atual.id)){sobrepoe();return}
     var x=(PRV?null:achar(todos(C,NUV,IG),m.sel));if(x&&!toca1(Object.assign({},x,{vis:true})))x=null;
