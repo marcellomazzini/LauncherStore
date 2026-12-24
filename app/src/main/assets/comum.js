@@ -38,6 +38,8 @@ function padrao(c){
   var ml=c.musica.listas=Object.assign({spotify:[],ytm:[],sc:[]},c.musica.listas||{});
   /* Até a 1.6 eram arquivos enviados pelo painel. */
   if(c.musica.fonte==='mp3')c.musica.fonte='sc';
+  /* Rádio Corporativa: com um player em base, o SoundCloud vira locução entre as músicas, a cada tantos minutos. */
+  if(['radio','spotify','ytm'].indexOf(c.musica.base)<0)c.musica.base='';c.musica.cada=Math.max(1,Math.min(240,+c.musica.cada||15));
   ['spotify','ytm'].forEach(function(f,i){var l=c.musica[f];if(typeof l==='string'&&l&&!ml[f].length)ml[f].push({id:i+1,nome:'',link:l});delete c.musica[f]});
   delete c.quiosque;
   var lv=c.live||{};/* Tudo começa mudo. Até a 1.8 a live vinha com som. */c.live={v:2,som:lv.v===2&&!!lv.som,todas:!!lv.todas};
@@ -133,7 +135,9 @@ function base(c,nuv){
 }
 /* Playlists que dá para abrir, na ordem do painel. */
 function playlistBoa(f,l){if(f==='sc')return /^(https?:\/\/)?(www\.|m\.)?soundcloud\.com\/[\w-]+\/[\w-]+/.test(txt(l));return f==='spotify'?/(playlist|album|artist)[/:][A-Za-z0-9]+/.test(l||''):/[?&]list=[A-Za-z0-9_-]+/.test(l||'')}
-function playlists(c){var f=c.musica.fonte;return (c.musica.listas[f]||[]).map(function(x,i){return {id:x.id,link:x.link,nome:x.nome||(f==='sc'?'SoundCloud ':'Playlist ')+(i+1)}}).filter(function(x){return playlistBoa(f,x.link)})}
+/* De onde vem a música de verdade. */
+function musFonte(m){return m.fonte==='sc'&&m.base?m.base:m.fonte}
+function playlists(c,q){var f=q||musFonte(c.musica);return (c.musica.listas[f]||[]).map(function(x,i){return {id:x.id,link:x.link,nome:x.nome||(f==='sc'?(c.musica.base?'Locução ':'SoundCloud '):'Playlist ')+(i+1)}}).filter(function(x){return playlistBoa(f,x.link)})}
 /* Tema "telas divididas": medidas de cada quadro, na tela de 1920x1080 (ou 1080x1920). */
 function quadros(c){
   var v=ehV(c),W=v?1080:1920,H=v?1920:1080,d=c.div,o={W:W,H:H,pri:{x:0,y:0,w:W,h:H}};

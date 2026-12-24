@@ -783,8 +783,8 @@ function comeca(){
   mostra('home');falta=Math.max(3,+C.espera||10);status();desenhaHome();conta();$('play').focus();
   if(vazio)conectar();else if(C.inicio==='vitrine'&&temAlgo())iniciar();
 }
-window.aoSair=function(){pausado=true;congela();if(MU.el)MU.el.pause();if(VI.p)try{VI.p.pauseVideo()}catch(e){}};
-window.aoVoltar=function(){pausado=false;if(VI.id){var w=VI.id,s=VI.som;fechaVivo();entraVivo(w,s)}ajusta();if(MU.el&&!MU.parada&&!MU.segura)tocaEl();if(tela==='home'){falta=Math.max(3,+C.espera||10);status();conta();if(document.activeElement===document.body)$('play').focus()}if(tela==='menu'){status();desenhaMenu()}descongela()};
+window.aoSair=function(){pausado=true;congela();if(LO.f)LO.f.pausa();if(MU.el)MU.el.pause();if(VI.p)try{VI.p.pauseVideo()}catch(e){}};
+window.aoVoltar=function(){pausado=false;if(VI.id){var w=VI.id,s=VI.som;fechaVivo();entraVivo(w,s)}ajusta();if(LO.on)LO.f.play();if(MU.el&&!MU.parada&&!MU.segura)tocaEl();if(tela==='home'){falta=Math.max(3,+C.espera||10);status();conta();if(document.activeElement===document.body)$('play').focus()}if(tela==='menu'){status();desenhaMenu()}descongela()};
 
 /* ---------- pasta da nuvem ---------- */
 function puxaNuvem(){
@@ -833,6 +833,7 @@ function fechaVivo(){
 function saiVivo(){fechaVivo();if(temAlgo())iniciar();else irInicio()}
 function entraVivo(id,som){
   parar();mostra('vivo');avisaTv(true);document.activeElement&&document.activeElement.blur();
+  if(LO.f){if(som&&LO.on){locFim(false,true);MU.segura=true}else locFim(false)}
   VI.id=id;VI.som=!!som;VI.n=(VI.n||0)+1;
   if(som&&C.musica.on&&!MU.segura){if(musToca()){if(musExt()){A&&A.musicaTecla('pause');MU.ext=false}else MU.el.pause()}MU.segura=true}
   var n=VI.n,d=caixaYt($('vivo'),ehV(C)?1080:1920,ehV(C)?1920:1080),andou=false,par=0,ult=-1;
@@ -865,31 +866,33 @@ if(!PREVIA)setInterval(olhaVivo,4000);
 
 /* ---------- música ambiente ---------- */
 var MU={el:null,i:0,parada:false,ext:false,abriu:false,segura:false,erro:''},musica=[];
-function musExt(){return C.musica.fonte==='spotify'||C.musica.fonte==='ytm'}
-function musToca(){return !PREVIA&&C.musica.on&&(musExt()?MU.ext&&!MU.parada:!!(MU.el&&!MU.el.paused&&!MU.parada))}
+function musExt(){var f=musFonte(C.musica);return f==='spotify'||f==='ytm'}
+function musToca(){return !PREVIA&&C.musica.on&&(LO.on||(musExt()?MU.ext&&!MU.parada:!!(MU.el&&!MU.el.paused&&!MU.parada)))}
 function mudo(x){return PREVIA||!x.som||(musToca()&&C.musica.som==='mudo')}
 function comSom(){return !!(atual&&atual.som&&(atual.t==='video'||atual.t==='youtube')&&!mudo(atual))}
 /* antes: configuração anterior. Mudar a ordem, o nome ou outra opção não interrompe o que está tocando. */
 function musLiga(antes){
   if(PREVIA)return;
-  var m=C.musica,igual=antes&&antes.on&&m.on&&antes.fonte===m.fonte;
+  var m=C.musica,mf=musFonte(m),igual=antes&&antes.on&&m.on&&musFonte(antes)===mf;
+  if(LO.f&&(!temLoc()||!scLista().some(function(x){return x.url===LO.url})))locFim(false);
+  if(!temLoc())LO.ac=0;
   if(igual&&musExt()&&MU.abriu){
     var l=playlists(C);if(l.some(function(x){return x.link===MU.link})||!l.length)return;
     if(tela==='show')musPl(0);return;
   }
-  if(igual&&m.fonte==='sc'&&MU.el&&musica[MU.i]){
+  if(igual&&mf==='sc'&&MU.el&&musica[MU.i]){
     var u=musica[MU.i].url,k=-1,ls=scLista();ls.forEach(function(x,i){if(x.url===u)k=i});if(k>=0){musica=ls;MU.i=k;return}
   }
-  if(igual&&m.fonte==='radio'&&MU.el&&antes.radio===m.radio)return;
+  if(igual&&mf==='radio'&&MU.el&&antes.radio===m.radio)return;
   if(antes&&MU.abriu&&MU.ext&&A)A.musicaTecla('pause');
   if(MU.el){MU.el.onended=MU.el.onerror=null;MU.el.pause();MU.el.removeAttribute('src');MU.el.load();MU.el=null}
   clearTimeout(MU.t);MU.erro='';MU.ext=false;MU.parada=false;MU.segura=!!VI.som;MU.abriu=false;
   if(!m.on)return;
   if(musExt()){if(tela==='show'&&!comSom())musAbre();return}
-  musica=m.fonte==='radio'?(txt(m.radio)?[{nome:radioNome(m.radio)||'Rádio',url:ehTuneIn(m.radio)?'/api/radio?l='+encodeURIComponent(link(m.radio)):link(m.radio)}]:[]):scLista();
+  musica=mf==='radio'?(txt(m.radio)?[{nome:radioNome(m.radio)||'Rádio',url:ehTuneIn(m.radio)?'/api/radio?l='+encodeURIComponent(link(m.radio)):link(m.radio)}]:[]):scLista();
   if(!musica.length)return;MU.i=0;MU.falhas=0;musFaixa(0);
 }
-function scLista(){return playlists(C).map(function(x){return {id:x.id,nome:x.nome,url:link(x.link).replace(/\/\/(www\.|m\.)/,'//').replace(/[?#].*$/,'')}})}
+function scLista(){return playlists(C,'sc').map(function(x){return {id:x.id,nome:x.nome,url:link(x.link).replace(/\/\/(www\.|m\.)/,'//').replace(/[?#].*$/,'')}})}
 /* SoundCloud: o player oficial, escondido, com a mesma forma de um elemento de áudio. */
 var scFila=[],scPedido=false;
 function comSc(f,erro){
@@ -925,7 +928,8 @@ function scEl(){
 }
 function musFaixa(d){
   if(!musica.length)return;MU.i=(MU.i+d+musica.length)%musica.length;
-  var e=MU.el||(MU.el=C.musica.fonte==='sc'?scEl():new Audio()),radio=C.musica.fonte==='radio';
+  var e=MU.el||(MU.el=musFonte(C.musica)==='sc'?scEl():new Audio()),radio=musFonte(C.musica)==='radio';
+  if(LO.on&&radio)e.volume=0;
   e.onended=function(){musFaixa(1)};
   e.onplaying=function(){MU.falhas=0;MU.erro='';acertaSom()};
   e.onerror=function(){MU.erro=radio?'A rádio não respondeu. Tentando de novo':'Não foi possível tocar '+musica[MU.i].nome+'. Confira se o link é público.';clearTimeout(MU.t);MU.t=setTimeout(function(){musFaixa(radio?0:1)},radio||++MU.falhas>=musica.length?15000:500)};
@@ -939,7 +943,7 @@ function musAbre(){
   try{u=localStorage.getItem('musLink')||''}catch(e){}
   l.forEach(function(x,i){if(x.link===u)k=i});
   MU.abriu=true;MU.tent=0;musMarca(l[k],k);
-  if(!A.musicaAtiva())A.musicaAbre(C.musica.fonte,l[k].link);
+  if(!A.musicaAtiva())A.musicaAbre(musFonte(C.musica),l[k].link);
 }
 function musMarca(x,k){MU.i=k;MU.link=x.link;MU.nome=x.nome;MU.ext=true;MU.parada=false;MU.ate=Date.now()+25000;MU.desde=0;MU.cala=0;try{localStorage.setItem('musLink',x.link)}catch(e){}}
 /* d: 1 = a seguinte da lista (ou a mesma, se só há uma); 0 = a primeira; {i} = uma escolhida. */
@@ -947,13 +951,13 @@ function musPl(d){
   var l=playlists(C),k=0;if(!l.length||!A||!A.musicaTroca)return;
   if(d===1){k=-1;l.forEach(function(x,i){if(x.link===MU.link)k=i});k=(k+1)%l.length}
   else if(d)k=d.i;
-  if(!l[k])return;MU.abriu=true;musMarca(l[k],k);acertaSom();A.musicaTroca(C.musica.fonte,l[k].link);
+  if(!l[k])return;MU.abriu=true;musMarca(l[k],k);acertaSom();A.musicaTroca(musFonte(C.musica),l[k].link);
 }
 /* O outro app não avisa que a playlist acabou: 30 s de silêncio depois de ter tocado contam como fim.
    Se nem começou (sem internet, link ruim), espera cada vez mais, para não ficar abrindo o app à toa. */
 function musVigia(){
   if(!A||!A.musicaAtiva)return;
-  if(pausado||MU.segura){MU.cala=0;return}
+  if(pausado||MU.segura||LO.on){MU.cala=0;return}
   if(comSom())return; /* o som do nosso vídeo confundiria a medição */
   var n=Date.now(),t=!!A.musicaAtiva();
   if(t){MU.ate=0;MU.cala=0;if(!MU.desde)MU.desde=n;if(n-MU.desde>60000)MU.tent=0;if(MU.parada&&n-MU.parou>10000)MU.parada=false}
@@ -969,12 +973,21 @@ function musVigia(){
 window.musicaCmd=function(c,r){
   // A playlist acabou de ser colada no painel e ainda não chegou aqui: busca e tenta de novo.
   var alvo=/^(?:tocar|abrir):(\d+)$/.exec(c);
-  if(alvo&&!r&&(!C.musica.on||!playlists(C).some(function(x){return x.id===+alvo[1]}))){carrega();setTimeout(function(){musicaCmd(c,1)},2500);return}
+  if(alvo&&!r&&(!C.musica.on||!playlists(C).concat(temLoc()?scLista():[]).some(function(x){return x.id===+alvo[1]}))){carrega();setTimeout(function(){musicaCmd(c,1)},2500);return}
   if(!C.musica.on)return;
   var q=/^(?:tocar|abrir):(\d+)$/.exec(c);
+  if(temLoc()){
+    var lk=-1;if(q)scLista().forEach(function(x,i){if(x.id===+q[1])lk=i});
+    if(lk>=0){if(LO.f)locFim(false);locVai(lk);return}
+    if(LO.f&&!q){
+      if(c==='proxima')locFim(true);
+      else if(c==='pause'){MU.parada=true;MU.parou=Date.now();locFim(false);if(MU.el)MU.el.pause();acertaSom()}
+      return;
+    }
+  }
   if(musExt()){
     if(!A)return;
-    if(q){var id=+q[1];playlists(C).forEach(function(x,i){if(x.id!==id)return;MU.tent=0;if(c.charAt(0)==='a'){MU.abriu=true;musMarca(x,i);MU.ate=Date.now()+180000;acertaSom();if(A.musicaMostra)A.musicaMostra(C.musica.fonte,x.link)}else musPl({i:i})});return}
+    if(q){var id=+q[1];playlists(C).forEach(function(x,i){if(x.id!==id)return;MU.tent=0;if(c.charAt(0)==='a'){MU.abriu=true;musMarca(x,i);MU.ate=Date.now()+180000;acertaSom();if(A.musicaMostra)A.musicaMostra(musFonte(C.musica),x.link)}else musPl({i:i})});return}
     if(c==='play'&&!MU.abriu){musAbre();return}
     if(c==='pause'){MU.parada=true;MU.parou=Date.now();
       /* Nem todo aparelho entrega a tecla de pausa ao outro app: se continuar tocando, insiste. */
@@ -988,13 +1001,83 @@ window.musicaCmd=function(c,r){
   }
   if(q){musica.forEach(function(x,i){if(x.id===+q[1]){MU.parada=false;MU.i=i;musFaixa(0)}});return}
   if(c==='pause'){MU.parada=true;if(MU.el)MU.el.pause()}
-  else if(c==='play'){MU.parada=false;if(!MU.el)musLiga();else if(C.musica.fonte==='radio')musFaixa(0);else tocaEl()}
+  else if(c==='play'){MU.parada=false;if(!MU.el)musLiga();else if(musFonte(C.musica)==='radio')musFaixa(0);else tocaEl()}
   else{var d=c==='proxima'?1:-1;MU.parada=false;if(!MU.el||!MU.el.pula||!MU.el.pula(d))musFaixa(d)}
   acertaSom();
 };
+/* ---------- locuções da Rádio Corporativa ---------- */
+/* A música toca pelo tempo escolhido, abaixa, a locução do SoundCloud fala até o fim e a música volta. A seguinte fica guardada, mesmo se a TV desligar. */
+var LO={on:false,f:null,ac:0,ult:0,url:'',nome:'',id:0,erro:'',tent:0,v:0};
+function temLoc(){return !PREVIA&&C.musica.on&&C.musica.fonte==='sc'&&!!C.musica.base}
+/* Uma faixa só (a k de uma playlist), do começo ao fim, no player oficial escondido. */
+function fala(u,k,q){
+  var f=document.createElement('iframe'),w=null,v=true,quer=false,anda=false,ini=false,pos=0,ult=-1,par=0,t=0;
+  f.tabIndex=-1;f.allow='autoplay';f.setAttribute('aria-hidden','true');f.style.cssText='position:absolute;left:0;bottom:0;width:2px;height:2px;opacity:.01;border:0;pointer-events:none';
+  f.src='https://w.soundcloud.com/player/?url='+encodeURIComponent(u)+'&auto_play=false&hide_related=true&show_comments=false&show_teaser=false&visual=false';document.body.appendChild(f);
+  function limpa(){v=false;quer=false;clearInterval(t);if(f.parentNode)f.parentNode.removeChild(f)}
+  function acaba(ok){if(!v)return;limpa();if(ok)q.fim();else q.erro()}
+  t=setInterval(function(){
+    if(!v||pausado||(w&&!quer)){par=0;return}
+    if(pos!==ult){ult=pos;par=0;return}
+    par++;if(quer&&!anda){if(pos>.97&&par>2)return acaba(true);if(par%5===0)w.play()}
+    if(par>30)acaba(pos>.9);
+  },1000);
+  comSc(function(){if(!v)return;var g=SC.Widget(f),E=SC.Widget.Events;
+    g.bind(E.READY,function(){if(!v||w)return;w=g;par=0;g.getSounds(function(l){if(!v)return;var n=l&&l.length||1;if(k>=n)k=0;if(k)g.skip(k);q.pronto(n,k)})});
+    g.bind(E.PLAY,function(){if(!v)return;if(!quer){g.pause();return}anda=ini=true});
+    g.bind(E.PLAY_PROGRESS,function(z){if(v&&quer)pos=z&&z.relativePosition||0});
+    g.bind(E.PAUSE,function(){anda=false});
+    g.bind(E.FINISH,function(){if(v&&quer)acaba(true)});
+    g.bind(E.ERROR,function(){acaba(false)});
+  },function(){acaba(false)});
+  return {play:function(){quer=true;par=0;if(w)w.play()},pausa:function(){quer=false;if(w)w.pause()},limpa:limpa};
+}
+function musVol(alvo,ms,f){
+  clearInterval(LO.v);var e=MU.el;if(!e||e.volume===undefined||musExt()){if(f)f();return}
+  var de=e.volume,i=0,n=Math.max(1,Math.round(ms/50));
+  LO.v=setInterval(function(){i++;try{e.volume=Math.max(0,Math.min(1,de+(alvo-de)*i/n))}catch(z){}if(i>=n){clearInterval(LO.v);if(f)f()}},50);
+}
+function locGuarda(u,k){LO.pu=u;LO.pk=k;try{localStorage.setItem('loc',JSON.stringify({u:u,k:k}))}catch(e){}}
+function locVai(qual){
+  var l=scLista(),i=0,k=0;if(LO.f||!temLoc()||!l.length)return;
+  if(qual>=0)i=qual;
+  else{if(LO.pu===undefined)try{var g=JSON.parse(localStorage.getItem('loc')||'{}');LO.pu=g.u;LO.pk=+g.k||0}catch(e){}
+    l.forEach(function(x,j){if(x.url===LO.pu){i=j;k=LO.pk||0}})}
+  var x=l[i],n=1,este;LO.url=x.url;LO.nome=x.nome;LO.id=x.id;
+  function depois(){if(k+1<n)locGuarda(x.url,k+1);else locGuarda(l[(i+1)%l.length].url,0)}
+  LO.depois=depois;
+  este=LO.f=fala(x.url,k,{
+    pronto:function(z,j){n=z;k=j;LO.on=true;LO.erro='';acertaSom();
+      LO.tinha=musExt()?MU.ext&&!MU.parada:!!(MU.el&&!MU.el.paused);
+      var ja=function(){if(LO.f===este&&!pausado)este.play()};
+      if(!LO.tinha)ja();
+      else if(musExt()){A.musicaTecla('pause');setTimeout(function(){if(LO.f===este&&A.musicaAtiva())A.musicaTecla('para')},1100);setTimeout(ja,1700)}
+      else musVol(0,900,ja)},
+    fim:function(){LO.tent=0;locFim(true)},
+    erro:function(){var falou=LO.on;locFim(true);if(falou)return;
+      LO.erro='Não foi possível tocar a locução '+x.nome+'. Confira se o link é público.';
+      LO.ac=Math.max(0,C.musica.cada*60000-Math.min(8,Math.pow(2,LO.tent++))*60000)}
+  });
+}
+/* segue: a próxima vez toca a seguinte. calada: quem chamou já vai segurar a música (live com som). */
+function locFim(segue,calada){
+  var f=LO.f,on=LO.on;if(!f)return;LO.f=null;LO.on=false;LO.ac=0;f.limpa();if(segue)LO.depois();
+  if(!on)return;
+  if(calada||MU.parada){clearInterval(LO.v);if(!musExt()&&MU.el){MU.el.pause();MU.el.volume=1}acertaSom();return}
+  /* Um vídeo com som começou durante a locução: é a vez dele, e a música volta depois. */
+  if(C.musica.som==='pausa'&&tela==='show'&&atual&&atual.som&&(atual.t==='video'||atual.t==='youtube')){MU.segura=true;clearInterval(LO.v);if(musExt())MU.ext=false;else if(MU.el){MU.el.pause();MU.el.volume=1}acertaSom();return}
+  if(musExt()){if(LO.tinha)musicaCmd('play')}
+  else if(MU.el){if(MU.el.paused&&!pausado)tocaEl();musVol(1,1500)}
+  acertaSom();
+}
+function locTique(){
+  var n=Date.now(),d=Math.min(5000,n-(LO.ult||n));LO.ult=n;
+  if(!temLoc()||LO.f||pausado||MU.segura||MU.parada||VI.id||(musExt()?!MU.abriu:!MU.el))return;
+  LO.ac+=d;if(LO.ac>=C.musica.cada*60000&&!comSom())locVai();
+}
 /* Modo "pausa": vídeo com som segura a música e ela volta depois dele. */
 function musAntes(x){
-  if(PREVIA||!C.musica.on||C.musica.som!=='pausa')return;
+  if(PREVIA||!C.musica.on||C.musica.som!=='pausa'||LO.on)return; /* na locução, o vídeo espera mudo */
   var som=x.som&&(x.t==='video'||x.t==='youtube');if(!som)musAbre();
   if(som&&!MU.segura&&musToca()){MU.segura=true;if(musExt()){A&&A.musicaTecla('pause');MU.ext=false}else MU.el.pause()}
   else if(!som&&MU.segura)musSolta();
@@ -1013,10 +1096,11 @@ function musAgora(){var x=musExt()?(MU.abriu?playlists(C).filter(function(p){ret
 if(!PREVIA)setInterval(function(){
   if(!C.musica.on){if(A&&A.musicaEstado)A.musicaEstado('{"tocando":false,"desligada":true}');return}
   if(musExt())musVigia();
+  locTique();
   /* Rádio que trava sem dar erro: 20 s sem andar, liga de novo. */
-  if(C.musica.fonte==='radio'&&MU.el&&!MU.el.paused&&!MU.parada&&!pausado){var ct=MU.el.currentTime;if(ct===MU.ct){if(++MU.pa>=10){MU.pa=0;musFaixa(0)}}else{MU.ct=ct;MU.pa=0}}
+  if(musFonte(C.musica)==='radio'&&MU.el&&!MU.el.paused&&!MU.parada&&!pausado){var ct=MU.el.currentTime;if(ct===MU.ct){if(++MU.pa>=10){MU.pa=0;musFaixa(0)}}else{MU.ct=ct;MU.pa=0}}
   if(musIcone!==musToca()){musIcone=musToca();if(tela==='home')desenhaHome();else if($('barra').className)barra('x')}
-  if(A&&A.musicaEstado)A.musicaEstado(JSON.stringify({tocando:musToca(),nome:musExt()?MU.nome||'':musica[MU.i]?musica[MU.i].nome:'',id:musAgora(),erro:MU.erro}));
+  if(A&&A.musicaEstado)A.musicaEstado(JSON.stringify({tocando:musToca(),fala:LO.on,prox:temLoc()&&scLista().length&&!LO.f&&musToca()?Math.max(1,Math.ceil((C.musica.cada*60000-LO.ac)/60000)):0,nome:LO.on?LO.nome:musExt()?MU.nome||'':musica[MU.i]?musica[MU.i].nome:'',id:LO.on?LO.id:musAgora(),erro:temLoc()&&LO.erro||MU.erro}));
 },2000);
 
 /* ---------- versão nova ---------- */
