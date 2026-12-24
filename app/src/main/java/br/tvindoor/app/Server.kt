@@ -368,11 +368,13 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         val n = cfg().optJSONObject("noticias") ?: JSONObject()
         val fontes = n.optJSONArray("fontes") ?: JSONArray().put(JSONObject().put("id", 1).put("r", n.optString("rss")).put("link", n.optString("rssLink"))) // até a 1.6 era uma só
         val itens = JSONArray(); val estado = JSONArray()
-        for (i in 0 until minOf(10, fontes.length())) {
-            val f = fontes.getJSONObject(i)
-            val urls = rssUrls(f.optString("r"), f.optString("link"))
-            if (urls.isEmpty()) continue
-            val r = online.rss(urls); val l = r.optJSONArray("itens") ?: JSONArray()
+        val todas = (0 until minOf(10, fontes.length())).map { fontes.getJSONObject(it) }
+        val lidas = java.util.concurrent.ConcurrentHashMap<Int, JSONObject>()
+        todas.mapIndexed { i, f -> Thread {
+            try { rssUrls(f.optString("r"), f.optString("link")).let { if (it.isNotEmpty()) lidas[i] = online.rss(it) } } catch (e: Exception) { }
+        }.apply { start() } }.forEach { it.join() }
+        for ((i, f) in todas.withIndex()) {
+            val r = lidas[i] ?: continue; val l = r.optJSONArray("itens") ?: JSONArray()
             for (k in 0 until minOf(10, l.length())) itens.put(JSONObject(l.getJSONObject(k).toString()).put("o", f.opt("id")))
             estado.put(JSONObject().put("id", f.opt("id")).put("n", l.length()).put("erro", if (l.length() == 0) r.optString("erro", "Nenhuma notícia nesse link") else ""))
         }
@@ -384,6 +386,13 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         return when (r) {
             "outro" -> link.trim().let { if (it.isEmpty()) emptyList() else listOf(if (it.startsWith("http")) it else "https://$it") }
             "" -> emptyList()
+            "g1" -> listOf("https://g1.globo.com/rss/g1/", "https://pox.globo.com/rss/g1/")
+            "ge" -> listOf("https://pox.globo.com/rss/ge/", "https://ge.globo.com/rss/ge/")
+            "r7" -> listOf("https://noticias.r7.com/feed.xml")
+            "canaltech" -> listOf("https://feeds2.feedburner.com/canaltechbr", "https://feeds.feedburner.com/canaltechbr")
+            "infomoney" -> listOf("https://www.infomoney.com.br/feed/")
+            "forbes" -> listOf("https://forbes.com.br/feed/", "https://forbes.com.br/feed")
+            "leodias" -> listOf("https://portalleodias.com/feed")
             "economia", "esportes" -> listOf("$eb/rss/$r/feed.xml", "$eb/feed/$r/feed.xml")
             else -> listOf("$eb/rss/ultimasnoticias/feed.xml", "$eb/feed/ultimasnoticias/feed.xml")
         }

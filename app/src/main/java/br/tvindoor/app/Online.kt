@@ -24,7 +24,8 @@ class Online(private val ctx: Context) {
     private val geoFile = File(ctx.filesDir, "geo.json")
     private val ua = "TVIndoor/1.0 (+https://github.com/marcellomazzini/LauncherStore)"
     private var climaRetry = 0L
-    private val rssEspera = HashMap<String, Long>()
+    private val rssEspera = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val rssVez = java.util.concurrent.ConcurrentHashMap<String, Any>()
     private fun rssArq(key: String) = File(ctx.filesDir, "rss-" + Integer.toHexString(key.hashCode()) + ".json")
 
     private class Resp(val code: Int, val body: ByteArray, val expires: Long)
@@ -183,10 +184,15 @@ class Online(private val ctx: Context) {
     }
 
     // ------------------------------------------------------------- notícias
-    @Synchronized
     fun rss(urls: List<String>): JSONObject {
         if (urls.isEmpty()) return JSONObject().put("itens", JSONArray())
         val key = urls.joinToString("|")
+        // Cada fonte espera só por ela mesma: uma lenta não segura as outras.
+        val nova = Any()
+        return synchronized(rssVez.putIfAbsent(key, nova) ?: nova) { rssDe(urls, key) }
+    }
+
+    private fun rssDe(urls: List<String>, key: String): JSONObject {
         val now = System.currentTimeMillis()
         val cache = read(rssArq(key))
         val same = cache.optString("fonte") == key
@@ -211,17 +217,56 @@ class Online(private val ctx: Context) {
         Regex("<meta[^>]+(?:property|name)=[\"'](?:og:image|twitter:image)[\"'][^>]+content=[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE),
         Regex("<meta[^>]+content=[\"']([^\"']+)[\"'][^>]+(?:property|name)=[\"'](?:og:image|twitter:image)[\"']", RegexOption.IGNORE_CASE))
 
-    /** Nem todo RSS traz a foto: nesse caso, usa a imagem de compartilhar da própria matéria. */
-    private fun fotos(itens: JSONArray) {
-        val l = (0 until minOf(10, itens.length())).map { itens.getJSONObject(it) }.filter { it.optString("img").isEmpty() && it.optString("l").isNotEmpty() }
-        val t = l.map { x -> Thread {
+    /** Capas já encontradas, para não abrir a mesma matéria de novo a cada 15 minutos. */
+    private val capas = object : LinkedHashMap<String, String>(64, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, String>?) = size > 200
+    }
+
+    /** Imagem de compartilhar da matéria. Lê só o começo da página, onde ela fica. */
+    private fun capa(link: String): String {
+        synchronized(capas) { capas[link]?.let { return it } }
+        var u = URL(link)
+        for (i in 0..5) {
+            if (u.protocol != "http" && u.protocol != "https") return ""
+            val c = u.openConnection() as HttpURLConnection
+            c.connectTimeout = 7000; c.readTimeout = 7000; c.instanceFollowRedirects = false
+            c.setRequestProperty("User-Agent", ua)
             try {
-                val h = String(get(x.getString("l"), 3_000_000).body, Charsets.UTF_8)
-                ogImg.firstNotNullOfOrNull { r -> r.find(h) }?.let { val u = URL(URL(x.getString("l")), it.groupValues[1].replace("&amp;", "&")).toString(); synchronized(itens) { x.put("img", u) } }
-            } catch (e: Exception) { }
+                val code = c.responseCode
+                if (code in 300..399) { u = URL(u, c.getHeaderField("Location") ?: return ""); continue }
+                if (code !in 200..299) return ""
+                val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(16384)
+                c.inputStream.use { s ->
+                    while (out.size() < 600_000) {
+                        val n = s.read(buf); if (n < 0) break
+                        out.write(buf, 0, n)
+                        if (String(buf, 0, n, Charsets.ISO_8859_1).contains("</head", true)) break
+                    }
+                }
+                val h = out.toString("UTF-8")
+                val r = ogImg.firstNotNullOfOrNull { it.find(h) }?.groupValues?.get(1)?.replace("&amp;", "&") ?: return ""
+                return URL(u, r).toString().also { synchronized(capas) { capas[link] = it } }
+            } finally { c.disconnect() }
+        }
+        return ""
+    }
+
+    /** Foto pequena demais para uma TV, pelo tamanho escrito no endereço. */
+    private fun pequena(u: String) = listOf(Regex("[?&](?:fit|resize|w|width)=(\\d+)", RegexOption.IGNORE_CASE), Regex("-(\\d{2,3})x\\d{2,3}\\.(?:jpe?g|png|webp)", RegexOption.IGNORE_CASE))
+        .any { r -> (r.find(u)?.groupValues?.get(1)?.toIntOrNull() ?: 9999) < 700 }
+
+    /** Nem todo RSS traz a foto da matéria em tamanho bom: nesses casos, usa a capa da própria página. */
+    private fun fotos(itens: JSONArray) {
+        val l = (0 until minOf(10, itens.length())).map { itens.getJSONObject(it) }
+            .filter { it.optString("l").isNotEmpty() && (it.optString("img").isEmpty() || it.optBoolean("fraca") || pequena(it.optString("img"))) }
+        val achou = java.util.concurrent.ConcurrentHashMap<JSONObject, String>()
+        val t = l.map { x -> val link = x.getString("l"); Thread {
+            try { capa(link).let { if (it.isNotEmpty()) achou[x] = it } } catch (e: Exception) { }
         }.apply { isDaemon = true; start() } }
         val fim = System.currentTimeMillis() + 9000
         for (x in t) x.join(maxOf(1, fim - System.currentTimeMillis()))
+        for (x in l) achou[x]?.let { x.put("img", it) }
+        for (i in 0 until itens.length()) itens.getJSONObject(i).remove("fraca")
     }
 
     @Suppress("DEPRECATION")
@@ -242,14 +287,14 @@ class Online(private val ctx: Context) {
         try { p.setFeature(Xml.FEATURE_RELAXED, true) } catch (e: Exception) { }
         try { p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false) } catch (e: Exception) { }
         p.setInput(ByteArrayInputStream(body), null)
-        var dentro = false; var titulo = ""; var img = ""; var html = ""; var tag = ""; var lk = ""
+        var dentro = false; var titulo = ""; var img = ""; var html = ""; var tag = ""; var lk = ""; var fraca = false
         try {
             while (out.length() < 15) {
                 when (p.next()) {
                     XmlPullParser.END_DOCUMENT -> return out
                     XmlPullParser.START_TAG -> {
                         val n = p.name.lowercase()
-                        if (n == "item" || n == "entry") { dentro = true; titulo = ""; img = ""; html = ""; lk = "" }
+                        if (n == "item" || n == "entry") { dentro = true; titulo = ""; img = ""; html = ""; lk = ""; fraca = false }
                         else if (dentro) {
                             tag = n
                             val u = p.getAttributeValue(null, "url") ?: p.getAttributeValue(null, "href") ?: ""
@@ -266,18 +311,19 @@ class Online(private val ctx: Context) {
                             "title" -> titulo += x
                             "link" -> if (x.isNotBlank()) lk = x.trim()
                             "imagem-destaque", "image", "imagem", "url" -> if (x.trim().startsWith("http")) img = x.trim()
-                            "description", "content:encoded", "encoded", "summary", "content" -> html += x
+                            // O corpo da matéria (content:encoded) fica de fora: traz miniaturas de outras notícias.
+                            "description", "summary", "content" -> html += x
                         }
                     }
                     XmlPullParser.END_TAG -> {
                         val n = p.name.lowercase()
                         if (n == "item" || n == "entry") {
                             dentro = false
-                            if (img.isEmpty()) img = fotoDo(html).ifEmpty { fotoDo(html.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")) }
+                            if (img.isEmpty()) { fraca = true; img = fotoDo(html).ifEmpty { fotoDo(html.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")) } }
                             val t = texto(titulo)
                             if (img.isNotEmpty()) img = try { URL(URL(base), img.replace("&amp;", "&")).toString() } catch (e: Exception) { "" }
                             lk = try { URL(URL(base), lk.replace("&amp;", "&")).toString().takeIf { lk.isNotEmpty() } ?: "" } catch (e: Exception) { "" }
-                            if (t.isNotEmpty()) out.put(synchronized(out) { JSONObject().put("t", t).put("img", img).put("l", lk) })
+                            if (t.isNotEmpty()) out.put(JSONObject().put("t", t).put("img", img).put("l", lk).put("fraca", fraca))
                         }
                         tag = ""
                     }
