@@ -18,6 +18,8 @@ class Tvs(private val midia: Midia, private val cfg: () -> JSONObject, private v
     private val porta = 8090
     @Volatile private var copia = JSONObject().put("fase", "parado")
     @Volatile private var copiando = false
+    /** Chave combinada com a TV principal ou com as que seguem esta: abre a porta mesmo com o painel fechado para o Wi-Fi. */
+    @Volatile var chave: () -> String = { "" }
 
     private fun meus(): List<Inet4Address> = try {
         NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
@@ -50,6 +52,7 @@ class Tvs(private val midia: Midia, private val cfg: () -> JSONObject, private v
     private fun conecta(ip: String, metodo: String, path: String): HttpURLConnection {
         val c = URL("http://$ip:$porta$path").openConnection() as HttpURLConnection
         c.connectTimeout = 4000; c.readTimeout = 60000; c.requestMethod = metodo
+        if (path == "/api/live" || path == "/api/seguir") chave().let { if (it.isNotEmpty()) c.setRequestProperty("X-Segue", it) }
         return c
     }
 

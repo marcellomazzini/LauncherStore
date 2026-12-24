@@ -28,6 +28,15 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     }
     private val agencia = Agencia(ctx, tvs)
     private val presenca = Presenca()
+    private val plano = Plano(ctx)
+    private val segue: Segue = Segue(ctx, midia, tvs, { agencia.id }, { cfg() }, { rev() }, { t -> synchronized(this) { grava(t) } },
+        { JSONObject().put("plano", plano.bruto()).put("acesso", agencia.acesso()).put("google", nuvem.chave()).put("insta", posts.chave()) },
+        { x ->
+            x.optJSONObject("plano")?.let { if (plano.recebe(it)) avisaPlano() }
+            if (x.optString("acesso") != agencia.acesso()) agencia.mudaAcesso(x.optString("acesso") == "agencia")
+            if (x.optString("google") != nuvem.chave()) nuvem.salvaChave(x.optString("google"))
+            if (x.optString("insta") != posts.chave()) posts.salvaChave(x.optString("insta"))
+        })
     @Volatile private var musica = "{}"
 
     init {
@@ -41,6 +50,8 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
             .scheduleWithFixedDelay({ try { nuvem.tique() } catch (e: Throwable) { } }, 20, 60, java.util.concurrent.TimeUnit.SECONDS)
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
             .scheduleWithFixedDelay({ try { posts.tique(); live.tique() } catch (e: Throwable) { }; try { agencia.tique() } catch (e: Throwable) { } }, 15, 60, java.util.concurrent.TimeUnit.SECONDS)
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
+            .scheduleWithFixedDelay({ try { segue.tique() } catch (e: Throwable) { } }, 8, 15, java.util.concurrent.TimeUnit.SECONDS)
     }
 
     companion object { @Volatile var inst: Server? = null }
@@ -53,7 +64,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     @Volatile private var seen = 0
     private fun daTv(s: IHTTPSession) = (s.remoteIpAddress ?: "").removePrefix("::ffff:") in setOf("127.0.0.1", "::1", "0:0:0:0:0:0:0:1")
     private fun via(s: IHTTPSession) = if (Agencia.ehTs(s.remoteIpAddress)) "agencia" else "wifi"
-    private fun barrado(s: IHTTPSession) = agencia.acesso() == "agencia" && !daTv(s) && via(s) != "agencia" && s.uri != "/api/quem" && !s.uri.startsWith("/fonts/")
+    private fun barrado(s: IHTTPSession) = agencia.acesso() == "agencia" && !daTv(s) && via(s) != "agencia" && s.uri != "/api/quem" && !s.uri.startsWith("/fonts/") && !segue.chaveOk(s.headers["x-segue"])
 
     private fun aviso(s: IHTTPSession): Response = if (s.uri == "/" || s.uri == "/panel")
         newFixedLengthResponse(Response.Status.FORBIDDEN, "text/html; charset=utf-8", "<!doctype html><html lang=pt-BR><meta name=viewport content='width=device-width'><title>TV Indoor</title><body style='font:18px/1.5 system-ui,sans-serif;margin:0;padding:64px 24px;background:#111113;color:#fff;text-align:center'><h1 style='font-size:26px'>Esta TV é gerenciada pela agência</h1><p>Para mudar o que aparece aqui, fale com a sua agência.</p>")
@@ -79,6 +90,13 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
             "edita" -> agencia.edita(b.optString("id"), b.optString("cliente"), b.optString("cidade"))
             "tira" -> agencia.tira(b.optString("id"))
             "acesso" -> agencia.mudaAcesso(b.optBoolean("so"))
+            "plano" -> {
+                val ids = HashSet<String>()
+                b.getJSONArray("ids").let { a -> for (i in 0 until a.length()) ids.add(a.getString(i)) }
+                val aqui = agencia.id in ids
+                if (aqui) { plano.muda(b.getJSONObject("plano"))?.let { return resultado(it) }; avisaPlano() }
+                return json(JSONObject().put("ok", true).put("n", agencia.plano(ids, b.getJSONObject("plano")) + (if (aqui) 1 else 0)).put("de", ids.size).toString())
+            }
             "live" -> {
                 val ids = HashSet<String>()
                 b.getJSONArray("ids").let { a -> for (i in 0 until a.length()) ids.add(a.getString(i)) }
@@ -193,8 +211,24 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/guardar" -> resultado(midia.escolhe(body(session).optString("local")))
                 uri == "/api/quem" -> json(JSONObject().put("app", "tvindoor").put("nome", cfg().optString("tvNome"))
                     .put("orient", cfg().optString("orient", "h")).put("v", appVersion()).put("id", agencia.id).put("vivo", live.atual().isNotEmpty())
-                    .put("trava", agencia.acesso() == "agencia").toString())
+                    .put("trava", agencia.acesso() == "agencia").put("segue", segue.lider()?.optString("nome", "") ?: JSONObject.NULL)
+                    .apply { if (via(session) == "agencia") put("plano", plano.estado()) }.toString())
                 uri == "/api/agencia" -> daAgencia(session)
+                uri == "/api/plano" && session.method == Method.GET -> json(plano.estado().toString())
+                uri == "/api/plano" -> { val b = body(session); if (via(session) != "agencia") resultado("Só a agência muda o plano.") else resultado(plano.muda(b)).also { avisaPlano() } }
+                uri == "/api/seguir/pacote" -> if (!segue.chaveOk(session.headers["x-segue"])) notFound()
+                    else json(segue.pacote(session.parms["id"] ?: "", session.parms["rev"] ?: "", session.parms["nome"] ?: "", session.parms["orient"] ?: "h", (session.remoteIpAddress ?: "").removePrefix("::ffff:")).toString())
+                uri == "/api/seguir" && session.method == Method.GET -> json(segue.estado().toString())
+                uri == "/api/seguir" -> {
+                    val b = body(session)
+                    when (b.optString("acao")) {
+                        "liga" -> resultado(segue.liga(b.optString("ip"), cfg().optString("tvNome")))
+                        "desliga" -> { segue.desliga(b.optString("id")); OK() }
+                        "segue" -> resultado(segue.segue((session.remoteIpAddress ?: "").removePrefix("::ffff:"), b.optString("id"), b.optString("nome"), b.optString("chave")))
+                        "solta" -> { segue.solta(b.optString("de")); OK() }
+                        else -> notFound()
+                    }
+                }
                 uri == "/api/presenca" && session.method == Method.POST -> {
                     val b = body(session)
                     val o = presenca.bate(b.optString("id").take(40), via(session), b.optBoolean("mexeu"))
@@ -323,6 +357,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     }
 
     /** A TV olha a live a cada 4 segundos; assim ela olha na hora. */
+    private fun avisaPlano() { MainActivity.inst?.js("if(window.planoVe)planoVe()") }
     private fun avisaTela() { MainActivity.inst?.js("if(window.olhaVivo)olhaVivo()") }
 
     private fun baixaCopia(): Response {

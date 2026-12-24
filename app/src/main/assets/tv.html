@@ -149,6 +149,7 @@ button:focus{outline:0}
 .lm i{display:block;font-style:normal;font-size:27px;font-weight:500;color:#b4b4bb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lm:focus{background:#fff;color:#000}.lm:focus i{color:#48484a}
 /* conectar */
+#pausa{background:#000;align-items:center;justify-content:center;padding:0 160px}.v #pausa{flex-direction:column;padding:0 90px}#pausa .pz{flex:1}.v #pausa .pz{flex:none;margin-bottom:90px}#pausa .lg img{height:70px;max-width:420px;object-fit:contain;object-position:left}#pausa h1{margin:70px 0 0;font-size:104px;line-height:1;letter-spacing:-3px}#pausa p{margin:36px 0 0;font-size:40px;line-height:1.4;color:#d2d2d7}#pausa .qr{flex:none;width:360px;margin-left:100px}.v #pausa .qr{margin:0}
 #vivo{align-items:center;justify-content:center}#vivo p{margin:0;font-size:40px;font-weight:600;color:#d2d2d7}
 #con{background:#000;padding:0 160px;align-items:center;justify-content:space-between}
 .v #con{flex-direction:column;justify-content:center;padding:0 90px}
@@ -171,6 +172,7 @@ button:focus{outline:0}
     <div id="dock"></div></div>
   <div id="show" class="cheio tela"><div id="pri"><div id="pin"><div id="midia" class="cheio"></div><div id="sobre" class="cheio"></div><div id="barra"><div></div></div></div></div><div id="q-lado" class="qd"></div><div id="q-rod" class="qd"></div></div>
   <div id="vivo" class="cheio tela" style="background:#000"></div>
+  <div id="pausa" class="cheio tela"></div>
   <div id="novo" class="cheio tela"><div><h1 class="t" id="nvT"></h1><p id="nvP"></p><button class="bt" id="nvS">Atualizar agora</button><button class="bt" id="nvN">Depois</button><small id="nvV"></small></div></div>
   <div id="menu" class="cheio tela"><div><h1 class="t">Ajustes</h1><div id="ml"></div></div></div>
   <div id="con" class="cheio tela"><div id="clg"></div><div class="l"><h1 class="t">Conecte seu celular</h1><p>Com o celular no mesmo Wi-Fi da TV, aponte a câmera para o QR code ou abra este endereço no navegador:</p><div id="url"></div><p class="s" id="cs">Esta tela fecha sozinha quando o celular conectar.</p><button class="bt" id="fecha">Fechar</button></div><div id="qrc"></div><div id="ver"></div></div>
@@ -231,7 +233,7 @@ setInterval(function(){var j=$('janela');if(j.clientWidth+'x'+j.clientHeight!==m
 
 function mostra(t){
   if(tela===t)return;tela=t;
-  ['home','show','con','novo','vivo','menu'].forEach(function(i){$(i).style.display=i===t||((t==='novo'||t==='menu')&&i==='home')?(i==='show'?'block':'flex'):'none'});
+  ['home','show','con','novo','vivo','menu','pausa'].forEach(function(i){$(i).style.display=i===t||((t==='novo'||t==='menu')&&i==='home')?(i==='show'?'block':'flex'):'none'});
 }
 
 /* ---------- relógio e clima ---------- */
@@ -335,6 +337,23 @@ window.teclaMenu=function(){if(tela==='show'||tela==='vivo')irInicio();if(tela==
 var falta=0;
 function irInicio(){parar();mostra('home');falta=Math.max(3,+C.espera||10);desenhaHome();conta();$('play').focus()}
 window.irInicio=irInicio;
+/* ---------- plano do cliente ---------- */
+/* Pausado pela agência ou vencido depois da tolerância: a propaganda dá lugar a um aviso. A tela inicial e os outros apps continuam. */
+var PL_={estado:'livre'};
+function planoPara(){return !PREVIA&&PL_.estado==='pausado'}
+function pausaPlano(){
+  parar();mostra('pausa');avisaTv(true);if(C.musica.on&&(musToca()||LO.on)){if(LO.f)locFim(false,true);musSegura()}
+  var f=PL_.fone,n=f&&(f.length<=11?'55'+f:f);
+  $('pausa').innerHTML='<div class="pz"><div class="lg">'+logoAg()+'</div><h1 class="t">Programação pausada</h1><p>Fale com '+esc(PL_.contato||'a sua agência')+' para voltar a exibir.</p></div>'+(n?'<div class="qr">'+qrSvg('https://wa.me/'+n)+'<div>WhatsApp</div></div>':'');
+}
+function planoVe(){
+  if(PREVIA)return;fetch('/api/plano',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    var antes=planoPara(),k=JSON.stringify(PL_);PL_=j;
+    if(planoPara()){if(tela==='show'||tela==='vivo'||(tela==='pausa'&&k!==JSON.stringify(j)))pausaPlano()}
+    else if(antes){musSolta();if(tela==='pausa'){if(temAlgo())iniciar();else irInicio()}}
+  }).catch(function(){});
+}
+window.planoVe=planoVe;if(!PREVIA)setInterval(planoVe,60000);
 function temAlgo(){if(lista().length)return true;if(!dividida())return false;var g=quadros(C);return ['lado','rod'].some(function(k){return g[k]&&itensDe(C.div.q[k]).length&&/midia|posts/.test(C.div.q[k].tipo)})}
 function conta(){$('conta').textContent=temAlgo()?'Começa sozinha em '+falta+(falta===1?' segundo':' segundos'):'Conecte o celular para enviar fotos e vídeos'}
 setInterval(function(){
@@ -348,10 +367,13 @@ var NUV=[],IG=[];
 var PRV=0; /* prévia: horário aberto no painel */
 function progAtual(){return PREVIA?achar(C.prog,PRV):progAgora(C)}
 function toca1(x){return x.vis!==false&&cabe(x,C)&&(x.t==='noticia'?!!noticiaDe(x):x.t==='clima'?temClima():x.t==='dolar'?!!valoresDolar(x).length:x.t==='youtube'?!!x.yt:!!x.url)}
-function lista(){var p=progAtual(),l=p?p.itens.filter(toca1):[];return l.length?l:todos(C,NUV,IG).filter(toca1)}
+function lista(){
+  var p=progAtual(),l=p?versoes(p.itens,C).filter(toca1):[];if(!l.length)l=versoes(todos(C,NUV,IG),C).filter(toca1);
+  return PREVIA&&PRV?l:mistura(l,versoes(campanhas(C),C).filter(toca1));
+}
 /* Entra e sai da programação na hora marcada. Na volta, continua do item em que parou. */
 var PG={id:0,volta:0};
-function idProg(){var p=progAgora(C);return p&&p.itens.filter(toca1).length?p.id:0}
+function idProg(){var p=progAgora(C);return p&&versoes(p.itens,C).filter(toca1).length?p.id:0}
 if(!PREVIA)setInterval(function(){
   if(pausado||parado||tela!=='show'){if(tela==='home'&&!pausado)conta();return}
   var i=idProg();if(i===PG.id)return;
@@ -403,7 +425,7 @@ function qrDe(x){
 }
 function qrNot(x,d){return x.qrN&&d&&d.l?qrSvg(d.l):''}
 function avisaTv(s){if(A&&A.tocando)A.tocando(s)}
-function iniciar(){mostra('show');monta();PG.id=idProg();avisaTv(true);document.activeElement&&document.activeElement.blur();falhas=0;var l=lista(),x=l.length?depoisDe(l,-1):{t:'demo',id:0};if(!x.som)musAbre();toca(x)}
+function iniciar(){if(planoPara()){pausaPlano();return}mostra('show');monta();PG.id=idProg();avisaTv(true);document.activeElement&&document.activeElement.blur();falhas=0;var l=lista(),x=l.length?depoisDe(l,-1):{t:'demo',id:0};if(!x.som)musAbre();toca(x)}
 function limpaTimers(){ate=resta=0;clearTimeout(relogio);clearInterval(vigia)}
 function solta(el){
   if(!el)return;
@@ -437,6 +459,7 @@ function descongela(){
 }
 /* Controle remoto: chamado pelo app (teclas da TV) e pelo teclado. */
 window.controle=function(c){
+  if(tela==='pausa'){if(c==='voltar')irInicio();return}
   if(tela==='vivo'){if(c==='voltar')irInicio();return}
   if(tela!=='show')return;
   if(c==='voltar'){irInicio();return}
@@ -529,11 +552,12 @@ function toca(x,segue){
     };
     if(x.post)inteiro(el,x);el.style.background='none';
     $('midia').insertBefore(el,$('midia').firstChild);
-    A.videoAbre(n,x.url,lugarNat(),!ehV(C)?0:C.orient==='vd'?-90:90,encaixe(x)==='cover',mudo(x),x.post?corP('fundo'):'#000000');
+    A.videoAbre(n,x.url,lugarNat(),!ehV(C)?0:C.orient==='vd'?-90:90,encaixe(x)==='cover',mudo(x),sobra(x));
     if(congelado)A.videoPausa();
     return;
   }
   el.style.visibility='hidden';
+  if(x.t==='foto'||x.t==='video')el.style.background=sobra(x);
   if(x.t==='foto'){
     var im=new Image();im.onload=function(){entra();if(n===vez)agenda(x,n)};im.onerror=function(){if(n===vez)falhou()};im.src=x.url;im.style.objectFit=encaixe(x);el.appendChild(im);
   }else if(x.t==='video'){
@@ -600,6 +624,8 @@ function telaDolar(x){
 }
 /* Mesmo formato da TV: preenche. Formato trocado: mostra inteiro. */
 function encaixe(x){if(x.post)return 'contain';if(!x.w||!x.h)return 'contain';if(dividida()){var r=(x.w/x.h)/(VW/VH);return r>.75&&r<1.34?'cover':'contain'}return (x.h>x.w)===ehV(C)?'cover':'contain'}
+/* Cor em volta do que está no formato da outra posição: a da marca. */
+function sobra(x){return x.post||(!dividida()&&x.w&&x.h&&(x.h>x.w)!==ehV(C))?corP('fundo'):'#000000'}
 function agenda(x,n){clearTimeout(relogio);if(PREVIA&&!roda)return;var ms=Math.max(1,+x.seg||10)*1000;if(congelado){resta=ms;return}ate=Date.now()+ms;relogio=setTimeout(function(){if(n===vez)proximo()},ms)}
 var ytFila=[],ytPedido=false;
 window.onYouTubeIframeAPIReady=function(){ytFila.splice(0).forEach(function(f){f()})};
@@ -800,7 +826,7 @@ function aplica(t){
   }
 }
 if(!PREVIA)fetch('/api/apps').then(function(r){return r.json()}).catch(function(){return []}).then(function(l){INST=l;if(!C.apps&&tela==='home')desenhaHome()});
-function carrega(){fetch('/api/config',{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){if(t!==bruto){var p=!bruto;aplica(t);if(p)comeca()}}).catch(function(){})}
+function carrega(){fetch('/api/config',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(t!==bruto){var p=!bruto;aplica(t);if(p)comeca()}}).catch(function(){})}
 function puxaClima(){if(!txt(C.cidade))return;var q=C.cidade;fetch('/api/clima',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(q!==C.cidade)return;var a=JSON.stringify(clima);clima=j;if(a!==JSON.stringify(j)){if(tela==='home'&&!PREVIA)desenhaHome();else sobrepoe();if(PREVIA&&atual&&atual.t==='demo'&&lista().length)toca(lista()[0])}if(j.erro)setTimeout(puxaClima,65000)}).catch(function(){})}
 function puxaNoticias(){if(!fontesOk(C).length){noticias=[];return}fetch('/api/noticias',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){noticias=j.itens||[];sobrepoe();contaNot();if(PREVIA&&atual){if(atual.t==='noticia')toca(atual);else if(atual.t==='demo'&&lista().length)toca(lista()[0])}}).catch(function(){})}
 setInterval(function(){if(!pausado)puxaClima()},600000);setInterval(function(){if(!pausado)puxaNoticias()},300000);
@@ -911,7 +937,7 @@ function olhaVivo(){
     if(pausado||VI.id!==pedida)return;
     if(j.vez!==VI.vez){VI.vez=j.vez;VI.ign='';VI.espera=0}
     if(VI.id&&j.id!==VI.id){saiVivo();return}
-    if(j.id&&!VI.id&&j.id!==VI.ign&&Date.now()>VI.espera&&(tela==='show'||tela==='home'))entraVivo(j.id,C.live.som);
+    if(j.id&&!VI.id&&j.id!==VI.ign&&Date.now()>VI.espera&&!planoPara()&&(tela==='show'||tela==='home'))entraVivo(j.id,C.live.som);
   }).catch(function(){});
 }
 window.olhaVivo=olhaVivo;
@@ -1207,7 +1233,7 @@ function conectar(){
 $('fecha').onclick=function(){clearInterval(olha);irInicio()};
 
 /* ---------- controle remoto ---------- */
-window.voltar=function(){if(tela==='menu'){fechaMenu();return}if(tela==='novo'){nvDepois();return}if(tela==='show'||tela==='vivo')irInicio();else if(tela==='con'){clearInterval(olha);irInicio()}};
+window.voltar=function(){if(tela==='menu'){fechaMenu();return}if(tela==='novo'){nvDepois();return}if(tela==='show'||tela==='vivo'||tela==='pausa')irInicio();else if(tela==='con'){clearInterval(olha);irInicio()}};
 var DIR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 function centro(b){var r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return C.orient==='vd'?[-y,x]:C.orient==='ve'?[y,-x]:[x,y]}
 function anda(d){
@@ -1234,13 +1260,13 @@ if(PREVIA){
     if(e.origin!==location.origin||!e.data||!e.data.cfg)return;
     var m=e.data;PRV=m.prog||0;NUV=m.nuvem||[];IG=m.posts||[];if(m.dolar)dolar=m.dolar;var g=JSON.stringify([C.orient,C.cores,C.noticias,formaTema(C)]);aplica(JSON.stringify(m.cfg));roda=!!m.roda;
     if(roda&&!m.forca&&atual&&achar(lista(),atual.id)){sobrepoe();return}
-    var x=(PRV?null:achar(todos(C,NUV,IG),m.sel));if(x&&!toca1(Object.assign({},x,{vis:true})))x=null;
+    var x=(PRV?null:achar(versoes(todos(C,NUV,IG),C),m.sel));if(x&&!toca1(Object.assign({},x,{vis:true})))x=null;
     x=x||lista()[0]||{t:'demo',id:0,qr:(C.qrs.filter(qrBom)[0]||{}).id};
     var igual=atual&&atual.id===x.id&&atual.url===x.url&&g===JSON.stringify([C.orient,C.cores,C.noticias,formaTema(C)])&&!m.forca;
     if(igual){atual=x;sobrepoe()}else toca(x);
   });
   parent.postMessage({pronto:1},location.origin);
 }else{
-  carrega();setInterval(carrega,3000);
+  planoVe();carrega();setInterval(carrega,3000);
 }
 </script></body></html>

@@ -54,6 +54,9 @@ function padrao(c){
   delete c.posts.legenda;
   if(c.posts.galeria!==undefined){if(c.galeria.length)c.posts.on=false;delete c.posts.galeria}
   c.prog=(c.prog||[]).map(function(p){return Object.assign({nome:'',on:true,de:'',ate:'',dias:[0,1,2,3,4,5,6],itens:[]},p)});
+  /* data: campanha do calendário, com começo (d1) e fim (d2). Ficam depois dos horários do dia a dia. */
+  c.prog.forEach(function(p){if(p.data){p.d1=p.d1||'';p.d2=p.d2||'';if(p.modo!=='so')p.modo='junto'}});
+  c.prog=c.prog.filter(function(p){return !p.data}).concat(c.prog.filter(function(p){return p.data}));
   c.dolar=Object.assign({tipo:'ambos',info:false},c.dolar||{});
   delete c.ytModo;
   if(c.tema!=='dividida')c.tema='cheia';
@@ -139,13 +142,49 @@ function usaDolar(c){return c.itens.dolar.on||c.dolar.info||tudoDe(c).some(funct
 function usaPosts(c){return c.posts.on||(c.tema==='dividida'&&(c.div.q.lado.tipo==='posts'||c.div.q.rod.tipo==='posts'))}
 /* Programação: o primeiro horário ligado que vale agora. Pode atravessar a meia-noite. */
 function minutos(s){var m=/^(\d{1,2}):(\d{2})/.exec(s||'');return m?+m[1]*60+ +m[2]:-1}
+function diaTxt(d){var z=function(n){return (n<10?'0':'')+n};return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
+function noPeriodo(p,s){return !p.data||(!!p.d1&&!!p.d2&&s>=p.d1&&s<=p.d2)}
 function valeAgora(p,d){
-  var a=minutos(p.de),b=minutos(p.ate),n=d.getHours()*60+d.getMinutes(),w=d.getDay();
+  var a=minutos(p.de),b=minutos(p.ate),n=d.getHours()*60+d.getMinutes(),w=d.getDay(),h=diaTxt(d);
+  /* Campanha sem horário vale o dia todo. Com horário que passa da meia-noite, a madrugada ainda é do dia anterior. */
+  if(p.data){
+    if(a<0&&b<0)return p.on&&noPeriodo(p,h)&&p.dias.indexOf(w)>=0;
+    if(!noPeriodo(p,a>=0&&b>=0&&a>b&&n<b?diaTxt(new Date(d.getFullYear(),d.getMonth(),d.getDate()-1)):h))return false;
+  }
   if(!p.on||a<0||b<0||a===b)return false;
   if(a<b)return n>=a&&n<b&&p.dias.indexOf(w)>=0;
   return n>=a?p.dias.indexOf(w)>=0:n<b&&p.dias.indexOf((w+6)%7)>=0;
 }
-function progAgora(c,d){for(var i=0;i<c.prog.length;i++)if(valeAgora(c.prog[i],d||new Date()))return c.prog[i];return null}
+/* O que toma o lugar do conteúdo agora: primeiro as campanhas exclusivas, depois os horários do dia a dia. */
+function progAgora(c,d){
+  d=d||new Date();var i,p;for(i=0;i<c.prog.length;i++){p=c.prog[i];if(p.data&&p.modo==='so'&&valeAgora(p,d))return p}
+  for(i=0;i<c.prog.length;i++)if(!c.prog[i].data&&valeAgora(c.prog[i],d))return c.prog[i];return null}
+/* Itens das campanhas que entram junto com o conteúdo, espalhados por ele. */
+function campanhas(c,d){return c.prog.reduce(function(l,p){return p.data&&p.modo!=='so'&&valeAgora(p,d||new Date())?l.concat(p.itens):l},[])}
+function mistura(l,m){
+  if(!m.length||!l.length)return l.length?l:m;
+  var r=[],i,j=0,n=l.length;for(i=0;i<n;i++){r.push(l[i]);while(j<m.length&&(j+1)*n<=(i+1)*m.length)r.push(m[j++])}
+  while(j<m.length)r.push(m[j++]);return r;
+}
+/* Cada item pode ter a versão para TV deitada e para TV em pé. Cada TV usa a sua. */
+function emPe(x){return x.t==='youtube'?!!x.short:!!(x.w&&x.h&&x.h>x.w)}
+function versaoDe(x,v){
+  if(!x.alt||emPe(x)===v||emPe(x.alt)!==v)return x;
+  return Object.assign({},x,{info:'',aviso:'',yt:'',url:'',thumb:'',short:false},x.alt,{id:x.id,alt:null});
+}
+function versoes(l,c){var v=ehV(c);return l.map(function(x){return versaoDe(x,v)})}
+/* ---------- datas comemorativas do Brasil ---------- */
+function pascoa(a){var g=a%19,c=Math.floor(a/100),h=(c-Math.floor(c/4)-Math.floor((8*c+13)/25)+19*g+15)%30,i=h-Math.floor(h/28)*(1-Math.floor(29/(h+1))*Math.floor((21-g)/11)),j=(a+Math.floor(a/4)+i+2-c+Math.floor(c/4))%7,l=i-j,m=3+Math.floor((l+40)/44);return new Date(a,m-1,l+28-31*Math.floor(m/4))}
+/* n-ésimo dia da semana do mês. */
+function nesimo(a,m,w,n){var d=new Date(a,m,1);return new Date(a,m,1+(w-d.getDay()+7)%7+(n-1)*7)}
+/* [nome, dia da data, começo sugerido, fim sugerido] */
+function datasBr(a){
+  var p=pascoa(a),mae=nesimo(a,4,0,2),pai=nesimo(a,7,0,2),bf=nesimo(a,10,4,4),mais=function(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)},D=function(m,d){return new Date(a,m-1,d)};bf=mais(bf,1);
+  return [['Volta às aulas',D(2,1),D(1,15),D(2,10)],['Carnaval',mais(p,-47),mais(p,-57),mais(p,-47)],['Dia da Mulher',D(3,8),D(3,1),D(3,8)],['Dia do Consumidor',D(3,15),D(3,10),D(3,15)],['Páscoa',p,mais(p,-14),p],
+    ['Dia das Mães',mae,D(5,1),mae],['Dia dos Namorados',D(6,12),D(6,1),D(6,12)],['Festa Junina',D(6,24),D(6,13),D(6,30)],['Dia dos Pais',pai,D(8,1),pai],['Dia do Cliente',D(9,15),D(9,8),D(9,15)],
+    ['Dia das Crianças',D(10,12),D(10,1),D(10,12)],['Halloween',D(10,31),D(10,20),D(10,31)],['Black Friday',bf,mais(bf,-11),mais(bf,2)],['Natal',D(12,25),D(12,1),D(12,25)],['Ano Novo',new Date(a+1,0,1),D(12,26),new Date(a+1,0,1)]]
+    .map(function(x){return {nome:x[0],dia:diaTxt(x[1]),de:diaTxt(x[2]),ate:diaTxt(x[3])}});
+}
 function base(c,nuv){
   var n=c.nuvem;if(!n.on)return c.galeria;
   var l=(nuv||[]).map(function(x){return Object.assign({vis:true,som:false,qr:n.qr,seg:n.seg},x)});

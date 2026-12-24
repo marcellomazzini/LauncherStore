@@ -46,7 +46,9 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Ao vivo:** live do YouTube pelo link, em uma TV ou em todas do mesmo Wi-Fi, com volta automática. Por padrão entra com som e a música pausa.
 - **Instagram:** escolha posts para misturar com as suas fotos ou use só o feed, atualizado sozinho.
 - **Dólar** comercial e turismo, em Widgets.
-- **Outras TVs:** copie a montagem para as TVs do mesmo Wi-Fi.
+- **TV principal:** em Ajustes, Manutenção, ligue as outras TVs do Wi-Fi a esta. Elas acompanham conteúdo, widgets, notícias, horários e campanhas sozinhas, inclusive a que estava desligada. Nome, posição, apps e música continuam de cada TV. Também dá para copiar uma vez só.
+- **Versão horizontal e vertical:** cada foto, vídeo ou YouTube pode ter as duas, e cada TV mostra a sua. Sem a versão certa, a imagem aparece inteira, com a cor da marca em volta. O painel avisa a que falta quando há TV nas duas posições.
+- **Calendário de conteúdo:** em Ajustes, Manutenção. Campanhas por data, com horário especial e dias da semana, junto com o conteúdo ou no lugar dele. Datas comemorativas do Brasil já vêm com o período sugerido.
 - **Cópia de segurança** e **atualização** pelo painel.
 
 ## Agência: gerenciar de fora do Wi-Fi
@@ -57,6 +59,10 @@ O painel é o mesmo no Wi-Fi da loja e de fora. De fora, use o [Tailscale](https
 3. Em **Minhas TVs**, adicione as outras. A lista fica guardada em todas e só aparece para quem chega pelo Tailscale.
 
 Dali dá para abrir cada TV, enviar a mesma montagem para várias, entrar ao vivo e bloquear o painel no Wi-Fi da loja. Se duas pessoas abrirem a mesma TV, o painel avisa e pergunta antes de uma passar por cima da outra.
+
+Em cada loja, só a TV principal precisa do Tailscale. As outras seguem essa pelo Wi-Fi, mesmo com o painel fechado para a loja.
+
+**Plano do cliente:** pelo Tailscale, em **Ajustes > Manutenção**, escolha até quando está pago e quantos dias esperar depois do vencimento. Faltando 5 dias, o painel avisa o cliente. Passado o prazo, a propaganda para e a TV mostra “Programação pausada”, com o seu contato. Nada é apagado, e **Renovar 1 mês** libera na hora. A data fica na TV e vale sem internet. Apagar os dados do app ou reinstalar remove o controle.
 
 ## Pasta na nuvem (Google Drive)
 1. Crie uma pasta e compartilhe como **Qualquer pessoa com o link**. Não coloque nada particular nela.

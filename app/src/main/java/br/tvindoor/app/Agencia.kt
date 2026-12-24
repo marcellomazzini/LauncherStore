@@ -120,6 +120,13 @@ class Agencia(ctx: Context, private val tvs: Tvs) {
         return n.get()
     }
 
+    /** Renova, pausa ou libera o plano de várias TVs de uma vez. */
+    fun plano(ids: Set<String>, corpo: JSONObject): Int {
+        val n = java.util.concurrent.atomic.AtomicInteger()
+        cada(ids) { ip, _ -> tvs.fala(ip, "POST", "/api/plano", corpo); n.incrementAndGet() }
+        return n.get()
+    }
+
     /** De 10 em 10 minutos troca a lista com uma TV sorteada: quem estava desligada se atualiza. */
     fun tique() {
         if (System.currentTimeMillis() - ultima < 600_000 || meuTs().isEmpty()) return
