@@ -702,7 +702,7 @@ function aplica(t){
 }
 if(!PREVIA)fetch('/api/apps').then(function(r){return r.json()}).catch(function(){return []}).then(function(l){INST=l;if(!C.apps&&tela==='home')desenhaHome()});
 function carrega(){fetch('/api/config',{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){if(t!==bruto){var p=!bruto;aplica(t);if(p)comeca()}}).catch(function(){})}
-function puxaClima(){if(!txt(C.cidade))return;var q=C.cidade;fetch('/api/clima',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(q!==C.cidade)return;var a=JSON.stringify(clima);clima=j;if(a!==JSON.stringify(j)){if(tela==='home'&&!PREVIA)desenhaHome();else sobrepoe()}if(j.erro)setTimeout(puxaClima,65000)}).catch(function(){})}
+function puxaClima(){if(!txt(C.cidade))return;var q=C.cidade;fetch('/api/clima',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(q!==C.cidade)return;var a=JSON.stringify(clima);clima=j;if(a!==JSON.stringify(j)){if(tela==='home'&&!PREVIA)desenhaHome();else sobrepoe();if(PREVIA&&atual&&atual.t==='demo'&&lista().length)toca(lista()[0])}if(j.erro)setTimeout(puxaClima,65000)}).catch(function(){})}
 function puxaNoticias(){if(!fontesOk(C).length){noticias=[];return}fetch('/api/noticias',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){noticias=j.itens||[];sobrepoe();if(PREVIA&&atual){if(atual.t==='noticia')toca(atual);else if(atual.t==='demo'&&lista().length)toca(lista()[0])}}).catch(function(){})}
 setInterval(function(){if(!pausado)puxaClima()},600000);setInterval(function(){if(!pausado)puxaNoticias()},300000);
 function status(){if(!A||!A.status||tela!=='home')return;try{var j=JSON.parse(A.status());if(JSON.stringify(j)!==JSON.stringify(est)){est=j;desenhaHome()}}catch(e){}}
