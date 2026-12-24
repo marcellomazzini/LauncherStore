@@ -40,7 +40,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Banner e rodapé** aceitam as mesmas opções do quadro principal: fotos, vídeos, YouTube, notícias, QR code, tempo, som e transição. Quadro em pé aceita só Shorts; deitado, só vídeos normais.
 - **Remover** um item no painel apaga o arquivo e a miniatura da TV na hora.
 - **Onde guardar:** fotos em `Download/Imagens`, vídeos em `Download/Vídeos` e músicas em `Download/Músicas`, na memória da TV, em um pendrive ou em um cartão. Ao trocar, os arquivos são movidos. Algumas TVs não liberam o pendrive para os apps.
-- **Música ambiente:** aba própria no painel, com TuneIn (16 rádios favoritas ou o link de outra), Rádio Corporativa (link público do SoundCloud) e Spotify. O som é escolhido em cada vídeo: com som, a música pausa e volta depois; mudo, ela continua.
+- **Música ambiente:** aba própria no painel, com TuneIn (17 rádios favoritas ou o link de outra), Rádio Corporativa (link público do SoundCloud) e Spotify. O som é escolhido em cada vídeo: com som, a música pausa e volta depois; mudo, ela continua.
 - **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
 - **Programação de Conteúdo (no fim da aba Conteúdo):** horários como almoço e jantar, com conteúdo próprio, que entram por cima e saem sozinhos.
 - **Ao vivo:** live do YouTube pelo link, em uma TV ou em todas do mesmo Wi-Fi, com volta automática. Por padrão entra com som e a música pausa.

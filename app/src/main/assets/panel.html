@@ -451,14 +451,14 @@ function pagMus(){
     toca=bt(MS.tocando?icPara:icToca,'m.cmd:'+(MS.tocando?'pause':'play'),'p pl','id="mtp"'),ctl=f==='radio'?toca:'<div class="g g3">'+bt(icAnt,'m.cmd:anterior','pl')+toca+bt(icProx,'m.cmd:proxima','pl')+'</div>';
   let h='<div class="c">'+topoAj('Música Ambiente',m.on?'<span id="mst" role="status">'+musSt()+'</span>':'Toca por cima da propaganda',m.on,'m.on')+'</div>';
   if(!m.on){$('#s5').innerHTML=h;return}
-  h+='<div class="c">'+tit('Players')+seg(3,['radio','sc','spotify'].map(k=>[k,FM[k]]),m.fonte,'m.fonte');
+  h+='<div class="c">'+tit('Players')+seg(3,['spotify','radio','sc'].map(k=>[k,FM[k]]),m.fonte,'m.fonte');
   if(m.fonte==='sc'){const n=m.listas.sc.length;
     h+='<div class="d" style="margin-top:16px">O que toca na Rádio Corporativa</div>'+seg(2,[['','Só o SoundCloud'],['loc','Locuções e músicas']],lo?'loc':'','m.modo');
     if(lo)h+='<div class="d">A música toca, abaixa, a locução fala até o fim e a música volta. Depois vem a próxima locução.</div></div><div class="c">'+tit('Locuções','Links do SoundCloud, na ordem em que falam');
     h+=listaMus('sc');
     if(!lo&&n)h+=ctl;
     h+=bt(lo?(n?'+ Outra locução':'+ Adicionar locução'):n?'+ Outro link':'+ Adicionar link','pl.add:sc',n?'':'p')+'<div class="d">'+DICA.sc+(lo?' Se o link for de uma playlist, fala uma faixa por vez.':n>1?' Tocam nesta ordem e recomeçam no fim.':' No fim, recomeça.')+'</div><div class="av"><b>Dica:</b> Gere as vozes por IA em <a href="https://speechgen.io" target="_blank" rel="noopener" style="color:inherit">speechgen.io</a> ou <a href="https://elevenlabs.io" target="_blank" rel="noopener" style="color:inherit">elevenlabs.io</a> e salve em MP3. Depois, envie o MP3 para o seu SoundCloud e cole o link aqui.</div>';
-    if(lo)h+='<label>Tempo de música entre as locuções<select class="f" data-nn="musica.cada">'+[1,3,5,10,15,20,30,45,60].map(x=>op(x,x===1?'1 minuto (para testar)':x+' minutos',m.cada)).join('')+'</select></label></div><div class="c">'+tit('Músicas','O player que toca entre as locuções')+seg(2,['radio','spotify'].map(k=>[k,FM[k]]),m.base,'m.base');
+    if(lo)h+='<label>Tempo de música entre as locuções<select class="f" data-nn="musica.cada">'+[1,3,5,10,15,20,30,45,60].map(x=>op(x,x===1?'1 minuto (para testar)':x+' minutos',m.cada)).join('')+'</select></label></div><div class="c">'+tit('Músicas','O player que toca entre as locuções')+seg(2,['spotify','radio'].map(k=>[k,FM[k]]),m.base,'m.base');
   }
   if(f==='radio')h+='<div class="d">Rádios favoritas</div><div class="g g2">'+RADIOS.map((r,i)=>{const on=radioNome(m.radio)===r[0];return bt(r[0],'m.fav:'+i,on?'on':'','aria-pressed="'+on+'" style="min-height:44px"')}).join('')+'</div>'+
     cx('Link da Rádio',m.radio,'musica.radio','http://tun.in/','inputmode="url" autocapitalize="off"')+ctl+'<div class="d">'+DICA.radio+(lo?' Como é ao vivo, a rádio continua por trás da locução, sem som.':'')+'</div>';

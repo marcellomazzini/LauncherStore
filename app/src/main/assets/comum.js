@@ -14,7 +14,7 @@ function achaApp(p,apps){var i,j;for(i=0;i<p[3].length;i++)for(j=0;j<apps.length
 function appsPadrao(apps){return SEIS.map(function(p,i){return {id:i+1,pkg:achaApp(p,apps)||p[2],nome:p[0],ic:p[1]}})}
 var FONTES={ultimas:'Agência Brasil',economia:'Agência Brasil',esportes:'Agência Brasil',g1:'G1',canaltech:'Canaltech',infomoney:'InfoMoney',forbes:'Forbes',ge:'ge',leodias:'Portal Leo Dias'};
 /* Rádios favoritas, com o link de compartilhar do TuneIn. */
-var RADIOS=[['Classic Pan','seUu3'],['Antena 1','seAGM'],['Alpha','seldb'],['Scalla','seIod'],['Nova Brasil','selgc'],['Rock 89','seFet'],['Kiss','sekHv'],['Jovem Pan','seO42'],['Metropolitana','sekUX'],['Mix','seFER'],['Disney','sfy8p'],['Energia 97','sepNn'],['Gazeta','sekVI'],['Nativa','seO65'],['Band','sez7X'],['Transcontinental','selXA']];
+var RADIOS=[['Classic Pan','seUu3'],['Antena 1','seAGM'],['Alpha','seldb'],['Scalla','seIod'],['Nova Brasil','selgc'],['Rock 89','seFet'],['Kiss','sekHv'],['Jovem Pan','seO42'],['Metropolitana','sekUX'],['Mix','seFER'],['Disney','sfy8p'],['Energia 97','sepNn'],['Gazeta','sekVI'],['Nativa','seO65'],['Band','sez7X'],['Transcontinental','selXA'],['Tomorrowland','sfA9L']];
 function radioNome(l){for(var i=0;i<RADIOS.length;i++)if(new RegExp('tun\\.in/'+RADIOS[i][1]+'$').test(txt(l)))return RADIOS[i][0];return ''}
 function ehTuneIn(l){return /^(https?:\/\/)?([\w-]+\.)*(tun\.in|tunein\.com)\//i.test(txt(l))}
 var CORES={itens:'#ffffff',titulo:'#ffffff',destaque:'#d6d6da',fundo:'#111113'};
