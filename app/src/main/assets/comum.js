@@ -93,6 +93,8 @@ function qrTexto(q){
   if(q.tipo==='Outro')return d;
   return link(d);
 }
+/* QR code de um item: um dos cadastrados ou, com -2, um link só dele. */
+function qrItem(x){return x.qr===-2?{tipo:'Outro',t:txt(x.qrT)||'Saiba mais',dado:x.qrL}:x.qr>0?achar(C.qrs,x.qr):null}
 function qrBom(q){return !!(q&&txt(q.t)&&(q.img||qrTexto(q)))}
 function qrSvg(t){
   try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];var q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:1,margin:0,scalable:true})}catch(e){return ''}

@@ -11,6 +11,9 @@ class Live(ctx: Context) {
     @Volatile private var msg = ""
     @Volatile private var desde = 0L
     @Volatile private var fase = ""
+    /** Jeito de tocar em uso ("1 de 3") e quantas vezes o painel pediu outro. */
+    @Volatile private var modo = ""
+    @Volatile private var troca = 0
     /** Última live e se ela foi para todas as TVs: Encerrar precisa alcançar as outras mesmo se aqui já acabou. */
     @Volatile var ultima = ""; private set
     @Volatile var foiTodas = false
@@ -21,7 +24,7 @@ class Live(ctx: Context) {
         fun video(link: String): String? = Regex("(?:[?&]v=|youtu\\.be/|/live/|/embed/|/shorts/)([A-Za-z0-9_-]{11})").find(link)?.groupValues?.get(1)
     }
 
-    fun estado(): JSONObject = JSONObject().put("id", id).put("vez", vez).put("msg", msg).put("fase", fase)
+    fun estado(): JSONObject = JSONObject().put("id", id).put("vez", vez).put("msg", msg).put("fase", fase).put("modo", modo).put("troca", troca)
     fun atual() = id
 
     /** Devolve o erro. Entrar de novo na mesma live chama de volta quem saiu com o Voltar. */
@@ -33,7 +36,8 @@ class Live(ctx: Context) {
 
     fun acabou(i: String) { if (i == id) id = "" }
     fun encerra() { id = "" }
-    fun muda(i: String, f: String) { if (i == id) fase = f }
+    fun muda(i: String, f: String, m: String) { if (i == id) { fase = f; modo = m } }
+    fun outroModo() { if (id.isNotEmpty()) { troca++; fase = "abrindo" } }
     fun falhou(i: String, cod: Int) {
         if (i != id) return
         acabou(i)

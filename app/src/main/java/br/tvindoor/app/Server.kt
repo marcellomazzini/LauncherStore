@@ -176,6 +176,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "403").apply { closeConnection(true) }
                 barrado(session) -> aviso(session)
                 uri == "/tv" -> page("tv.html")
+                uri == "/vivo" -> page("vivo.html")
                 uri == "/" || uri == "/panel" -> {
                     val ip = session.remoteIpAddress ?: ""
                     if (ip != "127.0.0.1" && ip != "::1" && ip != "0:0:0:0:0:0:0:1") seen++
@@ -338,7 +339,8 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         val era = live.ultima; val todas = b.optBoolean("todas") || (cmd == "sair" && live.foiTodas)
         when (cmd) {
             "entrar" -> { live.entra(b.optString("link"))?.let { return resultado(it) }; live.foiTodas = todas }
-            "fase" -> { live.muda(b.optString("id"), b.optString("fase")); return OK() }
+            "fase" -> { live.muda(b.optString("id"), b.optString("fase"), b.optString("modo")); return OK() }
+            "modo" -> { live.outroModo(); avisaTela(); return OK() }
             "sairSe" -> live.acabou(b.optString("id"))
             "sair" -> live.encerra()
             "acabou" -> live.acabou(b.optString("id"))

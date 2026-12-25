@@ -34,6 +34,7 @@ class MainActivity : Activity() {
     }
     private lateinit var web: WebView
     private lateinit var video: Video
+    private lateinit var telaLive: TelaLive
     private var askedBt = false
     private val home = "http://127.0.0.1:8090/tv"
 
@@ -66,6 +67,7 @@ class MainActivity : Activity() {
         val raiz = android.widget.FrameLayout(this); raiz.setBackgroundColor(Color.BLACK)
         video = Video(this, raiz)
         raiz.addView(web, android.widget.FrameLayout.LayoutParams(-1, -1))
+        telaLive = TelaLive(this, raiz)
         setContentView(raiz)
         web.requestFocus()
         web.loadUrl(home)
@@ -97,7 +99,7 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() {
-        super.onResume(); naFrente = true; web.onResume(); immersive(); web.requestFocus()
+        super.onResume(); naFrente = true; web.onResume(); telaLive.volta(); immersive(); web.requestFocus()
         web.evaluateJavascript("if(window.aoVoltar)aoVoltar()", null)
     }
 
@@ -107,13 +109,13 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra("volta", false) == true) return // voltou sozinho depois de abrir a música
         web.evaluateJavascript("if(window.irInicio)irInicio()", null)
     }
-    override fun onDestroy() { try { unregisterReceiver(pendrive) } catch (e: Exception) { }; video.para(0); if (inst === this) inst = null; super.onDestroy() }
+    override fun onDestroy() { try { unregisterReceiver(pendrive) } catch (e: Exception) { }; video.para(0); telaLive.larga(); if (inst === this) inst = null; super.onDestroy() }
     @Volatile var naFrente = false
     override fun onPause() {
         naFrente = false
         web.evaluateJavascript("if(window.aoSair)aoSair()", null)
         video.pausa()
-        web.onPause(); super.onPause()
+        telaLive.pausa(); web.onPause(); super.onPause()
     }
 
     fun js(codigo: String) = runOnUiThread { web.evaluateJavascript(codigo, null) }
@@ -183,6 +185,10 @@ class MainActivity : Activity() {
         /** Devolve false quando o vídeo se perdeu e precisa ser aberto de novo. */
         @JavascriptInterface fun videoToca(): Boolean { runOnUiThread { video.toca() }; return video.vivo }
         @JavascriptInterface fun videoDeNovo() { runOnUiThread { video.deNovo() } }
+        @JavascriptInterface fun vivoAbre(n: Int, video: String, orient: String, pc: Boolean, alt: Int) { runOnUiThread { telaLive.abre(n, video, orient, pc, alt) } }
+        @JavascriptInterface fun vivoManda(n: Int, cmd: String) { runOnUiThread { telaLive.manda(n, cmd) } }
+        @JavascriptInterface fun vivoFecha(n: Int) { runOnUiThread { telaLive.fecha(n) } }
+        @JavascriptInterface fun vivoOlha(n: Int) { runOnUiThread { telaLive.olha(n) } }
         @JavascriptInterface fun aparelho(): String = Aparelho.json(this@MainActivity).toString()
         @JavascriptInterface fun videoPara(n: Int) { runOnUiThread { video.para(n) } }
         @JavascriptInterface fun tocando(sim: Boolean) { tocando = sim }

@@ -1,0 +1,33 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ao vivo</title>
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}#p{position:absolute;left:0;top:0;overflow:hidden;background:#000;transform-origin:0 0}iframe{border:0;display:block}</style></head><body>
+<div id="p"><div id="c"><div id="y"></div></div></div>
+<script>
+/* Só o player da live. Quem decide tudo é a página da TV (tv.html); aqui só toca e conta o que acontece. */
+var Q={},P=null,ALT,W,H;
+location.search.slice(1).split('&').forEach(function(s){var k=s.split('=');Q[k[0]]=k[1]||''});
+ALT=+Q.a||1080;W=Q.o==='h'?1920:1080;H=Q.o==='h'?1080:1920;
+function diz(t,v){if(window.Ponte)Ponte.diz(t,+v||0)}
+/* Mesma conta da página da TV: gira para a TV em pé e deixa o título e o canal fora da vista. */
+function ajusta(){
+  var w=innerWidth,h=innerHeight,p=document.getElementById('p').style,c=document.getElementById('c').style;if(!w||!h)return;
+  var s=Math.min(w/1920,h/1080),x=(w-1920*s)/2,y=(h-1080*s)/2;
+  p.width=W+'px';p.height=H+'px';
+  p.transform=Q.o==='h'?'translate('+x+'px,'+y+'px) scale('+s+')':Q.o==='vd'?'translate('+x+'px,'+(y+1080*s)+'px) rotate(-90deg) scale('+s+')':'translate('+(x+1920*s)+'px,'+y+'px) rotate(90deg) scale('+s+')';
+  var k=Math.min(1,ALT/1080/(window.devicePixelRatio||1)),a=Math.round(H*k),m=Math.max(70,Math.round(a*.12));
+  c.cssText='position:absolute;left:0;top:'+(-m/k)+'px;width:'+Math.round(W*k)+'px;height:'+(a+2*m)+'px;transform-origin:0 0;transform:scale('+1/k+')';
+}
+addEventListener('resize',ajusta);ajusta();
+function semCc(){try{P.unloadModule('captions');P.unloadModule('cc')}catch(e){}try{P.setOption('captions','track',{})}catch(e){}}
+window.manda=function(c){
+  c=c.split(':');if(c[0]==='alt'){ALT=+c[1]||ALT;ajusta();return}
+  try{if(c[0]==='mudo')P.mute();else if(c[0]==='som'){P.unMute();P.setVolume(100)}else if(c[0]==='toca')P.playVideo();else if(c[0]==='pausa')P.pauseVideo()}catch(e){}
+};
+window.onYouTubeIframeAPIReady=function(){
+  P=new YT.Player(document.getElementById('y'),{width:'100%',height:'100%',videoId:Q.v,playerVars:{autoplay:1,controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,cc_load_policy:0,modestbranding:1,playsinline:1,mute:1,origin:location.origin},events:{
+    onReady:function(){semCc();diz('pronto',0)},onApiChange:semCc,
+    onStateChange:function(e){if(e.data===1)semCc();diz('estado',e.data)},
+    onError:function(e){diz('erro',e.data)}}});
+};
+setInterval(function(){var t=-1;try{t=P.getCurrentTime()}catch(e){}if(t>0)diz('t',t)},500);
+(function(){var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=function(){diz('erro',5)};document.head.appendChild(s)})();
+</script></body></html>

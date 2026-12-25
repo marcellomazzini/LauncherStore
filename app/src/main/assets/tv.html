@@ -420,7 +420,7 @@ function depoisDe(l,i){for(var s=1;s<=l.length;s++){var x=l[(i+s)%l.length];if(x
 /* QR code do widget: o escolhido no item ou o padrão do widget. qr: 0 = padrão, -1 = nenhum. No post do Instagram, só o escolhido. */
 var QV=0;
 function qrDe(x){
-  if(!C.itens.qr.on||x.qr===-1)return null;var q=x.qr?achar(C.qrs,x.qr):null;if(qrBom(q))return q;if(x.post)return null;
+  if(x.qr===-1)return null;var q=qrItem(x);if(qrBom(q))return q;if(x.post||x.qr===-2||!C.itens.qr.on)return null;
   q=C.qrPad?achar(C.qrs,C.qrPad):null;if(qrBom(q))return q;var l=C.qrs.filter(qrBom);return l.length?l[QV%l.length]:null;
 }
 function qrNot(x,d){return x.qrN&&d&&d.l?qrSvg(d.l):''}
@@ -644,7 +644,7 @@ try{APAR=JSON.parse(A&&A.aparelho&&A.aparelho()||'{}')||{}}catch(e){APAR={}}
 })();
 function ajustaYt(d){
   var k=Math.min(1,NIV[yq]/1080/(window.devicePixelRatio||1)),w=Math.round(d._W*k),h=Math.round(d._H*k),m=Math.max(70,Math.round(h*.12));
-  d.style.cssText='position:absolute;left:0;top:'+(-m/k)+'px;width:'+w+'px;height:'+(h+2*m)+'px;transform-origin:0 0;transform:scale('+1/k+')';
+  d.style.cssText='position:absolute;left:0;top:'+(-m/k)+'px;width:'+w+'px;height:'+(h+2*m)+'px;transform-origin:0 0;transform:scale('+1/k+')';if(d._aj)d._aj();
 }
 function caixaYt(pai,W,H){var d=document.createElement('div'),i=document.createElement('div');d._W=W;d._H=H;pai.style.overflow='hidden';ajustaYt(d);d.appendChild(i);pai.appendChild(d);d._i=i;return d}
 function semCc(p){try{p.unloadModule('captions');p.unloadModule('cc')}catch(e){}try{p.setOption('captions','track',{})}catch(e){}}
@@ -696,9 +696,11 @@ function sobrepoe(){
   if(temQuadro('info')){h.logo=h.relogio=h.clima=h.insta='';if(C.dolar.info)h.dolar=''}if(temQuadro('noticias'))h.noticias='';
   /* Post e páginas próprias ficam limpos: nos posts, só o QR code escolhido; nas páginas, só o logotipo. */
   if(nt||atual.post)for(k in h)if(nt?k!=='logo':k!=='qr')h[k]='';
+  /* QR code escolhido no item com o widget desligado: vai para um canto livre. */
+  var pq=I.qr.pos;if(h.qr&&!I.qr.on){var usa={};for(k in h)if(h[k]&&k!=='qr')usa[I[k].pos]=1;pq=[pq,'br','bl','tr','tl','bc'].filter(function(p){return !usa[p]})[0]||'br'}
   var o='';
   for(k in h){if(!h[k])continue;
-    var p=I[k].pos,st='color:'+cor+';filter:'+som+';-webkit-filter:'+som+';';
+    var p=k==='qr'?pq:I[k].pos,st='color:'+cor+';filter:'+som+';-webkit-filter:'+som+';';
     if(p==='tc')st+='left:0;right:0;justify-content:center;top:48px';
     else if(p==='bc')st+='left:0;right:0;justify-content:center;bottom:48px';
     else st+=(p[0]==='t'?'top':'bottom')+':48px;'+(p[1]==='l'?'left':'right')+':48px';
@@ -729,7 +731,7 @@ function atualizaQuadros(){
     var q=QS[k],c=C.div.q[k];if(!g[k]){if(q.chave)paraQuadro(k);return}
     var e=$('q-'+k);e.style.background=corOk(C.cores.fundo)?C.cores.fundo:CORES.fundo;e.style.color=corOk(C.cores.titulo)?C.cores.titulo:CORES.titulo;
     if(c.tipo!=='midia'&&c.tipo!=='posts'){if(q.chave!==c.tipo){paraQuadro(k);q.chave=c.tipo}(c.tipo==='info'?quadroInfo:quadroNot)(e,g[k],c,k);return}
-    var l=itensDe(c,k),ch=JSON.stringify([l.map(function(x){return [x.id,x.url||x.yt||'',x.fonteN||0,x.qrN?1:0,x.som?1:0,x.qr?achar(C.qrs,x.qr):0,x.seg]}),c.ajuste,c.trans]);
+    var l=itensDe(c,k),ch=JSON.stringify([l.map(function(x){return [x.id,x.url||x.yt||'',x.fonteN||0,x.qrN?1:0,x.som?1:0,qrItem(x)||0,x.seg]}),c.ajuste,c.trans]);
     if(q.chave===ch)return;
     paraQuadro(k);q.chave=ch;
     if(l.length)passaQuadro(k);
@@ -757,7 +759,7 @@ function passaQuadro(k){
   /* Um vídeo por quadro de cada vez: solta o anterior antes de abrir outro. */
   if(x.t==='video'||x.t==='youtube'){[].slice.call(e.children).forEach(function(o){if(o._yt||o.querySelector('video'))limpaCam(o)})}
   e.appendChild(cam);
-  function poeQr(){var z=x.qr>0&&x.t!=='youtube'?achar(C.qrs,x.qr):null;if(!qrBom(z))return;var g=z.img?'<img alt="" src="'+esc(z.img)+'">':qrSvg(qrTexto(z));if(!g)return;
+  function poeQr(){var z=x.t!=='youtube'?qrItem(x):null;if(!qrBom(z))return;var g=z.img?'<img alt="" src="'+esc(z.img)+'">':qrSvg(qrTexto(z));if(!g)return;
     var d=document.createElement('div'),pe=b.h>=b.w*.6,w=pe?Math.min(230,Math.round(b.w*.6)):Math.min(230,b.h-40);d.className='qr';d.style.cssText='position:absolute;width:'+w+'px;'+(pe?'bottom:28px;left:'+Math.round((b.w-w)/2)+'px':'top:'+Math.round((b.h-w)/2)+'px;right:24px;padding:14px');
     d.innerHTML=g+(pe?'<div>'+esc(z.t)+'</div>':'');cam.appendChild(d)}
   if(x.t==='noticia'){outraNot(x);var nx=noticiaDe(x);cam.innerHTML=htmlNot(b,c,k,nx,qrNot(x,nx));fundoNot(cam,nx);entra();esperaQuadro(k,Math.max(so?60:1,+x.seg||15)*1000);return}
@@ -876,7 +878,19 @@ function puxaPosts(){
 setInterval(function(){if(!pausado&&usaPosts(C))puxaPosts()},20000);
 
 /* ---------- live do YouTube ---------- */
-var VI={id:'',p:null,ign:'',vez:-1,espera:0,som:false,v:0,n:0,tent:0,foi:false};
+var VI={id:'',p:null,ign:'',vez:-1,espera:0,som:false,v:0,n:0,tent:0,foi:false,modo:0,preto:0,troca:-1,mao:false};
+/* Três jeitos de tocar. Em algumas TVs, a live dentro da página (pag) toca o som sem a imagem: por isso ela tem tela própria,
+   com o YouTube em modo computador (pc) ou normal (tv). O que mostrou imagem fica guardado e abre primeiro na próxima. */
+var MODOS=!PREVIA&&A&&A.vivoAbre?['pc','tv','pag']:['pag'],VNN=0;
+try{VI.modo=Math.max(0,MODOS.indexOf(localStorage.getItem('vivoModo')));VI.cego=localStorage.getItem('vivoCego')==='1'}catch(e){}
+function guardaModo(){try{localStorage.setItem('vivoModo',MODOS[VI.modo])}catch(e){}}
+/* O mesmo jeito de usar do player do YouTube, tocando na tela própria. */
+function telaVivo(id,ev){
+  var n=++VNN,t=-1,o={getCurrentTime:function(){return t},getIframe:function(){return {}},unloadModule:function(){},setOption:function(){},setVolume:function(){},
+    mute:function(){A.vivoManda(n,'mudo')},unMute:function(){A.vivoManda(n,'som')},playVideo:function(){A.vivoManda(n,'toca')},pauseVideo:function(){A.vivoManda(n,'pausa')},destroy:function(){A.vivoFecha(n)},alt:function(v){A.vivoManda(n,'alt:'+v)}};
+  window.vivoEv=function(k,q,v){if(k!==n)return;if(q==='t')t=v;else if(q==='pronto')ev.onReady({target:o});else if(q==='estado')ev.onStateChange({target:o,data:v});else if(q==='erro')ev.onError({target:o,data:v})};
+  A.vivoAbre(n,id,C.orient,MODOS[VI.modo]==='pc',NIV[yq]||1080);return o;
+}
 function contaLive(o){fetch('/api/live',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(o)}).catch(function(){})}
 function largaVivo(){clearInterval(VI.v);VI.n++;if(VI.p)try{VI.p.destroy()}catch(e){}VI.p=null;$('vivo').innerHTML=''}
 function fechaVivo(){largaVivo();VI.id='';if(VI.som){VI.som=false;musSolta()}}
@@ -888,10 +902,13 @@ function entraVivo(id,som){
   parar();mostra('vivo');avisaTv(true);document.activeElement&&document.activeElement.blur();
   if(A&&A.musicaLarga)A.musicaLarga(); /* nada de abrir o Spotify por cima da live */
   if(LO.f){if(som&&LO.on){locFim(false,true);MU.segura=true}else locFim(false)}
-  VI.id=id;VI.som=!!som;VI.tent=0;VI.foi=false;
+  VI.id=id;VI.som=!!som;VI.tent=0;VI.foi=false;VI.preto=0;VI.mao=false;
   if(som&&C.musica.on)musSegura();
   contaLive({cmd:'fase',id:id,fase:'abrindo'});abreVivo();
 }
+function faseVivo(f){contaLive({cmd:'fase',id:VI.id,fase:f,modo:MODOS.length>1?(VI.modo+1)+' de '+MODOS.length:''})}
+/* Pedido do painel: a pessoa viu que está sem imagem. O escolhido à mão vale para as próximas. */
+function outroModo(){if(!VI.id||MODOS.length<2)return;VI.modo=(VI.modo+1)%MODOS.length;VI.mao=true;VI.tent=0;guardaModo();faseVivo('abrindo');abreVivo()}
 /* Monta o player. Se não andar, monta de novo uma vez em qualidade menor antes de desistir. */
 function abreVivo(){
   largaVivo();var n=VI.n,id=VI.id,som=VI.som,quando=Date.now(),andou=false,par=0,ult=-1,quedas=0,d;
@@ -899,7 +916,7 @@ function abreVivo(){
   function vale(){return n===VI.n}
   function cai(){
     if(!vale())return;
-    if(++VI.tent<2){if(yq<NIV.length-1)yq++;abreVivo();return}
+    if(++VI.tent<2){if(yq<NIV.length-1)yq++;if(!VI.foi&&!VI.mao)VI.modo=(VI.modo+1)%MODOS.length;abreVivo();return}
     if(VI.foi){VI.espera=Date.now()+60000;saiVivo()}else fimVivo({cmd:'erro',cod:0});
   }
   /* O som só entra quando a imagem já anda e a música calou: os dois juntos fazem o Android pausar a live. */
@@ -909,16 +926,28 @@ function abreVivo(){
     try{VI.p.unMute();VI.p.setVolume(100)}catch(e){}
   }
   function comecou(){
-    if(andou)return;andou=true;contaLive({cmd:'fase',id:id,fase:'noar'});abreSom();VI.foi=true;
+    if(andou)return;andou=true;faseVivo('noar');abreSom();VI.foi=true;if(MODOS.length>1)setTimeout(function(){olha(0)},5000);
+  }
+  /* O tempo anda mesmo quando só o som toca. Então a TV olha a própria tela: quatro vezes preta, tenta outro jeito. */
+  function olha(q){
+    if(!vale()||pausado||VI.mao||VI.cego)return;
+    window.vivoViu=function(k,v){
+      if(k!==n||!vale()||pausado||VI.mao)return;window.vivoViu=null;
+      if(v===1){VI.preto=0;guardaModo();return}
+      if(v<0)return;
+      if(q<3){setTimeout(function(){olha(q+1)},2500);return}
+      /* Tudo preto nos três jeitos: ou a live é escura, ou esta TV não deixa olhar. Volta ao primeiro e não insiste mais. */
+      if(++VI.preto>=MODOS.length){VI.cego=true;try{localStorage.setItem('vivoCego','1')}catch(e){}}
+      VI.modo=(VI.modo+1)%MODOS.length;faseVivo('abrindo');abreVivo();
+    };
+    A.vivoOlha(n);
   }
   VI.v=setInterval(function(){
     if(!vale()||pausado)return;var t=-1;try{t=VI.p.getCurrentTime()}catch(e){}
     if(t!==ult&&t>0){if(ult>=0)comecou();ult=t;par=0;if(Date.now()-quando>90000)VI.tent=0;return}
     if(++par>(andou?30:25))cai();
   },1000);
-  comYt(function(){
-    if(!vale())return;d=caixaYt($('vivo'),ehV(C)?1080:1920,ehV(C)?1920:1080);
-    VI.p=new YT.Player(d._i,{width:'100%',height:'100%',videoId:id,playerVars:YV,events:{
+  var EV={
       onReady:function(e){if(!vale())return;e.target.getIframe().tabIndex=-1;semCc(e.target);e.target.mute();e.target.playVideo()},
       onApiChange:function(e){semCc(e.target)},
       onStateChange:function(e){
@@ -927,7 +956,11 @@ function abreVivo(){
         /* Pausou sem ninguém pedir: outro app tomou o som. Continua; se insistir, segue sem som para não travar a imagem. */
         if(e.data===2&&!pausado)setTimeout(function(){if(!vale()||pausado)return;if(++quedas>=4)try{e.target.mute()}catch(z){}try{e.target.playVideo()}catch(z){}},700);
         if(e.data===0&&andou)fimVivo({cmd:'acabou'})},
-      onError:function(e){if(!vale())return;if(e.data===5){cai();return}fimVivo({cmd:'erro',cod:e.data})}}});
+      onError:function(e){if(!vale())return;if(e.data===5){cai();return}fimVivo({cmd:'erro',cod:e.data})}};
+  if(MODOS[VI.modo]!=='pag'){d=document.createElement('div');d._W=1920;d._H=1080;VI.p=telaVivo(id,EV);d._aj=function(){if(vale())VI.p.alt(NIV[yq])};return}
+  comYt(function(){
+    if(!vale())return;d=caixaYt($('vivo'),ehV(C)?1080:1920,ehV(C)?1920:1080);
+    VI.p=new YT.Player(d._i,{width:'100%',height:'100%',videoId:id,playerVars:YV,events:EV});
   },cai);
 }
 /* Chamada a cada 4 segundos e, na hora, pelo botão do painel. */
@@ -937,6 +970,7 @@ function olhaVivo(){
     if(pausado||VI.id!==pedida)return;
     if(j.vez!==VI.vez){VI.vez=j.vez;VI.ign='';VI.espera=0}
     if(VI.id&&j.id!==VI.id){saiVivo();return}
+    if(VI.troca>=0&&j.troca>VI.troca&&VI.id)outroModo();VI.troca=j.troca||0;
     if(j.id&&!VI.id&&j.id!==VI.ign&&Date.now()>VI.espera&&!planoPara()&&(tela==='show'||tela==='home'))entraVivo(j.id,C.live.som);
   }).catch(function(){});
 }

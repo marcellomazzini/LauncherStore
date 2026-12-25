@@ -48,6 +48,8 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Dólar** comercial e turismo, em Widgets.
 - **TV principal:** em Ajustes, Manutenção, ligue as outras TVs do Wi-Fi a esta. Elas acompanham conteúdo, widgets, notícias, horários e campanhas sozinhas, inclusive a que estava desligada. Nome, posição, apps e música continuam de cada TV. Também dá para copiar uma vez só.
 - **Versão horizontal e vertical:** cada foto, vídeo ou YouTube pode ter as duas, e cada TV mostra a sua. Sem a versão certa, a imagem aparece inteira, com a cor da marca em volta. O painel avisa a que falta quando há TV nas duas posições.
+- **QR Code em cada foto ou vídeo:** Site, WhatsApp, Pix, Cardápio, Catálogo, Avaliação no Google, Instagram ou um link só daquele item, mesmo com o widget QR Code desligado.
+- **Live sem imagem:** a TV percebe a tela preta e tenta outro jeito de tocar. No painel, **Tentar outro jeito** faz o mesmo na hora.
 - **Calendário de conteúdo:** em Ajustes, Manutenção. Campanhas por data, com horário especial e dias da semana, junto com o conteúdo ou no lugar dele. Datas comemorativas do Brasil já vêm com o período sugerido.
 - **Cópia de segurança** e **atualização** pelo painel.
 
