@@ -102,6 +102,7 @@ class Midia(private val ctx: Context) {
     }
 
     fun livre(): Long = atual().let { it.second.usableSpace }
+    fun total(): Long = atual().let { it.second.totalSpace }
     fun livrePara(nome: String): Long = pasta(nome).usableSpace
 
     /** Arquivo temporário já na pasta certa. Termine com [fecha]. */

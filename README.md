@@ -26,15 +26,15 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
 - **Widgets por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
 - **Telas completas de Clima e Dólar:** entram na sequência do conteúdo, na horizontal e na vertical. Clima com a previsão de 3 dias; dólar comercial, turismo ou os dois.
-- **Qualquer aparelho com Android 6 ou mais novo:** Fire TV, TV Box, Android TV e Google TV. O app lê a tela, a memória e o chip de vídeo de cada um e escolhe a qualidade. O resumo fica em **Ajustes > Manutenção > Este aparelho**.
+- **Qualquer aparelho com Android 6 ou mais novo:** Fire TV, TV Box, Android TV e Google TV. O app lê a tela, a memória e o chip de vídeo de cada um e escolhe a qualidade. O resumo fica em **Ajustes > Atualização e Backup > Este aparelho**.
 - **Locuções na Rádio Corporativa:** a música do TuneIn ou do Spotify toca pelo tempo escolhido, abaixa, uma locução do SoundCloud fala até o fim e a música volta. Depois vem a próxima locução. A TV lembra onde parou.
-- **Vídeos no player do Android:** arquivos enviados, pasta na nuvem e Instagram tocam direto no chip da TV (H.264, HEVC, VP9 e outros que ela aceitar, até 4K e HDR). Ao enviar, a TV examina o arquivo e avisa se ele não toca ou vai pesar. Se faltar imagem em alguma TV, troque em **Ajustes > Manutenção > Player de vídeo**.
+- **Vídeos no player do Android:** arquivos enviados, pasta na nuvem e Instagram tocam direto no chip da TV (H.264, HEVC, VP9 e outros que ela aceitar, até 4K e HDR). Ao enviar, a TV examina o arquivo e avisa se ele não toca ou vai pesar. Se faltar imagem em alguma TV, troque em **Ajustes > Atualização e Backup > Player de vídeo**.
 - **YouTube** em até Full HD, sem legenda, título e canal. Se a internet falhar, baixa a qualidade sozinho. Todos os vídeos começam mudos.
 - **Notícias em um lugar só** (Conteúdo > Notícias): cada fonte de RSS e cada notícia sua diz se aparece no widget, no conteúdo ou nos dois. As novas passam primeiro, e a mesma só volta depois de 1 hora (dá para mudar), mesmo entre widget e conteúdo. O painel mostra a conta de cada fonte, como “Mostrou 3 de 30”.
 - **Notícia em tela cheia** com imagem, título e fonte, do RSS, manual ou das duas, uma por vez. Prontas para escolher: G1, Canaltech, InfoMoney, Forbes, ge, Portal Leo Dias e Agência Brasil. O painel só lista as que respondem na TV. Aceita até 10 fontes de RSS, com até 100 notícias de cada. A ordem é livre, com as manuais em um ou mais lugares para revezar. A TV passa sempre para a próxima e lembra onde parou, mesmo ao reabrir. O QR Code da notícia completa é opcional.
 - **Envio com porcentagem:** cada foto ou vídeo mostra na lista “Enviando 45%”, depois “A TV está conferindo” e, no fim, “✓ Pronto na TV”.
 - **Qualidade do vídeo no iPhone:** o app não converte nada. O Safari comprime o que sai da Fototeca; pelo app Arquivos o vídeo vai inteiro. O painel explica o caminho e avisa quando um vídeo chegou comprimido.
-- **Marca da agência:** em Ajustes, Manutenção, dá para trocar o logotipo e a imagem de destaque da tela inicial, ou voltar ao padrão. O logotipo também aparece na tela de conectar o celular. Pode ser copiado para outras TVs.
+- **Marca da agência:** em Ajustes, Acesso Remoto, dá para trocar o logotipo e a imagem de destaque da tela inicial, ou voltar ao padrão. O logotipo também aparece na tela de conectar o celular. Pode ser copiado para outras TVs.
 - **QR codes** criados sozinhos: Instagram, Site, WhatsApp, Pix (copia e cola), Cardápio, Catálogo, Avaliação no Google e outros. Com o widget ligado, aparecem sobre todas as fotos e vídeos enviados, um de cada vez ou sempre o mesmo. Cada item pode trocar ou esconder.
 - **Tela inicial** com até 6 apps, Wi-Fi e Bluetooth reais. Ordem padrão: TV ao Vivo, YouTube, Netflix, Spotify, Arquivos e Google Drive.
 - **Banner e rodapé** aceitam as mesmas opções do quadro principal: fotos, vídeos, YouTube, notícias, QR code, tempo, som e transição. Quadro em pé aceita só Shorts; deitado, só vídeos normais.
@@ -42,11 +42,11 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Onde guardar:** fotos em `Download/Imagens`, vídeos em `Download/Vídeos` e músicas em `Download/Músicas`, na memória da TV, em um pendrive ou em um cartão. Ao trocar, os arquivos são movidos. Algumas TVs não liberam o pendrive para os apps.
 - **Música ambiente:** aba própria no painel, com TuneIn (17 rádios favoritas ou o link de outra), Rádio Corporativa (link público do SoundCloud) e Spotify. O som é escolhido em cada vídeo: com som, a música pausa e volta depois; mudo, ela continua.
 - **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
-- **Programação de Conteúdo (no fim da aba Conteúdo):** horários como almoço e jantar, com conteúdo próprio, que entram por cima e saem sozinhos.
+- **Programação de Conteúdo (aba Programação, Horários do dia):** horários como almoço e jantar, com conteúdo próprio, que entram por cima e saem sozinhos.
 - **Ao vivo:** live do YouTube pelo link, em uma TV ou em todas do mesmo Wi-Fi, com volta automática. Por padrão entra com som e a música pausa.
 - **Instagram:** escolha posts para misturar com as suas fotos ou use só o feed, atualizado sozinho.
 - **Dólar** comercial e turismo, em Widgets.
-- **TV principal:** em Ajustes, Manutenção, ligue as outras TVs do Wi-Fi a esta. Elas acompanham conteúdo, widgets, notícias, horários e campanhas sozinhas, inclusive a que estava desligada. Nome, posição, apps e música continuam de cada TV. Também dá para copiar uma vez só.
+- **TV principal:** em Ajustes, Atualização e Backup, ligue as outras TVs do Wi-Fi a esta. Elas acompanham conteúdo, widgets, notícias, horários e campanhas sozinhas, inclusive a que estava desligada. Nome, posição, apps e música continuam de cada TV. Também dá para copiar uma vez só.
 - **Versão horizontal e vertical:** cada foto, vídeo ou YouTube pode ter as duas, e cada TV mostra a sua. Sem a versão certa, a imagem aparece inteira, com a cor da marca em volta. O painel avisa a que falta quando há TV nas duas posições.
 - **Widgets nas telas divididas:** cada um aparece uma vez só, em um dos quatro cantos da TV, e diminui se não couber no quadro. O QR Code escolhido em uma foto fica no quadro principal; banner e rodapé não têm QR Code próprio.
 - **App da TV com propaganda em volta:** no tema de telas divididas, em Conteúdo, o quadro principal pode ser um app instalado, como TV ao vivo ou YouTube. Ele abre em tela cheia e o banner e o rodapé ficam por cima. Só na horizontal. Precisa da permissão de cobrir a tela; na Fire TV ela é liberada uma vez, por ADB:
@@ -60,21 +60,21 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Live no app do YouTube:** com a mesma permissão, a Fire TV abre a live no app do YouTube, em tela cheia, e volta sozinha ao encerrar pelo painel.
 - **QR Code em cada foto ou vídeo:** Site, WhatsApp, Pix, Cardápio, Catálogo, Avaliação no Google, Instagram ou um link só daquele item, mesmo com o widget QR Code desligado.
 - **Live sem imagem:** a TV percebe a tela preta e tenta outro jeito de tocar. No painel, **Tentar outro jeito** faz o mesmo na hora.
-- **Calendário de conteúdo:** em Ajustes, Manutenção. Campanhas por data, com horário especial e dias da semana, junto com o conteúdo ou no lugar dele. Datas comemorativas do Brasil já vêm com o período sugerido.
+- **Calendário de conteúdo:** na aba Programação. Campanhas por data, com horário especial e dias da semana, junto com o conteúdo ou no lugar dele. Datas comemorativas do Brasil já vêm com o período sugerido.
 - **Cópia de segurança** e **atualização** pelo painel.
 
 ## Agência: gerenciar de fora do Wi-Fi
 O painel é o mesmo no Wi-Fi da loja e de fora. De fora, use o [Tailscale](https://tailscale.com), uma rede privada entre os aparelhos. **Nunca abra a porta 8090 no roteador:** o painel não tem senha.
 
 1. Instale o Tailscale na TV e no aparelho da agência, com a mesma conta. Na Fire TV, ele não está mais na loja: baixe o [APK universal](https://pkgs.tailscale.com/stable/#android) e instale por ADB. Precisa de Android 8 ou Fire OS 7 em diante; não funciona em Vega OS.
-2. Em **Ajustes > Manutenção**, veja o endereço da TV (começa com `100.`) e abra no navegador da agência.
+2. Em **Ajustes > Acesso Remoto**, veja o endereço da TV (começa com `100.`) e abra no navegador da agência.
 3. Em **Minhas TVs**, adicione as outras. A lista fica guardada em todas e só aparece para quem chega pelo Tailscale.
 
 Dali dá para abrir cada TV, enviar a mesma montagem para várias, entrar ao vivo e bloquear o painel no Wi-Fi da loja. Se duas pessoas abrirem a mesma TV, o painel avisa e pergunta antes de uma passar por cima da outra.
 
 Em cada loja, só a TV principal precisa do Tailscale. As outras seguem essa pelo Wi-Fi, mesmo com o painel fechado para a loja.
 
-**Plano do cliente:** pelo Tailscale, em **Ajustes > Manutenção**, escolha até quando está pago e quantos dias esperar depois do vencimento. Faltando 5 dias, o painel avisa o cliente. Passado o prazo, a propaganda para e a TV mostra “Programação pausada”, com o seu contato. Nada é apagado, e **Renovar 1 mês** libera na hora. A data fica na TV e vale sem internet. Apagar os dados do app ou reinstalar remove o controle.
+**Plano do cliente:** pelo Tailscale, em **Ajustes > Acesso Remoto**, escolha até quando está pago e quantos dias esperar depois do vencimento. Faltando 5 dias, o painel avisa o cliente. Passado o prazo, a propaganda para e a TV mostra “Programação pausada”, com o seu contato. Nada é apagado, e **Renovar 1 mês** libera na hora. A data fica na TV e vale sem internet. Apagar os dados do app ou reinstalar remove o controle.
 
 ## Pasta na nuvem (Google Drive)
 1. Crie uma pasta e compartilhe como **Qualquer pessoa com o link**. Não coloque nada particular nela.

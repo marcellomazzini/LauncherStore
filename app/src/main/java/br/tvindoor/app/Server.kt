@@ -207,7 +207,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 }
                 uri == "/api/noticias/teste" -> json(testaFontes().toString())
                 uri == "/api/noticias" -> json(noticias().toString())
-                uri == "/api/espaco" -> json(JSONObject().put("livre", midia.livre()).toString())
+                uri == "/api/espaco" -> json(JSONObject().put("livre", midia.livre()).put("total", midia.total()).toString())
                 uri == "/api/guardar" && session.method == Method.GET -> json(midia.estado().toString())
                 uri == "/api/guardar" -> resultado(midia.escolhe(body(session).optString("local")))
                 uri == "/api/quem" -> json(JSONObject().put("app", "tvindoor").put("nome", cfg().optString("tvNome"))
