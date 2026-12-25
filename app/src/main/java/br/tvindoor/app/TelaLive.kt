@@ -80,18 +80,26 @@ class TelaLive(private val act: MainActivity, private val raiz: FrameLayout) {
         try { w.stopLoading(); w.loadUrl("about:blank"); w.removeAllViews(); w.destroy() } catch (e: Exception) { }
     }
 
-    /** Olha o miolo da tela: 1 = tem imagem, 0 = tudo preto, -1 = esta TV não deixa olhar. */
+    /** Olha a tela: 1 = tem imagem, 0 = miolo preto, 2 = imagem só em um canto, -1 = esta TV não deixa olhar. */
     fun olha(id: Int) {
         fun diz(v: Int) = act.js("if(window.vivoViu)vivoViu($id,$v)")
         val lw = raiz.width; val lh = raiz.height
         if (Build.VERSION.SDK_INT < 26 || lw < 8 || lh < 8 || !act.naFrente) { diz(-1); return }
         val b = Bitmap.createBitmap(64, 36, Bitmap.Config.ARGB_8888)
         try {
-            PixelCopy.request(act.window, Rect(lw / 5, lh / 5, lw * 4 / 5, lh * 4 / 5), b, { r ->
+            PixelCopy.request(act.window, Rect(0, 0, lw, lh), b, { r ->
                 if (r != PixelCopy.SUCCESS) diz(-1) else {
                     val p = IntArray(64 * 36); b.getPixels(p, 0, 64, 0, 0, 64, 36)
-                    val claros = p.count { maxOf(Color.red(it), Color.green(it), Color.blue(it)) > 28 }
-                    diz(if (claros > p.size / 100) 1 else 0)
+                    var miolo = 0; var todos = 0; var x0 = 64; var x1 = -1; var y0 = 36; var y1 = -1
+                    for (y in 0 until 36) for (x in 0 until 64) {
+                        val c = p[y * 64 + x]
+                        if (maxOf(Color.red(c), Color.green(c), Color.blue(c)) <= 28) continue
+                        todos++; if (x in 13..50 && y in 7..28) miolo++
+                        x0 = minOf(x0, x); x1 = maxOf(x1, x); y0 = minOf(y0, y); y1 = maxOf(y1, y)
+                    }
+                    // Encosta em um canto e sobra pelo menos um terço preto nos dois sentidos.
+                    val canto = todos > 40 && x1 - x0 < 43 && y1 - y0 < 24 && (x0 <= 2 || x1 >= 61) && (y0 <= 2 || y1 >= 33)
+                    diz(if (canto) 2 else if (miolo > 8) 1 else 0)
                 }
                 b.recycle()
             }, h)

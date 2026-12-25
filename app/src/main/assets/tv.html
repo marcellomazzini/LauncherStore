@@ -643,13 +643,14 @@ try{APAR=JSON.parse(A&&A.aparelho&&A.aparelho()||'{}')||{}}catch(e){APAR={}}
   try{var g=JSON.parse(localStorage.getItem('ytq')||'0');if(g&&g.h&&Date.now()-g.t<21600000)yq=Math.max(yq,NIV.indexOf(g.h))}catch(e){}
 })();
 function ajustaYt(d){
-  var k=Math.min(1,NIV[yq]/1080/(window.devicePixelRatio||1)),w=Math.round(d._W*k),h=Math.round(d._H*k),m=Math.max(70,Math.round(h*.12));
-  d.style.cssText='position:absolute;left:0;top:'+(-m/k)+'px;width:'+w+'px;height:'+(h+2*m)+'px;transform-origin:0 0;transform:scale('+1/k+')';if(d._aj)d._aj();
+  var k=Math.min(1,(d._cheio?1080:NIV[yq])/1080/(window.devicePixelRatio||1)),w=Math.round(d._W*k),h=Math.round(d._H*k),m=Math.max(70,Math.round(h*.12));
+  d.style.cssText='position:absolute;left:0;top:'+(-m/k)+'px;width:'+w+'px;height:'+(h+2*m)+'px;transform-origin:0 0;transform:scale('+1/k+')';
 }
 function caixaYt(pai,W,H){var d=document.createElement('div'),i=document.createElement('div');d._W=W;d._H=H;pai.style.overflow='hidden';ajustaYt(d);d.appendChild(i);pai.appendChild(d);d._i=i;return d}
 function semCc(p){try{p.unloadModule('captions');p.unloadModule('cc')}catch(e){}try{p.setOption('captions','track',{})}catch(e){}}
 /* Parou para carregar no meio do vídeo: baixa um nível de qualidade e guarda por 6 horas. */
 function olhaYt(d,estado,andou){
+  if(d._cheio)return; /* live: sempre em Full HD, o próprio YouTube regula. Diminuir o quadro encolhia a imagem em alguns aparelhos. */
   if(estado===3&&andou&&!congelado){d._p=(d._p||0)+1;clearTimeout(d._t);var desce=function(){if(yq<NIV.length-1){yq++;d._p=0;try{localStorage.setItem('ytq',JSON.stringify({h:NIV[yq],t:Date.now()}))}catch(e){}ajustaYt(d)}};if(d._p>=3)desce();else d._t=setTimeout(desce,3000)}
   else clearTimeout(d._t);
 }
@@ -879,17 +880,17 @@ setInterval(function(){if(!pausado&&usaPosts(C))puxaPosts()},20000);
 
 /* ---------- live do YouTube ---------- */
 var VI={id:'',p:null,ign:'',vez:-1,espera:0,som:false,v:0,n:0,tent:0,foi:false,modo:0,preto:0,troca:-1,mao:false};
-/* Três jeitos de tocar. Em algumas TVs, a live dentro da página (pag) toca o som sem a imagem: por isso ela tem tela própria,
-   com o YouTube em modo computador (pc) ou normal (tv). O que mostrou imagem fica guardado e abre primeiro na próxima. */
-var MODOS=!PREVIA&&A&&A.vivoAbre?['pc','tv','pag']:['pag'],VNN=0;
-try{VI.modo=Math.max(0,MODOS.indexOf(localStorage.getItem('vivoModo')));VI.cego=localStorage.getItem('vivoCego2')==='1'}catch(e){}
-function guardaModo(){try{localStorage.setItem('vivoModo',MODOS[VI.modo])}catch(e){}}
+/* Três jeitos de tocar: dentro da página (pag), igual aos vídeos comuns do YouTube, ou em tela própria, com o YouTube normal (tv)
+   ou em modo computador (pc). Alguns aparelhos ficam sem imagem ou a desenham só em um canto, menor quanto menor a resolução. O que mostrou imagem fica guardado e abre primeiro na próxima. */
+var MODOS=!PREVIA&&A&&A.vivoAbre?['pag','tv','pc']:['pag'],VNN=0;
+try{VI.modo=Math.max(0,MODOS.indexOf(localStorage.getItem('vivoModo2')));VI.cego=localStorage.getItem('vivoCego2')==='1'}catch(e){}
+function guardaModo(){try{localStorage.setItem('vivoModo2',MODOS[VI.modo])}catch(e){}}
 /* O mesmo jeito de usar do player do YouTube, tocando na tela própria. */
 function telaVivo(id,ev){
   var n=++VNN,t=-1,o={getCurrentTime:function(){return t},getIframe:function(){return {}},unloadModule:function(){},setOption:function(){},setVolume:function(){},
     mute:function(){A.vivoManda(n,'mudo')},unMute:function(){A.vivoManda(n,'som')},playVideo:function(){A.vivoManda(n,'toca')},pauseVideo:function(){A.vivoManda(n,'pausa')},destroy:function(){A.vivoFecha(n)},alt:function(v){A.vivoManda(n,'alt:'+v)}};
   window.vivoEv=function(k,q,v){if(k!==n)return;if(q==='t')t=v;else if(q==='pronto')ev.onReady({target:o});else if(q==='estado')ev.onStateChange({target:o,data:v});else if(q==='erro')ev.onError({target:o,data:v})};
-  A.vivoAbre(n,id,C.orient,MODOS[VI.modo]==='pc',NIV[yq]||1080);return o;
+  A.vivoAbre(n,id,C.orient,MODOS[VI.modo]==='pc',1080);return o;
 }
 function contaLive(o){fetch('/api/live',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(o)}).catch(function(){})}
 function largaVivo(){clearInterval(VI.v);VI.n++;if(VI.p)try{VI.p.destroy()}catch(e){}VI.p=null;$('vivo').innerHTML=''}
@@ -916,7 +917,7 @@ function abreVivo(){
   function vale(){return n===VI.n}
   function cai(){
     if(!vale())return;
-    if(++VI.tent<2){if(yq<NIV.length-1)yq++;if(!VI.foi&&!VI.mao)VI.modo=(VI.modo+1)%MODOS.length;abreVivo();return}
+    if(++VI.tent<2){if(!VI.foi&&!VI.mao)VI.modo=(VI.modo+1)%MODOS.length;abreVivo();return}
     if(VI.foi){VI.espera=Date.now()+60000;saiVivo()}else fimVivo({cmd:'erro',cod:0});
   }
   /* O som só entra quando a imagem já anda e a música calou: os dois juntos fazem o Android pausar a live. */
@@ -928,7 +929,7 @@ function abreVivo(){
   function comecou(){
     if(andou)return;andou=true;faseVivo('noar');abreSom();VI.foi=true;if(MODOS.length>1)setTimeout(function(){olha(0)},5000);
   }
-  /* O tempo anda mesmo quando só o som toca. Então a TV olha a própria tela: quatro vezes preta, tenta outro jeito. */
+  /* O tempo anda mesmo quando só o som toca. Então a TV olha a própria tela: quatro vezes preta (0) ou com a imagem só em um canto (2), tenta outro jeito. */
   function olha(q){
     if(!vale()||pausado||VI.mao||VI.cego)return;
     window.vivoViu=function(k,v){
@@ -936,7 +937,7 @@ function abreVivo(){
       if(v===1){VI.preto=0;guardaModo();return}
       if(v<0)return;
       if(q<3){setTimeout(function(){olha(q+1)},2500);return}
-      /* Tudo preto nos três jeitos: ou a live é escura, ou esta TV não deixa olhar. Volta ao primeiro e não insiste mais. */
+      /* Ruim nos três jeitos: ou a live é escura, ou esta TV não deixa olhar. Volta ao primeiro e não insiste mais. */
       if(++VI.preto>=MODOS.length){VI.cego=true;try{localStorage.setItem('vivoCego2','1')}catch(e){}}
       VI.modo=(VI.modo+1)%MODOS.length;faseVivo('abrindo');abreVivo();
     };
@@ -957,9 +958,9 @@ function abreVivo(){
         if(e.data===2&&!pausado)setTimeout(function(){if(!vale()||pausado)return;if(++quedas>=4)try{e.target.mute()}catch(z){}try{e.target.playVideo()}catch(z){}},700);
         if(e.data===0&&andou)fimVivo({cmd:'acabou'})},
       onError:function(e){if(!vale())return;if(e.data===5){cai();return}fimVivo({cmd:'erro',cod:e.data})}};
-  if(MODOS[VI.modo]!=='pag'){d=document.createElement('div');d._W=1920;d._H=1080;VI.p=telaVivo(id,EV);d._aj=function(){if(vale())VI.p.alt(NIV[yq])};return}
+  if(MODOS[VI.modo]!=='pag'){d=document.createElement('div');d._cheio=true;VI.p=telaVivo(id,EV);return}
   comYt(function(){
-    if(!vale())return;d=caixaYt($('vivo'),ehV(C)?1080:1920,ehV(C)?1920:1080);
+    if(!vale())return;d=caixaYt($('vivo'),ehV(C)?1080:1920,ehV(C)?1920:1080);d._cheio=true;ajustaYt(d);
     VI.p=new YT.Player(d._i,{width:'100%',height:'100%',videoId:id,playerVars:YV,events:EV});
   },cai);
 }
