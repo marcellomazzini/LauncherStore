@@ -35,6 +35,8 @@ class TelaLive(private val act: MainActivity, private val raiz: FrameLayout) {
         w.settings.javaScriptEnabled = true
         w.settings.domStorageEnabled = true
         w.settings.useWideViewPort = true
+        w.settings.loadWithOverviewMode = false
+        w.settings.setSupportZoom(false)
         w.settings.textZoom = 100
         w.settings.mediaPlaybackRequiresUserGesture = false
         if (pc) w.settings.userAgentString = computador(w.settings.userAgentString)
@@ -48,7 +50,12 @@ class TelaLive(private val act: MainActivity, private val raiz: FrameLayout) {
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean = r.isForMainFrame
         }
         raiz.addView(w, FrameLayout.LayoutParams(-1, -1))
-        w.loadUrl("http://127.0.0.1:8090/vivo?v=$video&o=${if (orient == "vd" || orient == "ve") orient else "h"}&a=${alt.coerceIn(240, 2160)}")
+        // Só abre depois de a tela ter o tamanho final, e diz esse tamanho à página.
+        w.post {
+            if (web !== w) return@post
+            val d = act.resources.displayMetrics.density
+            w.loadUrl("http://127.0.0.1:8090/vivo?v=$video&o=${if (orient == "vd" || orient == "ve") orient else "h"}&a=${alt.coerceIn(240, 2160)}&w=${Math.round(raiz.width / d)}&h=${Math.round(raiz.height / d)}")
+        }
     }
 
     private fun computador(ua: String): String {

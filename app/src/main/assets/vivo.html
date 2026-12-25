@@ -1,15 +1,18 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ao vivo</title>
-<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}#p{position:absolute;left:0;top:0;overflow:hidden;background:#000;transform-origin:0 0}iframe{border:0;display:block}</style></head><body>
-<div id="p"><div id="c"><div id="y"></div></div></div>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><title>Ao vivo</title>
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}#j{position:fixed;left:0;top:0;width:100%;height:100%}#p{position:absolute;left:0;top:0;overflow:hidden;background:#000;transform-origin:0 0}iframe{border:0;display:block}</style></head><body>
+<div id="j"></div><div id="p"><div id="c"><div id="y"></div></div></div>
 <script>
 /* Só o player da live. Quem decide tudo é a página da TV (tv.html); aqui só toca e conta o que acontece. */
 var Q={},P=null,ALT,W,H;
 location.search.slice(1).split('&').forEach(function(s){var k=s.split('=');Q[k[0]]=k[1]||''});
 ALT=+Q.a||1080;W=Q.o==='h'?1920:1080;H=Q.o==='h'?1080:1920;
 function diz(t,v){if(window.Ponte)Ponte.diz(t,+v||0)}
+/* A tela pode nascer pequena (320 pontos) e crescer sem avisar: a live ficava em um canto. Confere sempre, e o app informa o tamanho certo. */
+var medida='';
+function mede(){var j=document.getElementById('j');return [Math.max(j.clientWidth,+Q.w||0),Math.max(j.clientHeight,+Q.h||0)]}
 /* Mesma conta da página da TV: gira para a TV em pé e deixa o título e o canal fora da vista. */
 function ajusta(){
-  var w=innerWidth,h=innerHeight,p=document.getElementById('p').style,c=document.getElementById('c').style;if(!w||!h)return;
+  var m0=mede(),w=m0[0],h=m0[1],p=document.getElementById('p').style,c=document.getElementById('c').style;if(!w||!h)return;medida=m0.join();
   var s=Math.min(w/1920,h/1080),x=(w-1920*s)/2,y=(h-1080*s)/2;
   p.width=W+'px';p.height=H+'px';
   p.transform=Q.o==='h'?'translate('+x+'px,'+y+'px) scale('+s+')':Q.o==='vd'?'translate('+x+'px,'+(y+1080*s)+'px) rotate(-90deg) scale('+s+')':'translate('+(x+1920*s)+'px,'+y+'px) rotate(90deg) scale('+s+')';
@@ -17,6 +20,7 @@ function ajusta(){
   c.cssText='position:absolute;left:0;top:'+(-m/k)+'px;width:'+Math.round(W*k)+'px;height:'+(a+2*m)+'px;transform-origin:0 0;transform:scale('+1/k+')';
 }
 addEventListener('resize',ajusta);ajusta();
+setInterval(function(){if(mede().join()!==medida)ajusta()},300);
 function semCc(){try{P.unloadModule('captions');P.unloadModule('cc')}catch(e){}try{P.setOption('captions','track',{})}catch(e){}}
 window.manda=function(c){
   c=c.split(':');if(c[0]==='alt'){ALT=+c[1]||ALT;ajusta();return}

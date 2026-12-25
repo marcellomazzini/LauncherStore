@@ -882,7 +882,7 @@ var VI={id:'',p:null,ign:'',vez:-1,espera:0,som:false,v:0,n:0,tent:0,foi:false,m
 /* Três jeitos de tocar. Em algumas TVs, a live dentro da página (pag) toca o som sem a imagem: por isso ela tem tela própria,
    com o YouTube em modo computador (pc) ou normal (tv). O que mostrou imagem fica guardado e abre primeiro na próxima. */
 var MODOS=!PREVIA&&A&&A.vivoAbre?['pc','tv','pag']:['pag'],VNN=0;
-try{VI.modo=Math.max(0,MODOS.indexOf(localStorage.getItem('vivoModo')));VI.cego=localStorage.getItem('vivoCego')==='1'}catch(e){}
+try{VI.modo=Math.max(0,MODOS.indexOf(localStorage.getItem('vivoModo')));VI.cego=localStorage.getItem('vivoCego2')==='1'}catch(e){}
 function guardaModo(){try{localStorage.setItem('vivoModo',MODOS[VI.modo])}catch(e){}}
 /* O mesmo jeito de usar do player do YouTube, tocando na tela própria. */
 function telaVivo(id,ev){
@@ -937,7 +937,7 @@ function abreVivo(){
       if(v<0)return;
       if(q<3){setTimeout(function(){olha(q+1)},2500);return}
       /* Tudo preto nos três jeitos: ou a live é escura, ou esta TV não deixa olhar. Volta ao primeiro e não insiste mais. */
-      if(++VI.preto>=MODOS.length){VI.cego=true;try{localStorage.setItem('vivoCego','1')}catch(e){}}
+      if(++VI.preto>=MODOS.length){VI.cego=true;try{localStorage.setItem('vivoCego2','1')}catch(e){}}
       VI.modo=(VI.modo+1)%MODOS.length;faseVivo('abrindo');abreVivo();
     };
     A.vivoOlha(n);
