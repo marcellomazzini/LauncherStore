@@ -87,7 +87,7 @@ A TV verifica a pasta no intervalo escolhido e segue a ordem do nome dos arquivo
 No painel, em **Conteúdo > Ao Vivo do YouTube**, cole o link da live, escolha todas as TVs do Wi-Fi ou só uma e toque em **Entrar ao vivo**. Não precisa de chave. No fim, ou se a internet cair, a programação volta. A live precisa ser pública ou não listada e permitir a incorporação.
 
 ## Posts do Instagram
-Funciona com conta profissional (empresa ou criador). Em developers.facebook.com, crie um app com o produto Instagram, adicione a conta, gere o token e cole em **Ajustes > Contas e chaves (API)**. O código fica só na TV, que o renova toda semana. Se a TV ficar mais de 60 dias desligada, gere outro. Posts com mídia protegida por direitos autorais podem não vir.
+Funciona com conta profissional (empresa ou criador). Em developers.facebook.com, crie um app com o caso de uso “Gerenciar mensagens e conteúdo no Instagram”, adicione a conta como testadora, gere o token na configuração do login unificado e cole em **Ajustes > Contas e chaves (API)**. O código fica só na TV e vale pelo prazo escolhido no Meta; depois, gere outro. Códigos antigos, que começam com IG, a TV renova toda semana. Posts com mídia protegida por direitos autorais podem não vir.
 
 ## Música em comércio
 O Spotify não permite uso em lojas, bares e restaurantes. Tocar música em público também pode exigir pagamento ao ECAD. 
