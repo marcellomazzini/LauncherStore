@@ -104,7 +104,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 val aqui = agencia.id in ids
                 val link = b.optString("link")
                 if (entra && Live.video(link) == null) return resultado("Cole o link de uma live do YouTube.")
-                if (aqui) { if (entra) live.entra(link) else live.encerra(); avisaTela() }
+                if (aqui) { if (entra) live.entra(link) else live.encerra(); if (entra || AppTela.live) AppTela.fecha("painel"); avisaTela() }
                 val n = agencia.live(ids, JSONObject().put("cmd", if (entra) "entrar" else "sair").put("link", if (entra) link else "")) + (if (aqui) 1 else 0)
                 return json(JSONObject().put("ok", true).put("n", n).put("de", ids.size).toString())
             }
@@ -252,6 +252,9 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/noticias/conta" && daTv(session) -> { contaNot = body(session).toString(); OK() }
                 uri == "/api/live" && session.method == Method.GET -> json(live.estado().toString())
                 uri == "/api/live" -> aoVivo(body(session))
+                uri == "/api/app" && session.method == Method.GET -> json(AppTela.estado(ctx).toString())
+                uri == "/api/app" -> { val cmd = body(session).optString("cmd")
+                    if (cmd == "fecha") AppTela.fecha("fechar") else if (cmd == "abre") MainActivity.inst?.js("if(window.appVai)appVai()"); OK() }
                 uri == "/api/tvs" -> json(tvs.procura().toString())
                 uri == "/api/copiar" && session.method == Method.GET -> json(tvs.estado().toString())
                 uri == "/api/copiar" -> { val b = body(session); resultado(tvs.copia(b.getJSONArray("tvs"), b.getJSONObject("partes"))) }
@@ -320,6 +323,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         // O que saiu da configuração foi excluído no painel: apaga já. O que nunca entrou pode ser um envio em andamento: espera 1 hora.
         midia.exclui(Regex("[a-z0-9]{1,12}-\\d{10,16}-\\d{3}\\.[a-z0-9]{1,5}").findAll(antes).map { it.value }.filter { !text.contains(it) }.toSet())
         faxina(text)
+        AppTela.confere(text)
     }
 
     private fun faxina(text: String) {
@@ -340,13 +344,14 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         when (cmd) {
             "entrar" -> { live.entra(b.optString("link"))?.let { return resultado(it) }; live.foiTodas = todas }
             "fase" -> { live.muda(b.optString("id"), b.optString("fase"), b.optString("modo")); return OK() }
-            "modo" -> { live.outroModo(); avisaTela(); return OK() }
+            "modo" -> { live.outroModo(); if (AppTela.live) AppTela.fecha("painel"); avisaTela(); return OK() }
             "sairSe" -> live.acabou(b.optString("id"))
             "sair" -> live.encerra()
             "acabou" -> live.acabou(b.optString("id"))
             "erro" -> live.falhou(b.optString("id"), b.optInt("cod", 150))
             else -> return notFound()
         }
+        if (cmd == "entrar" || (AppTela.live && live.atual().isEmpty())) AppTela.fecha("painel") // com outro app na frente, a tela da TV não atende
         if (cmd == "entrar" || cmd == "sair" || cmd == "sairSe") avisaTela()
         if (todas && (cmd == "entrar" || cmd == "sair")) {
             live.diz("Avisando as outras TVs...")
@@ -359,7 +364,8 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     }
 
     /** A TV olha a live a cada 4 segundos; assim ela olha na hora. */
-    private fun avisaPlano() { MainActivity.inst?.js("if(window.planoVe)planoVe()") }
+    fun pausado() = plano.estado().optString("estado") == "pausado"
+    private fun avisaPlano() { if (pausado()) AppTela.fecha("painel"); MainActivity.inst?.js("if(window.planoVe)planoVe()") }
     private fun avisaTela() { MainActivity.inst?.js("if(window.olhaVivo)olhaVivo()") }
 
     private fun baixaCopia(): Response {

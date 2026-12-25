@@ -100,7 +100,8 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume(); naFrente = true; web.onResume(); telaLive.volta(); immersive(); web.requestFocus()
-        web.evaluateJavascript("if(window.aoVoltar)aoVoltar()", null)
+        val m = AppTela.voltou()
+        web.evaluateJavascript("if(window.aoVoltar)aoVoltar()" + (if (m != null) ";if(window.appFechou)appFechou('$m')" else ""), null)
     }
 
     // Botão Home do controle: volta para a tela inicial.
@@ -112,7 +113,7 @@ class MainActivity : Activity() {
     override fun onDestroy() { try { unregisterReceiver(pendrive) } catch (e: Exception) { }; video.para(0); telaLive.larga(); if (inst === this) inst = null; super.onDestroy() }
     @Volatile var naFrente = false
     override fun onPause() {
-        naFrente = false
+        naFrente = false; AppTela.saindo()
         web.evaluateJavascript("if(window.aoSair)aoSair()", null)
         video.pausa()
         telaLive.pausa(); web.onPause(); super.onPause()
@@ -189,6 +190,10 @@ class MainActivity : Activity() {
         @JavascriptInterface fun vivoManda(n: Int, cmd: String) { runOnUiThread { telaLive.manda(n, cmd) } }
         @JavascriptInterface fun vivoFecha(n: Int) { runOnUiThread { telaLive.fecha(n) } }
         @JavascriptInterface fun vivoOlha(n: Int) { runOnUiThread { telaLive.olha(n) } }
+        @JavascriptInterface fun appAbre(pkg: String): Boolean = AppTela.abre(this@MainActivity, pkg)
+        @JavascriptInterface fun appLive(video: String): Boolean = AppTela.abreLive(this@MainActivity, video)
+        /** "": não dá para abrir a live no app do YouTube. "fire": dá, e é o melhor jeito neste aparelho. */
+        @JavascriptInterface fun appYoutube(): String = if (AppTela.youtube(this@MainActivity) == null) "" else if (Musica.fire) "fire" else "sim"
         @JavascriptInterface fun aparelho(): String = Aparelho.json(this@MainActivity).toString()
         @JavascriptInterface fun videoPara(n: Int) { runOnUiThread { video.para(n) } }
         @JavascriptInterface fun tocando(sim: Boolean) { tocando = sim }

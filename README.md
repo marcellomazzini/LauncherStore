@@ -48,6 +48,15 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Dólar** comercial e turismo, em Widgets.
 - **TV principal:** em Ajustes, Manutenção, ligue as outras TVs do Wi-Fi a esta. Elas acompanham conteúdo, widgets, notícias, horários e campanhas sozinhas, inclusive a que estava desligada. Nome, posição, apps e música continuam de cada TV. Também dá para copiar uma vez só.
 - **Versão horizontal e vertical:** cada foto, vídeo ou YouTube pode ter as duas, e cada TV mostra a sua. Sem a versão certa, a imagem aparece inteira, com a cor da marca em volta. O painel avisa a que falta quando há TV nas duas posições.
+- **App da TV com propaganda em volta:** no tema de telas divididas, em Conteúdo, o quadro principal pode ser um app instalado, como TV ao vivo ou YouTube. Ele abre em tela cheia e o banner e o rodapé ficam por cima. Só na horizontal. Precisa da permissão de cobrir a tela; na Fire TV ela é liberada uma vez, por ADB:
+
+  ```
+  adb shell appops set br.tvindoor.app SYSTEM_ALERT_WINDOW allow
+  adb shell appops set br.tvindoor.app GET_USAGE_STATS allow
+  ```
+
+  O segundo comando é opcional: faz as faixas sumirem ao apertar Home. Confira se o serviço permite exibição em comércio.
+- **Live no app do YouTube:** com a mesma permissão, a Fire TV abre a live no app do YouTube, em tela cheia, e volta sozinha ao encerrar pelo painel.
 - **QR Code em cada foto ou vídeo:** Site, WhatsApp, Pix, Cardápio, Catálogo, Avaliação no Google, Instagram ou um link só daquele item, mesmo com o widget QR Code desligado.
 - **Live sem imagem:** a TV percebe a tela preta e tenta outro jeito de tocar. No painel, **Tentar outro jeito** faz o mesmo na hora.
 - **Calendário de conteúdo:** em Ajustes, Manutenção. Campanhas por data, com horário especial e dias da semana, junto com o conteúdo ou no lugar dele. Datas comemorativas do Brasil já vêm com o período sugerido.

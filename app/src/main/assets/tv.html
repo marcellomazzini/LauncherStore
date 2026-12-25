@@ -61,7 +61,8 @@ button:focus{outline:0}
 .camada>img,.camada>video{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 .yt{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#000}
 /* Com o player da TV, a página fica transparente e o vídeo aparece por trás. */
-.nat,.nat body,.nat #palco,.nat #show,.nat #pri,.nat .camada.furo{background:transparent}.nat .quadro,.nat #q-lado,.nat #q-rod{background:#000}
+.nat,.nat body,.nat #palco,.nat #show,.nat #pri,.nat .camada.furo{background:transparent}.nat .quadro,.nat #q-lado,.nat #q-rod{background:#000}.faixa #pri{visibility:hidden}
+#qapp{display:none;position:absolute;align-items:center;justify-content:center;text-align:center;background:#111;color:#fff;font-size:64px;font-weight:700;line-height:1.3}#qapp small{display:block;font-size:36px;font-weight:500;margin-top:14px}
 .yt iframe,.yt img{width:100%;height:100%;border:0;display:block;object-fit:cover}
 .demo{display:flex;align-items:center;justify-content:center;background:#0a0a0b}
 .demo .arte{width:58%;height:62%;object-fit:contain}.v .demo .arte{width:78%}
@@ -170,7 +171,7 @@ button:focus{outline:0}
   <div id="home" class="cheio tela"><div id="topos"></div>
     <div class="meio"><div id="mini"></div><div class="ini"><h1 class="t">TV Indoor</h1><button id="play"></button><div id="conta"></div></div></div>
     <div id="dock"></div></div>
-  <div id="show" class="cheio tela"><div id="pri"><div id="pin"><div id="midia" class="cheio"></div><div id="sobre" class="cheio"></div><div id="barra"><div></div></div></div></div><div id="q-lado" class="qd"></div><div id="q-rod" class="qd"></div></div>
+  <div id="show" class="cheio tela"><div id="pri"><div id="pin"><div id="midia" class="cheio"></div><div id="sobre" class="cheio"></div><div id="barra"><div></div></div></div></div><div id="qapp"></div><div id="q-lado" class="qd"></div><div id="q-rod" class="qd"></div></div>
   <div id="vivo" class="cheio tela" style="background:#000"></div>
   <div id="pausa" class="cheio tela"></div>
   <div id="novo" class="cheio tela"><div><h1 class="t" id="nvT"></h1><p id="nvP"></p><button class="bt" id="nvS">Atualizar agora</button><button class="bt" id="nvN">Depois</button><small id="nvV"></small></div></div>
@@ -182,6 +183,8 @@ button:focus{outline:0}
 <script>
 var $=function(i){return document.getElementById(i)},A=window.Android;
 var PREVIA=/[?&]previa=1/.test(location.search);
+/* Página que flutua por cima de outro app: só o banner e o rodapé, o resto é transparente. */
+var FAIXA=/[?&]faixa=1/.test(location.search);
 var INST=null,C=padrao({}),bruto='',tela='',clima={},noticias=[],vazio=true,pausado=false;
 function arte(){return '<img class="arte" alt="" src="'+esc(C.ag.capa||'/lib/tela-inicial.webp')+'">'}
 /* A marca da tela inicial é a da agência (painel, em Manutenção). O logotipo do cliente aparece só na propaganda. */
@@ -190,6 +193,7 @@ function logoAg(){return '<img src="'+esc(C.ag.logo||'/lib/marketingzzini.webp')
 /* ---------- player de vídeo da TV ---------- */
 var NAT=!PREVIA&&!!(A&&A.videoAbre),NAO={},NEV=null;
 if(NAT)document.documentElement.className='nat';
+if(FAIXA)document.documentElement.className='nat faixa';
 window.videoEv=function(n,e){if(NEV)NEV(n,e)};
 function natEl(){for(var f=$('midia').firstChild;f;f=f.nextSibling)if(f._nat)return f;return null}
 function ytEl(){for(var f=$('midia').firstChild;f;f=f.nextSibling)if(f._yt)return f;return null}
@@ -216,6 +220,7 @@ function monta(){
   caixa($('pri'),g.pri);VW=g.pri.w/s;VH=g.pri.h/s;i.width=VW+'px';i.height=VH+'px';i.transform=s===1?'none':'scale('+s+')';
   ['lado','rod'].forEach(function(k){var e=$('q-'+k);e.style.display=g[k]?'block':'none';if(g[k])caixa(e,g[k])});
   if(NAT&&natEl())A.videoLugar(lugarNat());
+  var ap=PREVIA&&dividida()&&!ehV(C)&&C.div.pri.tipo==='app',qa=$('qapp');qa.style.display=ap?'flex':'none';if(ap){caixa(qa,quadros(C).pri);qa.innerHTML='<div>'+esc(txt(C.div.pri.nome)||'Escolha o app')+'<small>O app aparece aqui, na TV</small></div>'}
 }
 function ajusta(){
   var v=ehV(C),W=v?1080:1920,p=$('palco'),iw=$('janela').clientWidth,ih=$('janela').clientHeight,s,x,y;
@@ -340,21 +345,21 @@ window.irInicio=irInicio;
 /* ---------- plano do cliente ---------- */
 /* Pausado pela agência ou vencido depois da tolerância: a propaganda dá lugar a um aviso. A tela inicial e os outros apps continuam. */
 var PL_={estado:'livre'};
-function planoPara(){return !PREVIA&&PL_.estado==='pausado'}
+function planoPara(){return !PREVIA&&!FAIXA&&PL_.estado==='pausado'}
 function pausaPlano(){
   parar();mostra('pausa');avisaTv(true);if(C.musica.on&&(musToca()||LO.on)){if(LO.f)locFim(false,true);musSegura()}
   var f=PL_.fone,n=f&&(f.length<=11?'55'+f:f);
   $('pausa').innerHTML='<div class="pz"><div class="lg">'+logoAg()+'</div><h1 class="t">Programação pausada</h1><p>Fale com '+esc(PL_.contato||'a sua agência')+' para voltar a exibir.</p></div>'+(n?'<div class="qr">'+qrSvg('https://wa.me/'+n)+'<div>WhatsApp</div></div>':'');
 }
 function planoVe(){
-  if(PREVIA)return;fetch('/api/plano',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+  if(PREVIA||FAIXA)return;fetch('/api/plano',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
     var antes=planoPara(),k=JSON.stringify(PL_);PL_=j;
     if(planoPara()){if(tela==='show'||tela==='vivo'||(tela==='pausa'&&k!==JSON.stringify(j)))pausaPlano()}
     else if(antes){musSolta();if(tela==='pausa'){if(temAlgo())iniciar();else irInicio()}}
   }).catch(function(){});
 }
 window.planoVe=planoVe;if(!PREVIA)setInterval(planoVe,60000);
-function temAlgo(){if(lista().length)return true;if(!dividida())return false;var g=quadros(C);return ['lado','rod'].some(function(k){return g[k]&&itensDe(C.div.q[k]).length&&/midia|posts/.test(C.div.q[k].tipo)})}
+function temAlgo(){if(lista().length||usaApp())return true;if(!dividida())return false;var g=quadros(C);return ['lado','rod'].some(function(k){return g[k]&&itensDe(C.div.q[k]).length&&/midia|posts/.test(C.div.q[k].tipo)})}
 function conta(){$('conta').textContent=temAlgo()?'Começa sozinha em '+falta+(falta===1?' segundo':' segundos'):'Conecte o celular para enviar fotos e vídeos'}
 setInterval(function(){
   if(PREVIA||tela!=='home'||pausado||!temAlgo())return;
@@ -374,7 +379,7 @@ function lista(){
 /* Entra e sai da programação na hora marcada. Na volta, continua do item em que parou. */
 var PG={id:0,volta:0};
 function idProg(){var p=progAgora(C);return p&&versoes(p.itens,C).filter(toca1).length?p.id:0}
-if(!PREVIA)setInterval(function(){
+if(!PREVIA&&!FAIXA)setInterval(function(){
   if(pausado||parado||tela!=='show'){if(tela==='home'&&!pausado)conta();return}
   var i=idProg();if(i===PG.id)return;
   if(!PG.id)PG.volta=atual?atual.id:0;PG.id=i;falhas=0;
@@ -405,7 +410,7 @@ function outraNot(x){
 /* Conta para o painel, por fonte: quantas notícias há, quantas já passaram, qual foi a última e quando a primeira pode voltar. */
 var tCN=0;
 function contaNot(){
-  if(PREVIA)return;clearTimeout(tCN);tCN=setTimeout(function(){
+  if(PREVIA||pausado)return;clearTimeout(tCN);tCN=setTimeout(function(){
     var h=C.noticias.volta,agora=Date.now(),r=fontesOk(C).map(function(f){
       var c=Object.assign({},C,{noticias:Object.assign({},C.noticias,{manuais:[],fontes:[Object.assign({},f,{onde:'2'})]})}),l=(filasNot(c,'w',noticias,0)[0]||{l:[]}).l,o={id:f.id,n:l.length,p:0,ult:'',em:0,volta:0};
       l.forEach(function(x){var i=vistaNot(NE,x),q=i<0?0:NE.h&&NE.h[NE.v[i]]||0;if(!q)return;if(q>o.em){o.em=q;o.ult=x.t}
@@ -425,7 +430,29 @@ function qrDe(x){
 }
 function qrNot(x,d){return x.qrN&&d&&d.l?qrSvg(d.l):''}
 function avisaTv(s){if(A&&A.tocando)A.tocando(s)}
-function iniciar(){if(planoPara()){pausaPlano();return}mostra('show');monta();PG.id=idProg();avisaTv(true);document.activeElement&&document.activeElement.blur();falhas=0;var l=lista(),x=l.length?depoisDe(l,-1):{t:'demo',id:0};if(!x.som)musAbre();toca(x)}
+/* ---------- app da TV no quadro principal ---------- */
+var AP={nao:false,on:false,seg:false};
+function usaApp(){var p=C.div.pri;return !PREVIA&&!FAIXA&&dividida()&&!ehV(C)&&p.tipo==='app'&&!!p.pkg&&!AP.nao&&!!(A&&A.appAbre)}
+function abreApp(){
+  if(!usaApp()||!A.appAbre(C.div.pri.pkg))return false;
+  irInicio();AP.on=true;if(A.musicaLarga)A.musicaLarga();if(LO.f)locFim(false,true);
+  if(C.musica.on&&!MU.segura){AP.seg=true;musSegura()}return true;
+}
+/* m: 'voltar' (controle remoto), 'fechar' (botão do painel), 'erro' (não abriu) ou 'painel' (mudou algo no painel). */
+window.appFechou=function(m){
+  if(VI.id){ /* era a live no app do YouTube */
+    if(m==='voltar'){irInicio();return}
+    if(m==='erro'){VI.modo=proxModo();abreVivo();return}
+    var n=VI.n;setTimeout(function(){if(VI.id&&VI.n===n&&!pausado)abreVivo()},6000);return;
+  }
+  AP.on=false;if(AP.seg){AP.seg=false;musSolta()}
+  if(m==='voltar'){irInicio();return}
+  if(m!=='painel')AP.nao=true;
+  if(temAlgo())iniciar();else irInicio();
+};
+/* Botão do painel: abre o app agora. */
+window.appVai=function(){AP.nao=false;if(!pausado&&!AP.on&&!VI.id)iniciar()};
+function iniciar(){if(planoPara()){pausaPlano();return}if(abreApp())return;mostra('show');monta();PG.id=idProg();avisaTv(true);document.activeElement&&document.activeElement.blur();falhas=0;var l=lista(),x=l.length?depoisDe(l,-1):{t:'demo',id:0};if(!x.som)musAbre();toca(x)}
 function limpaTimers(){ate=resta=0;clearTimeout(relogio);clearInterval(vigia)}
 function solta(el){
   if(!el)return;
@@ -745,7 +772,7 @@ function pausaQuadros(p){['lado','rod'].forEach(function(k){
   if(p){clearTimeout(q.t);if(v)v.pause()}else{if(v){var r=v.play();if(r&&r.catch)r.catch(function(){})}else if(q.f)esperaQuadro(k,q.f)}})}
 function itensDe(c,k){return c.tipo==='posts'?postsTv(C,IG):itensQuadro(c,quadros(C)[k]).filter(function(x){return x.t!=='noticia'||!!noticiaDe(x)})}
 /* Banner e rodapé só têm som quando a música ambiente está parada. */
-function mudoQ(x){return PREVIA||!x.som||musToca()}
+function mudoQ(x){return PREVIA||FAIXA||!x.som||musToca()}
 function passaQuadro(k){
   var q=QS[k],c=C.div.q[k],l=itensDe(c,k),e=$('q-'+k),b=quadros(C)[k],n=q.n;if(!l.length||!b)return;
   var px=depoisDe(l,q.i);q.i=l.indexOf(px);q.f=null;var x=px,so=l.length===1,cam=document.createElement('div'),dentro=false;cam.className='cam';cam.style.background=e.style.background;q.cam=cam;q.x=x;clearTimeout(q.w);
@@ -819,7 +846,9 @@ function aplica(t){
   if(!PREVIA&&JSON.stringify([antes.posts,usaPosts(antes)])!==JSON.stringify([C.posts,usaPosts(C)]))puxaPosts();
   if(antes.cidade!==C.cidade){clima={};puxaClima()}
   if(JSON.stringify(antes.noticias.fontes)!==JSON.stringify(C.noticias.fontes))puxaNoticias();
-  if(PREVIA)return;
+  if(PREVIA)return;if(FAIXA){atualizaQuadros();return}
+  if(JSON.stringify(antes.div&&antes.div.pri)!==JSON.stringify(C.div.pri))AP.nao=false;
+  if(tela==='show'&&!pausado&&usaApp()){iniciar();return}
   if(tela==='home'){desenhaHome();conta()}
   if(tela==='show'&&atual){
     atualizaQuadros();
@@ -836,11 +865,12 @@ setInterval(function(){if(!pausado)puxaClima()},600000);setInterval(function(){i
 function status(){if(!A||!A.status||tela!=='home')return;try{var j=JSON.parse(A.status());if(JSON.stringify(j)!==JSON.stringify(est)){est=j;desenhaHome()}}catch(e){}}
 setInterval(status,4000);
 function comeca(){
+  if(FAIXA){mostra('show');monta();atualizaQuadros();return}
   mostra('home');falta=Math.max(3,+C.espera||10);status();desenhaHome();conta();$('play').focus();
   if(vazio)conectar();else if(C.inicio==='vitrine'&&temAlgo())iniciar();
 }
 window.aoSair=function(){pausado=true;congela();if(LO.f)LO.f.pausa();if(MU.el)MU.el.pause();if(VI.p)try{VI.p.pauseVideo()}catch(e){}};
-window.aoVoltar=function(){pausado=false;if(VI.id)abreVivo();olhaVivo();ajusta();if(LO.on)LO.f.play();if(MU.el&&!MU.parada&&!MU.segura)tocaEl();if(tela==='home'){falta=Math.max(3,+C.espera||10);status();conta();if(document.activeElement===document.body)$('play').focus()}if(tela==='menu'){status();desenhaMenu()}descongela()};
+window.aoVoltar=function(){pausado=false;if(VI.id&&MODOS[VI.modo]!=='app')abreVivo();olhaVivo();ajusta();if(LO.on)LO.f.play();if(MU.el&&!MU.parada&&!MU.segura)tocaEl();if(tela==='home'){falta=Math.max(3,+C.espera||10);status();conta();if(document.activeElement===document.body)$('play').focus()}if(tela==='menu'){status();desenhaMenu()}descongela()};
 
 /* ---------- pasta da nuvem ---------- */
 function puxaNuvem(){
@@ -882,9 +912,13 @@ setInterval(function(){if(!pausado&&usaPosts(C))puxaPosts()},20000);
 var VI={id:'',p:null,ign:'',vez:-1,espera:0,som:false,v:0,n:0,tent:0,foi:false,modo:0,preto:0,troca:-1,mao:false};
 /* Três jeitos de tocar: dentro da página (pag), igual aos vídeos comuns do YouTube, ou em tela própria, com o YouTube normal (tv)
    ou em modo computador (pc). Alguns aparelhos ficam sem imagem ou a desenham só em um canto, menor quanto menor a resolução. O que mostrou imagem fica guardado e abre primeiro na próxima. */
-var MODOS=!PREVIA&&A&&A.vivoAbre?['pag','tv','pc']:['pag'],VNN=0;
-try{VI.modo=Math.max(0,MODOS.indexOf(localStorage.getItem('vivoModo2')));VI.cego=localStorage.getItem('vivoCego2')==='1'}catch(e){}
-function guardaModo(){try{localStorage.setItem('vivoModo2',MODOS[VI.modo])}catch(e){}}
+var MODOS=!PREVIA&&A&&A.vivoAbre?['pag','tv','pc']:['pag'],VNN=0,FY=!PREVIA&&A&&A.appYoutube?String(A.appYoutube()||''):'';
+/* Quarto jeito: o próprio app do YouTube da TV. Na Fire TV é o primeiro, porque nela a live dentro da página sai pequena, em um canto. */
+if(FY==='fire'||FY==='sim')MODOS.push('app');
+try{var vm=localStorage.getItem('vivoModo3');VI.modo=vm===null&&FY==='fire'?MODOS.length-1:Math.max(0,MODOS.indexOf(vm));VI.cego=localStorage.getItem('vivoCego2')==='1'}catch(e){}
+function guardaModo(){try{localStorage.setItem('vivoModo3',MODOS[VI.modo])}catch(e){}}
+/* O app do YouTube não gira a imagem: com a TV na vertical, fica de fora. */
+function proxModo(){var m=(VI.modo+1)%MODOS.length;return MODOS[m]==='app'&&ehV(C)?0:m}
 /* O mesmo jeito de usar do player do YouTube, tocando na tela própria. */
 function telaVivo(id,ev){
   var n=++VNN,t=-1,o={getCurrentTime:function(){return t},getIframe:function(){return {}},unloadModule:function(){},setOption:function(){},setVolume:function(){},
@@ -903,21 +937,22 @@ function entraVivo(id,som){
   parar();mostra('vivo');avisaTv(true);document.activeElement&&document.activeElement.blur();
   if(A&&A.musicaLarga)A.musicaLarga(); /* nada de abrir o Spotify por cima da live */
   if(LO.f){if(som&&LO.on){locFim(false,true);MU.segura=true}else locFim(false)}
-  VI.id=id;VI.som=!!som;VI.tent=0;VI.foi=false;VI.preto=0;VI.mao=false;
+  VI.id=id;VI.som=!!som;VI.tent=0;VI.foi=false;VI.preto=0;VI.mao=false;if(MODOS[VI.modo]==='app'&&(!som||ehV(C)))VI.modo=0; /* no app do YouTube não dá para deixar mudo */
   if(som&&C.musica.on)musSegura();
   contaLive({cmd:'fase',id:id,fase:'abrindo'});abreVivo();
 }
 function faseVivo(f){contaLive({cmd:'fase',id:VI.id,fase:f,modo:MODOS.length>1?(VI.modo+1)+' de '+MODOS.length:''})}
 /* Pedido do painel: a pessoa viu que está sem imagem. O escolhido à mão vale para as próximas. */
-function outroModo(){if(!VI.id||MODOS.length<2)return;VI.modo=(VI.modo+1)%MODOS.length;VI.mao=true;VI.tent=0;guardaModo();faseVivo('abrindo');abreVivo()}
+function outroModo(){if(!VI.id||MODOS.length<2)return;VI.modo=proxModo();VI.mao=true;VI.tent=0;guardaModo();faseVivo('abrindo');abreVivo()}
 /* Monta o player. Se não andar, monta de novo uma vez em qualidade menor antes de desistir. */
 function abreVivo(){
   largaVivo();var n=VI.n,id=VI.id,som=VI.som,quando=Date.now(),andou=false,par=0,ult=-1,quedas=0,d;
   $('vivo').innerHTML='<p>Abrindo a live…</p>';
+  if(MODOS[VI.modo]==='app'){if(A.appLive(id)){VI.foi=true;guardaModo();faseVivo('noar')}else{VI.modo=0;abreVivo()}return}
   function vale(){return n===VI.n}
   function cai(){
     if(!vale())return;
-    if(++VI.tent<2){if(!VI.foi&&!VI.mao)VI.modo=(VI.modo+1)%MODOS.length;abreVivo();return}
+    if(++VI.tent<2){if(!VI.foi&&!VI.mao)VI.modo=proxModo();abreVivo();return}
     if(VI.foi){VI.espera=Date.now()+60000;saiVivo()}else fimVivo({cmd:'erro',cod:0});
   }
   /* O som só entra quando a imagem já anda e a música calou: os dois juntos fazem o Android pausar a live. */
@@ -939,7 +974,7 @@ function abreVivo(){
       if(q<3){setTimeout(function(){olha(q+1)},2500);return}
       /* Ruim nos três jeitos: ou a live é escura, ou esta TV não deixa olhar. Volta ao primeiro e não insiste mais. */
       if(++VI.preto>=MODOS.length){VI.cego=true;try{localStorage.setItem('vivoCego2','1')}catch(e){}}
-      VI.modo=(VI.modo+1)%MODOS.length;faseVivo('abrindo');abreVivo();
+      var ia=MODOS.indexOf('app');VI.modo=v===2&&ia>=0&&som&&!ehV(C)?ia:proxModo();faseVivo('abrindo');abreVivo();
     };
     A.vivoOlha(n);
   }
@@ -966,7 +1001,7 @@ function abreVivo(){
 }
 /* Chamada a cada 4 segundos e, na hora, pelo botão do painel. */
 function olhaVivo(){
-  if(PREVIA||pausado||!tela)return;var pedida=VI.id;
+  if(PREVIA||FAIXA||pausado||!tela)return;var pedida=VI.id;
   fetch('/api/live',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
     if(pausado||VI.id!==pedida)return;
     if(j.vez!==VI.vez){VI.vez=j.vez;VI.ign='';VI.espera=0}
@@ -987,7 +1022,7 @@ function mudo(x){return PREVIA||!x.som||LO.on}
 function comSom(){return !!(atual&&atual.som&&(atual.t==='video'||atual.t==='youtube')&&!mudo(atual))}
 /* antes: configuração anterior. Mudar a ordem, o nome ou outra opção não interrompe o que está tocando. */
 function musLiga(antes){
-  if(PREVIA)return;
+  if(PREVIA||FAIXA)return;
   var m=C.musica,mf=musFonte(m),igual=antes&&antes.on&&m.on&&musFonte(antes)===mf;
   if(LO.f&&(!temLoc()||!scLista().some(function(x){return x.url===LO.url})))locFim(false);
   if(!temLoc())LO.ac=0;
@@ -1123,7 +1158,7 @@ window.musicaCmd=function(c,r){
 /* ---------- locuções da Rádio Corporativa ---------- */
 /* A música toca pelo tempo escolhido, abaixa, a locução do SoundCloud fala até o fim e a música volta. A seguinte fica guardada, mesmo se a TV desligar. */
 var LO={on:false,f:null,ac:0,ult:0,url:'',nome:'',id:0,erro:'',tent:0,v:0};
-function temLoc(){return !PREVIA&&C.musica.on&&C.musica.fonte==='sc'&&!!C.musica.base}
+function temLoc(){return !PREVIA&&!FAIXA&&C.musica.on&&C.musica.fonte==='sc'&&!!C.musica.base}
 /* Uma faixa só (a k de uma playlist), do começo ao fim, no player oficial escondido. */
 function fala(u,k,q){
   var f=document.createElement('iframe'),w=null,v=true,quer=false,anda=false,ini=false,pos=0,ult=-1,par=0,t=0;
@@ -1213,7 +1248,7 @@ function acertaSom(){
 }
 var musIcone=false;
 function musAgora(){var x=musExt()?(MU.abriu?playlists(C).filter(function(p){return p.link===MU.link})[0]:null):musica[MU.i];return x&&x.id||0}
-if(!PREVIA)setInterval(function(){
+if(!PREVIA&&!FAIXA)setInterval(function(){
   if(!C.musica.on){if(A&&A.musicaEstado)A.musicaEstado('{"tocando":false,"desligada":true}');return}
   if(musExt())musVigia();
   locTique();

@@ -61,6 +61,8 @@ function padrao(c){
   delete c.ytModo;
   if(c.tema!=='dividida')c.tema='cheia';
   var dv=c.div=Object.assign({lado:'dir',larg:25,rod:true,alt:25,canto:'lado'},c.div||{}),dq=dv.q||{};dv.q={};
+  /* pri: o quadro principal mostra o conteúdo ou um app da TV, com o banner e o rodapé por cima dele. */
+  dv.pri=Object.assign({tipo:'midia',pkg:'',nome:''},dv.pri||{});
   ['lado','rod'].forEach(function(k){dv.q[k]=Object.assign({tipo:'midia',ajuste:'cover',qr:0,trans:'fade'},dq[k]||{});dv.q[k].itens=(dv.q[k].itens||[])});
   if(c.tvNome===undefined)c.tvNome='';if(c.avisar===undefined)c.avisar=true;if(c.player!=='pagina')c.player='tv';c.ag=Object.assign({logo:'',capa:''},c.ag||{});
   var it={logo:'tl',relogio:'tc',clima:'tr',noticias:'bl',qr:'bc',insta:'br',dolar:'tr'},o=c.itens||{};c.itens={};

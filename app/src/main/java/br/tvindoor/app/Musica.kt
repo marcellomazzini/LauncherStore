@@ -248,7 +248,7 @@ object Musica {
         try { (v.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(v) } catch (e: Exception) { }
     }
 
-    private fun volta(a: Activity) {
+    fun volta(a: Activity) {
         try { (a.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).appTasks.firstOrNull()?.moveToFront() } catch (e: Exception) { }
         try {
             a.applicationContext.startActivity(Intent(a, MainActivity::class.java).putExtra("volta", true)

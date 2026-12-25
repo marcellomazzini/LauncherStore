@@ -315,6 +315,7 @@ function pag1(){
   h+='</div>';
   if(div){const nv=['lado','rod'].filter(k=>Q[k]&&C.div.q[k].tipo==='midia'&&itensQuadro(C.div.q[k],Q[k]).some(x=>x.t==='video'||x.t==='youtube')).length;
     if(qsel!=='pri'){$('#s1').innerHTML=h+cartaQ(qsel,QN[qsel],Q[qsel])+(nv?'<div class="av" style="margin-bottom:16px">Vídeos ao mesmo tempo exigem mais da TV. Em TVs simples, um deles pode travar ou mostrar só a capa. Se acontecer, use fotos no banner e no rodapé.</div>':'');return}}
+  if(div){h+=cardApp(v);if(C.div.pri.tipo==='app'&&!v){$('#s1').innerHTML=h;return}}
   const so=C.posts.on,ig=PO&&PO.chave;
   h+='<div class="c"><h2>'+(div?'Quadro principal':'O que passa na TV')+(so?'':' <span class="d" style="font-weight:500">'+g.length+(g.length===1?' item':' itens')+(ESP?' · '+tam(Math.max(0,ESP.livre-2e8))+' livres':'')+'</span>')+'</h2><div class="g g2">'+bt('Meu conteúdo','p.so:0',so?'':'on','aria-pressed="'+!so+'"')+bt('Só o Instagram','p.so:1',so?'on':'','aria-pressed="'+so+'"'+(ig||so?'':' disabled'))+'</div>';
   if(so&&!ig)h+=semChave('A TV mostra o seu conteúdo até a conta do Instagram ser cadastrada.');
@@ -328,6 +329,25 @@ function pag1(){
   h+='<div class="d">YouTube: a TV horizontal aceita só vídeos normais e a vertical, só Shorts. Vídeos do YouTube e posts do Instagram ocupam sempre a tela toda'+(div?', por cima do banner e do rodapé':'')+', sem widgets.</div></div>';
   $('#s1').innerHTML=h;
 }
+/* ---------- app da TV no quadro principal ---------- */
+let AT={};
+const appSt=()=>(AT.aviso?'<div class="er">'+esc(AT.aviso)+'</div>':'')+'<div class="d">'+(AT.on&&!AT.live?'<b>App aberto na TV</b>':'App fechado')+'</div>';
+function cardApp(v){
+  const p=C.div.pri,ap=p.tipo==='app',x=APPS.find(a=>a.pkg===p.pkg);
+  let h='<div class="c">'+tit('Quadro principal','O que aparece no quadro maior')+seg(2,[['midia','Meu conteúdo'],['app','Um app da TV']],p.tipo,'ap.tipo');
+  if(!ap)return h+'</div>';
+  if(v)return h+'<div class="av">Só funciona com a TV na horizontal, porque os apps não giram a imagem. Por enquanto a TV mostra o seu conteúdo.</div></div>';
+  h+='<label>App<select class="f" data-apri="1">'+op('','Escolha o app',p.pkg)+APPS.map(a=>op(a.pkg,a.name,p.pkg)).join('')+(p.pkg&&!x?op(p.pkg,(p.nome||p.pkg)+' (não instalado)',p.pkg):'')+'</select></label>';
+  if(!p.pkg)return h+'</div>';
+  if(ST.cobre===false)return h+'<div class="av"><b>Falta uma permissão nesta TV.</b> Ela deixa o banner e o rodapé aparecerem por cima do app. Sem ela, a TV mostra o seu conteúdo.</div>'+(ST.fire?'<details open><summary style="font-weight:600;padding:8px 0;cursor:pointer">Como liberar pelo computador</summary>'+pcAdb(true)+'</details>':bt('Permitir na TV','def:cobrir')+'<details><summary style="font-weight:600;padding:8px 0;cursor:pointer">A TV não mostrou essa opção</summary>'+pcAdb(false)+'</details>')+'</div>';
+  h+='<div id="apst" role="status">'+appSt()+'</div><div class="g g2">'+bt('Abrir na TV','ap.cmd:abre','p')+bt('Fechar na TV','ap.cmd:fecha')+'</div>'+
+    '<div class="d">O app abre em tela cheia e o banner e o rodapé ficam por cima, cobrindo essa parte da imagem. Para cobrir menos, use 15% em Tema e posição ou desligue um deles.</div>'+
+    '<div class="d">Na primeira vez, entre na conta e escolha o canal com o controle remoto. Ele comanda o app; Voltar, até sair do app, traz o TV Indoor. O som é o do app, e a música ambiente pausa.</div>'+
+    (AT.uso===false?'<details><summary style="font-weight:600;padding:8px 0;cursor:pointer">As faixas continuam depois de apertar Home?</summary><div class="d">Toque em Fechar na TV. Para sumirem sozinhas, rode uma vez no computador:</div><div class="cod">'+esc(CMDUSO)+'</div></details>':'')+
+    '<div class="d">Confira se o serviço permite exibir em comércio. Netflix e outros por assinatura são só para uso pessoal.</div></div>';
+  return h;
+}
+const CMDUSO='adb shell appops set br.tvindoor.app GET_USAGE_STATS allow';
 /* ---------- programação, no fim de Conteúdo ---------- */
 const nReg=()=>C.prog.filter(p=>!p.data).length;
 function cardProg(p,i,ag){
@@ -666,7 +686,7 @@ const PG={
 };
 /* Trocar de playlist exige abrir o app por alguns segundos: só com a permissão de cobrir a tela ninguém vê. */
 const pcAdb=f=>{const cod=(...l)=>'<div class="cod">'+l.map(esc).join('<br>')+'</div>',cmd='adb shell appops set br.tvindoor.app SYSTEM_ALERT_WINDOW allow',ip=/^[\d.]+$/.test(location.hostname)?location.hostname:'IP-DA-TV';
-  return '<ol>'+(f?['Na Fire TV: Configurações, Minha Fire TV, Sobre. Clique 7 vezes no nome do aparelho.','Volte uma tela, abra Opções do desenvolvedor e ligue a Depuração ADB.']:['Na TV, ligue a Depuração USB ou ADB nas Opções do desenvolvedor.']).concat('No computador, no mesmo Wi-Fi, com o ADB instalado, rode os dois comandos abaixo, um de cada vez.','No primeiro, a TV pergunta se permite a depuração: marque Sempre e aceite.').map(x=>'<li>'+x+'</li>').join('')+'</ol>'+cod('adb connect '+ip+':5555',cmd)+'<div class="d">É uma vez só. Vale até desinstalar o app. Depois, desligue a depuração.</div>'};
+  return '<ol>'+(f?['Na Fire TV: Configurações, Minha Fire TV, Sobre. Clique 7 vezes no nome do aparelho.','Volte uma tela, abra Opções do desenvolvedor e ligue a Depuração ADB.']:['Na TV, ligue a Depuração USB ou ADB nas Opções do desenvolvedor.']).concat('No computador, no mesmo Wi-Fi, com o ADB instalado, rode os comandos abaixo, um de cada vez.','No primeiro, a TV pergunta se permite a depuração: marque Sempre e aceite.').map(x=>'<li>'+x+'</li>').join('')+'</ol>'+cod('adb connect '+ip+':5555',cmd,CMDUSO)+'<div class="d">É uma vez só. Vale até desinstalar o app. Depois, desligue a depuração.</div>'};
 const precisaAdb=()=>ST.sdk>=29&&!ST.cobre;
 const cobreSt=()=>{if(MS.cobre!==false)return '<div class="av"><b>Atenção:</b> No app '+FM[mF()]+' da TV, desligue a repetição e a reprodução automática, pois com elas ligadas, a playlist nunca termina e a próxima não começa.</div>';
   return MS.fire?'<div class="av"><b>Na Fire TV, a Amazon não oferece a tela desta permissão.</b> Ela serve para trocar de playlist sem o player aparecer, e só dá para liberar por um computador.</div><div class="d"><b>Sem a permissão também toca:</b> toque em Tocar, dê play na playlist e ligue a repetição no aplicativo. Se a TV não voltar sozinha, aperte Voltar.</div><details><summary style="font-weight:600;padding:8px 0;cursor:pointer">Como liberar pelo computador</summary>'+pcAdb(true)+'</details>':
@@ -717,7 +737,7 @@ const hm=q=>new Date(q).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-dig
 const dolSt=()=>{if(!DO)return usaDolar(C)?'Consultando…':'';if(DO.erro)return esc(DO.erro);
   const um=(x,n)=>x?n+': R$ '+x.v.toFixed(2).replace('.',',')+', '+new Date(x.t).toLocaleDateString('pt-BR')+' às '+hm(x.t)+'. Fonte: '+esc(x.fonte):n+': indisponível agora';
   return [C.dolar.tipo!=='tur'?um(DO.com,'Comercial'):'',C.dolar.tipo!=='com'?um(DO.tur,'Turismo'):''].filter(Boolean).join('<br>')};
-const livSt=()=>{const l=LV;if(!l)return '';return (l.msg?'<div class="'+(/avisada|Avisando|Nenhuma outra/.test(l.msg)?'d':'er')+'">'+esc(l.msg)+'</div>':'')+'<div class="d">'+(l.id?(l.fase==='noar'?'<b>Ao vivo agora</b>':'<b>Abrindo na TV…</b> Pode levar até 1 minuto'):'Nenhuma live no ar')+'</div>'+(l.id&&l.modo?'<div class="d">Sem imagem ou só em um canto? A TV tenta outro jeito sozinha em uns 20 segundos. Se não resolver, toque abaixo ou teste outra live: algumas não têm permissão para tocar fora do YouTube.</div>'+bt('Tentar outro jeito ('+esc(l.modo)+')','v.modo'):'')};
+const livSt=()=>{const l=LV;if(!l)return '';return (l.msg?'<div class="'+(/avisada|Avisando|Nenhuma outra/.test(l.msg)?'d':'er')+'">'+esc(l.msg)+'</div>':'')+'<div class="d">'+(l.id?(l.fase==='noar'?'<b>Ao vivo agora</b>':'<b>Abrindo na TV…</b> Pode levar até 1 minuto'):'Nenhuma live no ar')+'</div>'+(l.id&&l.modo?'<div class="d">Sem imagem ou só em um canto? A TV tenta outro jeito sozinha em uns 20 segundos. Se não resolver, toque abaixo.'+(/4$/.test(l.modo)?' O jeito 4 abre no app do YouTube da TV: se ele perguntar quem está assistindo, escolha com o controle.':' Se a TV tiver o app do YouTube, libere a permissão de cobrir a tela, em Música, Spotify, para a live abrir nele.')+'</div>'+bt('Tentar outro jeito ('+esc(l.modo)+')','v.modo'):'')};
 const pgSt=(p,ag)=>{const a=minutos(p.de),b=minutos(p.ate);if(p.data){const hj=hojeT(),n=p.d1?Math.round((deTxt(p.d1)-deTxt(hj))/864e5):0;return !p.on?'Desligada':!p.d1||!p.d2||p.d2<p.d1?'Falta a data':(p.de||p.ate)&&(a<0||b<0||a===b)?'Falta o horário':!p.itens.length?perBr(p.d1,p.d2)+'. Falta colocar conteúdo':valeAgora(p,new Date())?'No ar agora, até '+diaBr(p.d2):p.d2<hj?'Terminou em '+diaBr(p.d2):perBr(p.d1,p.d2)+(n>0?'. Começa '+(n===1?'amanhã':'em '+n+' dias'):'')+(p.de?', das '+p.de+' às '+p.ate:'')}return !p.on?'Desligado':a<0||b<0||a===b?'Falta o horário':!p.itens.length?'Falta colocar conteúdo':(ag&&ag.id===p.id?'No ar agora, até as '+p.ate:p.de+' às '+p.ate+(b<a?' do dia seguinte':''))+(p.dias.length===7?'':p.dias.length?' · '+p.dias.slice().sort().map(d=>['dom','seg','ter','qua','qui','sex','sáb'][d]).join(', '):' · nenhum dia marcado')};
 const posSt=()=>{const p=PO;if(!p)return '';if(p.fase==='lendo')return '<div class="d">Buscando os posts…</div>';return (p.fase==='erro'?'<div class="er">'+esc(p.msg)+'</div>':'')+'<div class="d">'+(p.quando?p.itens.length+(p.itens.length===1?' post na TV. ':' posts na TV. ')+quandoTxt(p.quando):p.chave?'Ainda não buscou':'Falta o código de acesso')+'</div>'};
 async function dolarSt(){if(!usaDolar(C)){DO=null;return}await new Promise(r=>setTimeout(r,1300));try{DO=await pj('/api/dolar');troca1('#dst',dolSt());estados();previa();if(!digita()){pag1();pagProg()}}catch(e){}}
@@ -728,6 +748,7 @@ async function vivo(){
     if($('#a3').offsetParent){const t=MS.tocando,cb=MS.cobre+'|'+MS.tem;MS=await pj('/api/musica');SOM=await pj('/api/som');if(cb!==MS.cobre+'|'+MS.tem&&!digita())pag4();$$('[data-ta]').forEach(e=>{e.textContent=MS.tocando&&MS.id===+e.dataset.ta?'Tocando agora':''});troca1('#mst',musSt());troca1('#cxb',caixa());if(t!==MS.tocando&&$('#mtp')){$('#mtp').innerHTML=MS.tocando?icPara:icToca;$('#mtp').dataset.a='m.cmd:'+(MS.tocando?'pause':'play')}}
     {const a=PO&&JSON.stringify(PO.itens),c=PO&&PO.chave+PO.conta+PO.fase,k=PO&&PO.chave;PO=await pj('/api/posts');if(a!==JSON.stringify(PO.itens)||k!==PO.chave){previa();if(!digita()){pag1();pag2();pagProg()}}if(aj==='chaves'&&c!==PO.chave+PO.conta+PO.fase&&!digita())pag4();$$('[data-pst]').forEach(e=>{const h=posSt();if(e.innerHTML!==h)e.innerHTML=h})}
     LV=await pj('/api/live');troca1('#lst',livSt());
+    if($('#apst')&&$('#apst').offsetParent){const u=AT.uso;AT=await pj('/api/app');troca1('#apst',appSt());if((u!==AT.uso||AT.cobre!==ST.cobre)&&!digita()){ST.cobre=AT.cobre;pag1()}}
     if(fontesOk(C).length&&($('#a1').offsetParent||$('#a2').offsetParent)){CN=await pj('/api/noticias/conta');fStTodas()}
     if(aj==='chaves'&&!NV)NV=await pj('/api/nuvem');
     {const g=progAgora(C);$$('[data-pgs]').forEach(e=>{const p=C.prog[+e.dataset.pgs],s=p?pgSt(p,g):'';if(e.textContent!==s)e.textContent=s})}
@@ -935,6 +956,7 @@ const AC={
   'pl.add':f=>{C.musica.listas[f].push({id:novoId(),nome:'',link:''});pag4()},'pl.tira':v=>{const[f,i]=v.split('.');C.musica.listas[f].splice(+i,1);pag4()},'pl.sobe':v=>{const[f,i]=v.split('.');troca(C.musica.listas[f],+i,-1);pag4()},'pl.desce':v=>{const[f,i]=v.split('.');troca(C.musica.listas[f],+i,1);pag4()},
   'u$.tipo':v=>{C.dolar.tipo=v;pag2();dolarSt()},'u$.info':()=>{C.dolar.info=!C.dolar.info;pag2();dolarSt()},
   'v.som':v=>{C.live.som=!!v;pagLive()},'v.todas':v=>{C.live.todas=!!v;pagLive()},'v.entrar':()=>aoVivo('entrar'),'v.sair':()=>aoVivo('sair'),'v.modo':()=>{envia('/api/live',{cmd:'modo'}).then(vivo).catch(()=>{});return 2},
+  'ap.tipo':v=>{C.div.pri.tipo=v;pag1();estadoTv().then(()=>{if(!digita())pag1()}).catch(()=>{})},'ap.cmd':v=>{envia('/api/app',{cmd:v}).then(()=>setTimeout(vivo,1500)).catch(()=>{});return 2},
   'p.so':v=>{C.posts.on=!!v;ig=null;pag1();pag2();if(v&&PO&&PO.chave)setTimeout(()=>AC['p.agora'](),1200)},
   'p.agora':()=>{envia('/api/posts').then(()=>setTimeout(vivo,700)).catch(()=>{});return 2},
   'p.tipo':v=>{C.posts.tipo=v;pag1();setTimeout(()=>AC['p.agora'](),1200)},'p.qtd':v=>{C.posts.qtd=v;pag1();setTimeout(()=>AC['p.agora'](),1200)},'p.perfil':()=>{C.posts.perfil=!C.posts.perfil;pag1();return 1},
@@ -989,6 +1011,7 @@ addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(d.t){grava(d.t,t.value);mudou(d.t==='trans')}
   else if(d.rf!==undefined){C.noticias.fontes[+d.rf].r=t.value;pag3();pag1();mudou();noticia()}
   else if(d.qt!==undefined){const q=C.qrs[+d.qt],a=q.tipo;q.tipo=t.value;if(!q.t||q.t===a)q.t=t.value==='Outro'?'':t.value;pag3();pag1();mudou()}
+  else if(d.apri){const x=APPS.find(a=>a.pkg===t.value);C.div.pri.pkg=t.value;C.div.pri.nome=x?x.name:'';pag1();mudou(true)}
   else if(d.ap!==undefined){const a=C.apps[+d.ap],x=APPS.find(z=>z.pkg===t.value),vn=APPS.find(z=>z.pkg===a.pkg);if(!a.nome||(vn&&a.nome===vn.name))a.nome=x?x.name:'';a.pkg=t.value;if(x&&a.ic!=='enviado')a.ic=daBib(x);pag4();mudou()}
   else if(d.s!==undefined)t.value=C.galeria[+d.s].seg;
 });
