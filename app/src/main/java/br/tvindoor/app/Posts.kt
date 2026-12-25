@@ -68,7 +68,7 @@ class Posts(private val ctx: Context, private val midia: Midia, private val cfg:
 
     fun estado(): JSONObject {
         val s = le(listaFile)
-        return JSONObject().put("fase", fase).put("msg", msg).put("chave", chave().isNotEmpty()).put("quando", s.optLong("quando")).put("feitos", feitos).put("fora", s.optInt("fora"))
+        return JSONObject().put("fase", fase).put("msg", msg).put("chave", chave().isNotEmpty()).put("quando", s.optLong("quando")).put("feitos", feitos).put("fora", s.optInt("fora")).put("capas", s.optInt("capas"))
             .put("conta", s.optString("conta")).put("contas", JSONArray().apply { le(chaveFile).optJSONArray("contas")?.let { for (i in 0 until it.length()) put(it.getJSONObject(i).optString("u")) } }).put("itens", s.optJSONArray("itens") ?: JSONArray())
     }
 
@@ -89,7 +89,7 @@ class Posts(private val ctx: Context, private val midia: Midia, private val cfg:
         if (capa.isNotEmpty()) capas[m.getString("id")] = capa
         return JSONObject().put("id", m.getString("id")).put("t", when (m.optString("media_type")) { "VIDEO" -> "video"; "CAROUSEL_ALBUM" -> "album"; else -> "foto" })
             .put("legenda", m.optString("caption").replace(Regex("\\s+"), " ").take(80)).put("data", m.optString("timestamp").take(10)).put("capa", capa.isNotEmpty())
-            .put("serve", u.isNotEmpty() || m.optString("media_type") == "CAROUSEL_ALBUM")
+            .put("serve", u.isNotEmpty() || capa.isNotEmpty() || m.optString("media_type") == "CAROUSEL_ALBUM")
     }
 
     /** Página do feed para escolher no painel. */
@@ -140,9 +140,10 @@ class Posts(private val ctx: Context, private val midia: Midia, private val cfg:
         val nome = m.optString("caption").replace(Regex("\\s+"), " ").take(60).ifEmpty { "Post do Instagram" }
         val itens = JSONArray()
         for (x in partes) {
-            val u = x.optString("media_url")
+            // Vídeo que o Instagram não libera (música protegida): entra a foto de capa.
+            val u = x.optString("media_url").ifEmpty { x.optString("thumbnail_url") }
             if (u.isEmpty()) continue
-            val video = ehVideo(x)
+            val video = ehVideo(x) && x.optString("media_url").isNotEmpty()
             val f = baixa(u, nomeNovo(if (video) "video" else "foto", if (video) "mp4" else "jpg"))
             val o = JSONObject().put("t", if (video) "video" else "foto").put("nome", nome).put("url", "/media/" + f.name).put("legenda", m.optString("caption").take(600))
             if (!video) o.put("thumb", "/media/" + f.name)
@@ -242,7 +243,7 @@ class Posts(private val ctx: Context, private val midia: Midia, private val cfg:
         val eu = eu(true)
         val conta = pede("/$eu?fields=username").optString("username")
         val quantos = p.optInt("qtd", 10).coerceIn(1, 100)
-        var depois = ""; var paginas = 0; var fora = 0; var erros = 0; var cheia = false
+        var depois = ""; var paginas = 0; var fora = 0; var erros = 0; var soCapa = 0; var cheia = false
         fun pagina(): JSONArray {
             paginas++
             val j = pede("/$eu/media?fields=id,caption,media_type,media_url,thumbnail_url,timestamp&limit=50" + if (depois.isEmpty()) "" else "&after=" + URLEncoder.encode(depois, "UTF-8"))
@@ -252,7 +253,7 @@ class Posts(private val ctx: Context, private val midia: Midia, private val cfg:
         fun trocou() = chave() != dono && le(chaveFile).optString("t").isEmpty()
         fun grava(l: JSONArray) {
             val novo = File(ctx.filesDir, "posts.novo")
-            novo.writeText(JSONObject().put("quando", System.currentTimeMillis()).put("conta", conta).put("fora", fora).put("itens", l).toString())
+            novo.writeText(JSONObject().put("quando", System.currentTimeMillis()).put("conta", conta).put("fora", fora).put("capas", soCapa).put("itens", l).toString())
             novo.renameTo(listaFile)
         }
         val antes = le(listaFile).optJSONArray("itens")?.length() ?: 0
@@ -264,13 +265,16 @@ class Posts(private val ctx: Context, private val midia: Midia, private val cfg:
         while (itens.length() < quantos && !cheia) {
             if (i >= a.length()) { if (depois.isEmpty() || paginas >= 10) break; a = pagina(); i = 0; continue }
             val m = a.getJSONObject(i++)
-            val u = m.optString("media_url") // vem vazio quando o post tem música ou vídeo protegido
-            val video = ehVideo(m)
-            if ((tipo == "fotos" && video) || (tipo == "videos" && !video)) continue
+            val eraVideo = ehVideo(m)
+            if ((tipo == "fotos" && eraVideo) || (tipo == "videos" && !eraVideo)) continue
+            // O endereço vem vazio quando o vídeo tem música protegida: no lugar dele entra a foto de capa.
+            val capa = m.optString("media_url").isEmpty()
+            val u = if (capa) m.optString("thumbnail_url") else m.optString("media_url")
+            val video = eraVideo && !capa
             if (u.isEmpty()) { fora++; continue }
             val id = m.getString("id").replace(Regex("[^0-9A-Za-z_]"), "")
             // Um post com problema não derruba os outros. Sem espaço, fica com os que couberam.
-            val f = try { baixa(u, "insta-$id." + if (video) "mp4" else "jpg") } catch (e: Exception) {
+            val f = try { baixa(u, "insta-$id" + if (video) ".mp4" else if (capa) "-capa.jpg" else ".jpg") } catch (e: Exception) {
                 if (e is Falha && e.cod == CHEIA) { if (itens.length() == 0) throw e; cheia = true; continue }
                 if (++erros >= 4) throw e
                 fora++; continue
@@ -281,6 +285,7 @@ class Posts(private val ctx: Context, private val midia: Midia, private val cfg:
                 if (m.optString("thumbnail_url").isNotEmpty()) try { val c = baixa(m.getString("thumbnail_url"), "insta-$id-capa.jpg"); o.put("thumb", "/media/" + c.name) } catch (e: Exception) { }
             }
             medidas(f, video, o)
+            if (capa) soCapa++
             itens.put(o); feitos = itens.length()
             // Lista grande demora: os primeiros já entram na TV.
             if (itens.length() % 5 == 0 && itens.length() > antes) { if (trocou()) return; grava(itens) }
