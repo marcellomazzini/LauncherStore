@@ -242,9 +242,10 @@ const QTI=['Site','WhatsApp','Pix','Cardápio','Catálogo','Avaliação no Googl
 function qrCartao(x,cam){
   const w=C.itens.qr.on&&!x.post,bons=C.qrs.filter(qrBom),q=x.qr>0?achar(C.qrs,x.qr):null,falta=QTI.filter(t=>!bons.some(b=>b.tipo===t)),i=q?C.qrs.indexOf(q):-1,
     v=q&&!qrBom(q)?'n:'+q.tipo:x.qr===-1&&!w?0:x.qr||0;
-  let h='<label class="li"><span style="white-space:nowrap">QR Code</span><select class="f" data-qe="'+cam+'">'+(w?op(0,'O do widget',v)+op(-1,'Nenhum',v):op(0,'Nenhum',v))+
-    (bons.length?'<optgroup label="Cadastrados">'+bons.map(b=>op(b.id,txt(b.t)+(txt(b.t)===b.tipo?'':' ('+b.tipo+')'),v)).join('')+'</optgroup>':'')+
-    (falta.length?'<optgroup label="Cadastrar agora">'+falta.map(t=>op('n:'+t,t,v)).join('')+'</optgroup>':'')+'<optgroup label="Só neste item">'+op(-2,'Um link diferente',v)+'</optgroup></select></label>';
+  const auto=C.qrPad&&qrBom(achar(C.qrs,C.qrPad))?achar(C.qrs,C.qrPad):bons.length===1?bons[0]:null;
+  let h='<label class="li"><span style="white-space:nowrap">QR Code</span><select class="f" data-qe="'+cam+'">'+(w?op(0,'Automático'+(auto?': '+(txt(auto.t)||auto.tipo):''),v)+op(-1,'Nenhum',v):op(0,'Nenhum',v))+
+    (bons.length?'<optgroup label="Seus QR Codes">'+bons.map(b=>op(b.id,txt(b.t)+(txt(b.t)===b.tipo?'':' ('+b.tipo+')'),v)).join('')+'</optgroup>':'')+
+    (falta.length?'<optgroup label="Criar um novo">'+falta.map(t=>op('n:'+t,t,v)).join('')+'</optgroup>':'')+'<optgroup label="Só neste item">'+op(-2,'Um link diferente',v)+'</optgroup></select></label>'+(w&&!v?'<div class="d">Automático usa o QR Code escolhido na aba Widgets.</div>':'');
   if(x.qr===-2)h+=cx('Link',x.qrL,cam+'.qrL','https://','inputmode="url" autocapitalize="off"')+cx('Título embaixo do QR Code',x.qrT,cam+'.qrT','Saiba mais');
   else if(q&&(!qrBom(q)||qrAb===x.id)&&!q.img){const f=QT[q.tipo]||QT.Outro;h+=cx(f[0],q.dado,'qrs.'+i+'.dado',f[1],'autocapitalize="off"')+'<div class="d">Fica salvo em Widgets, QR Code, e pode ser usado em outros itens.</div>'}
   return h;
@@ -263,7 +264,7 @@ function cartao(x,i,n,k){
     h+=bt('Escolher as notícias','ir.not','','style="min-height:44px"')+ck(x.qrN,p+'.qrn:'+r,'QR Code da notícia completa',x.qrN&&nt&&!nt.l?'Esta notícia não tem link':'O cliente lê no celular')}
   if(x.t==='clima')h+=cx('Cidade e estado',C.cidade,'cidade','Ex.: Santos, SP');
   if(x.t==='dolar')h+=seg(3,[['ambos','Os dois'],['com','Comercial'],['tur','Turismo']],x.dt||'ambos',p+'.dt:'+r);
-  if(x.t==='foto'||x.t==='video')h+=qrCartao(x,cam);
+  if((x.t==='foto'||x.t==='video')&&!b)h+=qrCartao(x,cam); /* no banner e no rodapé o QR code saía cortado e repetido */
   if(x.t==='youtube')h+='<div class="d">O YouTube não permite QR Code por cima do vídeo.</div>';
   if(x.t==='foto'||x.t==='noticia'||x.t==='clima'||x.t==='dolar')h+='<div class="li"><span class="d" style="flex:1">Tempo na tela (segundos)</span>'+bi('−',p+'.menos:'+r,'Menos tempo')+'<input class="f" style="flex:none;width:76px;text-align:center" type="number" inputmode="numeric" min="1" max="600" '+(k?'data-e3="'+cam+'.seg"':'data-s="'+i+'"')+' value="'+esc(x.seg)+'" aria-label="Segundos na tela">'+bi('+',p+'.mais:'+r,'Mais tempo')+'</div>';
   if((x.t==='video'||x.t==='foto')&&!x.post&&/^\/media\//.test(x.url||'')&&!x.ruim)h+='<div class="pt">✓ Pronto na TV</div>';
@@ -454,18 +455,19 @@ function cartaQ(k,nome,b){
 }
 /* ---------- 2. itens ---------- */
 const NOME={logo:'Logotipo',clima:'Clima',relogio:'Dia, hora e mês',noticias:'Notícias',insta:'Instagram',qr:'QR Code',dolar:'Dólar'},XY={tl:[5,5],tr:[25,5],bl:[5,15],br:[25,15],tc:[15,5],bc:[15,15]};
-const pode=(n,p)=>p==='tc'?n==='relogio':true;
+const dvd=()=>C.tema==='dividida',pode=(n,p)=>dvd()?!/c$/.test(p)&&(k=>k==='pri'||/^(midia|posts)$/.test(C.div.q[k].tipo))(quadroDoCanto(C,p)):p==='tc'?n==='relogio':true;
 const dono=(p,n)=>Object.keys(C.itens).find(o=>o!==n&&C.itens[o].on&&C.itens[o].pos===p);
 const preenchido=n=>n==='logo'?!!(C.logo||txt(C.nome)):n==='clima'?!!txt(C.cidade):n==='relogio'||n==='dolar'?true:n==='insta'?!!arroba(C.insta):n==='noticias'?(fontesOk(C).some(f=>noLugar(f,'w'))||manuaisOk(C).some(m=>noLugar(m,'w'))):C.qrs.some(qrBom);
 function estado(n){
   if(!C.itens[n].on)return 'Mostrar na TV';if(!preenchido(n))return 'Falta preencher para aparecer';
+  if(dvd()&&noQuadro(C,n))return 'Aparece no quadro '+(n==='noticias'?'Notícias':'Informações');if(dvd()&&!cantos(C)[n])return 'Sem canto livre: desligue outro widget';
   if(n==='clima'&&CLI&&CLI.erro)return CLI.erro;if(n==='dolar'&&DO&&DO.erro)return DO.erro;
   return 'Aparecendo na TV';
 }
 const topoItem=n=>'<div class="li" style="justify-content:space-between"><h2>'+NOME[n]+'<br><span class="d" style="font-weight:500" data-e="'+n+'">'+estado(n)+'</span></h2>'+bt(C.itens[n].on?'Ligado':'Ligar','i.liga:'+n,C.itens[n].on?'on':'','aria-pressed="'+C.itens[n].on+'" style="width:110px;flex:none"')+'</div>';
 function lugares(n){
   const l=Object.keys(LUGARES).filter(p=>pode(n,p)),tr=C.posModo==='trocar',oc=[];
-  const h='<div class="g g'+l.length+'">'+l.map(p=>{const q=dono(p,n),on=C.itens[n].pos===p&&!q;if(q)oc.push(NOME[q]);
+  const h='<div class="g g'+l.length+'">'+l.map(p=>{const q=dono(p,n),on=(dvd()&&C.itens[n].on?cantos(C)[n]:C.itens[n].pos)===p&&!q;if(q)oc.push(NOME[q]);
     return '<button type="button" class="pos'+(on?' on':'')+'" data-a="i.pos:'+n+'.'+p+'" aria-pressed="'+on+'" aria-label="'+LUGARES[p]+(q?', ocupado por '+NOME[q]:'')+'"'+(q&&!tr?' disabled':'')+'><svg width="44" height="28" viewBox="0 0 44 28"><rect x="1.500" y="1.500" width="41" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="'+XY[p][0]+'" y="'+XY[p][1]+'" width="14" height="8" rx="2" fill="currentColor"/></svg></button>'}).join('')+'</div>';
   return h+(aviso[n]?'<div class="er">'+aviso[n]+'</div>':oc.length?'<div class="d">'+(tr?'Toque em um lugar ocupado para trocar com: ':'Bloqueado por: ')+oc.join(', ')+'</div>':'');
 }
@@ -474,7 +476,7 @@ function cardCores(){
   const co=[['itens','Widgets sobre a foto'],['titulo','Textos de posts, notícias, clima e dólar'],['destaque','Destaque: botão e títulos de clima e dólar'],['fundo','Fundo: posts, notícias, clima e dólar']];
   return '<div class="c">'+tit('Cores da Marca','Toque na cor ou digite o código')+co.map(k=>'<div class="li"><span style="flex:1;font-size:15px">'+k[1]+'</span><input type="color" data-c="'+k[0]+'" value="'+(corOk(C.cores[k[0]])?C.cores[k[0]]:'#ffffff')+'" aria-label="'+k[1]+'"><input class="f" style="flex:none;width:104px" maxlength="7" data-cx="'+k[0]+'" value="'+esc(C.cores[k[0]])+'" aria-label="Código: '+k[1]+'"></div>').join('')+'<div class="er" id="avc" role="alert">'+avisoCor()+'</div>'+bt('Voltar às cores padrão','cores')+'</div>'}
 function pag2(){
-  $('#s2').innerHTML='<div class="c">'+tit('Widget Posição','Se o lugar escolhido já tiver outro widget')+seg(2,[['bloquear','Bloquear'],['trocar','Trocar de lugar']],C.posModo,'posModo')+'</div>'+
+  $('#s2').innerHTML='<div class="c">'+tit('Widget Posição','Se o lugar escolhido já tiver outro widget')+seg(2,[['bloquear','Bloquear'],['trocar','Trocar de lugar']],C.posModo,'posModo')+(dvd()?'<div class="d">Com telas divididas, cada widget aparece uma vez só, em um canto da TV: '+['tl','tr','br','bl'].map(p=>LUGARES[p].replace('Canto ','').toLowerCase()+' ('+QN[quadroDoCanto(C,p)].toLowerCase()+')').join(', ')+'.</div>':'')+'</div>'+
   '<div class="c">'+topoItem('logo')+'<div class="li">'+(C.logo?'<div class="lg"><img alt="Logotipo atual" src="'+esc(C.logo)+'"></div>':'')+'<div style="flex:1" class="g">'+bt(C.logo?'Trocar logotipo':'Enviar logotipo','logo.env')+(C.logo?bt('Remover','logo.tira'):'')+'</div></div>'+(C.logo?'<div class="d">Fundo do logotipo</div>'+seg(2,[['orig','Original'],['sem','Sem fundo']],C.logoM==='miolo'?'sem':C.logoM||'orig','logo.modo')+'<div class="d" role="status">'+(avLogo?esc(avLogo):'Sem fundo tira a cor em volta e dentro das letras. Se apagar uma parte do desenho, use Original.')+'</div>':'<div class="d">O fundo sai sozinho ao enviar. Sem logotipo, aparece o nome.</div>')+cx('Nome do negócio',C.nome,'nome','Seu Negócio')+lugares('logo')+'</div>'+
   '<div class="c">'+topoItem('clima')+cx('Cidade e estado',C.cidade,'cidade','Em branco = oculto. Ex.: Santos, SP')+lugares('clima')+'<div class="d">Dados: <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0). Cidades: © OpenStreetMap.</div></div>'+
   '<div class="c">'+topoItem('relogio')+lugares('relogio')+'</div>'+

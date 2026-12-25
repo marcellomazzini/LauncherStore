@@ -48,6 +48,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Dólar** comercial e turismo, em Widgets.
 - **TV principal:** em Ajustes, Manutenção, ligue as outras TVs do Wi-Fi a esta. Elas acompanham conteúdo, widgets, notícias, horários e campanhas sozinhas, inclusive a que estava desligada. Nome, posição, apps e música continuam de cada TV. Também dá para copiar uma vez só.
 - **Versão horizontal e vertical:** cada foto, vídeo ou YouTube pode ter as duas, e cada TV mostra a sua. Sem a versão certa, a imagem aparece inteira, com a cor da marca em volta. O painel avisa a que falta quando há TV nas duas posições.
+- **Widgets nas telas divididas:** cada um aparece uma vez só, em um dos quatro cantos da TV, e diminui se não couber no quadro. O QR Code escolhido em uma foto fica no quadro principal; banner e rodapé não têm QR Code próprio.
 - **App da TV com propaganda em volta:** no tema de telas divididas, em Conteúdo, o quadro principal pode ser um app instalado, como TV ao vivo ou YouTube. Ele abre em tela cheia e o banner e o rodapé ficam por cima. Só na horizontal. Precisa da permissão de cobrir a tela; na Fire TV ela é liberada uma vez, por ADB:
 
   ```

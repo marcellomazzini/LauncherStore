@@ -209,6 +209,18 @@ function quadros(c){
   if(r)o.rod={x:e&&!int?l:0,y:H-r,w:int?W:W-l,h:r};
   return o;
 }
+/* Telas divididas: cada widget aparece uma vez só, em um dos quatro cantos da TV, dentro do quadro que fica naquele canto. */
+function quadroDoCanto(c,p){var g=quadros(c),x=p[1]==='l'?1:g.W-1,y=p[0]==='t'?1:g.H-1;return ['lado','rod'].filter(function(k){var b=g[k];return b&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h})[0]||'pri'}
+function noQuadro(c,n){var g=quadros(c);function tem(t){return ['lado','rod'].some(function(k){return g[k]&&c.div.q[k].tipo===t})}
+  return n==='noticias'?tem('noticias'):n==='dolar'?tem('info')&&!!c.dolar.info:/^(logo|relogio|clima|insta)$/.test(n)&&tem('info')}
+/* Devolve o canto de cada widget ligado. Quem estava no centro vai para um canto livre; sem canto livre, fica vazio e não aparece.
+   Quadros de notícias e de informações já têm texto nos cantos e ficam de fora. */
+function cantos(c){
+  var o={},usa={},ok=['tl','tr','br','bl'].filter(function(p){var k=quadroDoCanto(c,p);return k==='pri'||/^(midia|posts)$/.test(c.div.q[k].tipo)}),l=Object.keys(c.itens).filter(function(n){return c.itens[n].on&&!noQuadro(c,n)});
+  l.forEach(function(n){var p=c.itens[n].pos;if(ok.indexOf(p)>=0&&!usa[p]){usa[p]=1;o[n]=p}});
+  l.forEach(function(n){if(o[n])return;var p=ok.filter(function(k){return !usa[k]})[0]||'';usa[p]=1;o[n]=p});
+  return o;
+}
 /* No banner e no rodapé vale o formato do quadro: em pé, só Shorts; deitado, só vídeo normal. */
 function cabeQ(x,b){return x.t!=='youtube'||!!x.short===(b.h>b.w)}
 function itensQuadro(q,b){return q.itens.filter(function(x){return x.vis!==false&&(x.t==='noticia'||(x.t==='youtube'?!!x.yt&&cabeQ(x,b):!!x.url))})}
