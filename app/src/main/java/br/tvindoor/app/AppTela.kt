@@ -133,7 +133,18 @@ object AppTela {
     fun voltou(): String? {
         if (!saiu) return null
         saiu = false; on = false; n++; tira()
+        solta(pkg)
         return motivo
+    }
+
+    /** O app que ficou por baixo (YouTube, por exemplo) segura o som e pode reaparecer por um instante: fecha de vez. */
+    private fun solta(p: String) {
+        if (p.isEmpty() || Musica.eh(p)) return
+        val v = n
+        for (t in longArrayOf(1500, 5000)) h.postDelayed({
+            val a = MainActivity.inst
+            if (v == n && !on && a != null && a.naFrente) try { (a.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).killBackgroundProcesses(p) } catch (e: Exception) { }
+        }, t)
     }
 
     /** Saiu do app pelo botão Home: a tela agora é de outro, então as faixas somem. */

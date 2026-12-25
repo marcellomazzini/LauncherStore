@@ -26,6 +26,8 @@ class Posts(private val ctx: Context, private val midia: Midia, private val cfg:
     @Volatile private var tentou = 0L
     @Volatile private var rodando = false
     @Volatile private var pedido = ""
+    @Volatile private var feitos = 0
+    private val CHEIA = -1
 
     private class Falha(m: String, val cod: Int = 0) : Exception(m)
 
@@ -66,7 +68,7 @@ class Posts(private val ctx: Context, private val midia: Midia, private val cfg:
 
     fun estado(): JSONObject {
         val s = le(listaFile)
-        return JSONObject().put("fase", fase).put("msg", msg).put("chave", chave().isNotEmpty()).put("quando", s.optLong("quando"))
+        return JSONObject().put("fase", fase).put("msg", msg).put("chave", chave().isNotEmpty()).put("quando", s.optLong("quando")).put("feitos", feitos).put("fora", s.optInt("fora"))
             .put("conta", s.optString("conta")).put("contas", JSONArray().apply { le(chaveFile).optJSONArray("contas")?.let { for (i in 0 until it.length()) put(it.getJSONObject(i).optString("u")) } }).put("itens", s.optJSONArray("itens") ?: JSONArray())
     }
 
@@ -224,7 +226,7 @@ class Posts(private val ctx: Context, private val midia: Midia, private val cfg:
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15000; c.readTimeout = 60000
         if (c.responseCode !in 200..299) throw Falha("O Instagram não entregou um arquivo.")
-        if (c.contentLength > midia.livrePara(nome) - Midia.FOLGA) throw Falha("A TV está sem espaço para os posts.")
+        if (c.contentLength > midia.livrePara(nome) - Midia.FOLGA) throw Falha("A TV está sem espaço para mais posts.", CHEIA)
         val tmp = midia.novo(nome)
         try {
             c.inputStream.use { e -> FileOutputStream(tmp).use { s -> e.copyTo(s, 65536) } }
@@ -239,32 +241,56 @@ class Posts(private val ctx: Context, private val midia: Midia, private val cfg:
         val dono = chave()
         val eu = eu(true)
         val conta = pede("/$eu?fields=username").optString("username")
-        val a = pede("/$eu/media?fields=id,caption,media_type,media_url,thumbnail_url,timestamp&limit=50").optJSONArray("data") ?: JSONArray()
+        val quantos = p.optInt("qtd", 10).coerceIn(1, 100)
+        var depois = ""; var paginas = 0; var fora = 0; var erros = 0; var cheia = false
+        fun pagina(): JSONArray {
+            paginas++
+            val j = pede("/$eu/media?fields=id,caption,media_type,media_url,thumbnail_url,timestamp&limit=50" + if (depois.isEmpty()) "" else "&after=" + URLEncoder.encode(depois, "UTF-8"))
+            depois = if (j.optJSONObject("paging")?.has("next") == true) j.getJSONObject("paging").optJSONObject("cursors")?.optString("after") ?: "" else ""
+            return j.optJSONArray("data") ?: JSONArray()
+        }
+        fun trocou() = chave() != dono && le(chaveFile).optString("t").isEmpty()
+        fun grava(l: JSONArray) {
+            val novo = File(ctx.filesDir, "posts.novo")
+            novo.writeText(JSONObject().put("quando", System.currentTimeMillis()).put("conta", conta).put("fora", fora).put("itens", l).toString())
+            novo.renameTo(listaFile)
+        }
+        val antes = le(listaFile).optJSONArray("itens")?.length() ?: 0
+        feitos = 0
+        var a = pagina()
         val tipo = p.optString("tipo", "ambos")
         val itens = JSONArray()
         var i = 0
-        while (i < a.length() && itens.length() < p.optInt("qtd", 10).coerceIn(1, 20)) {
+        while (itens.length() < quantos && !cheia) {
+            if (i >= a.length()) { if (depois.isEmpty() || paginas >= 10) break; a = pagina(); i = 0; continue }
             val m = a.getJSONObject(i++)
             val u = m.optString("media_url") // vem vazio quando o post tem música ou vídeo protegido
             val video = ehVideo(m)
-            if (u.isEmpty() || (tipo == "fotos" && video) || (tipo == "videos" && !video)) continue
+            if ((tipo == "fotos" && video) || (tipo == "videos" && !video)) continue
+            if (u.isEmpty()) { fora++; continue }
             val id = m.getString("id").replace(Regex("[^0-9A-Za-z_]"), "")
-            val f = baixa(u, "insta-$id." + if (video) "mp4" else "jpg")
+            // Um post com problema não derruba os outros. Sem espaço, fica com os que couberam.
+            val f = try { baixa(u, "insta-$id." + if (video) "mp4" else "jpg") } catch (e: Exception) {
+                if (e is Falha && e.cod == CHEIA) { if (itens.length() == 0) throw e; cheia = true; continue }
+                if (++erros >= 4) throw e
+                fora++; continue
+            }
             val o = JSONObject().put("id", "i$id").put("t", if (video) "video" else "foto").put("nome", m.optString("caption").replace(Regex("\\s+"), " ").take(60).ifEmpty { "Post do Instagram" })
                 .put("url", "/media/" + f.name).put("legenda", m.optString("caption").take(600)).put("data", m.optString("timestamp").take(10))
             if (video) {
                 if (m.optString("thumbnail_url").isNotEmpty()) try { val c = baixa(m.getString("thumbnail_url"), "insta-$id-capa.jpg"); o.put("thumb", "/media/" + c.name) } catch (e: Exception) { }
             }
             medidas(f, video, o)
-            itens.put(o)
+            itens.put(o); feitos = itens.length()
+            // Lista grande demora: os primeiros já entram na TV.
+            if (itens.length() % 5 == 0 && itens.length() > antes) { if (trocou()) return; grava(itens) }
         }
-        if (chave() != dono && le(chaveFile).optString("t").isEmpty()) return
-        val novo = File(ctx.filesDir, "posts.novo")
-        novo.writeText(JSONObject().put("quando", System.currentTimeMillis()).put("conta", conta).put("itens", itens).toString())
-        novo.renameTo(listaFile)
+        if (trocou()) return
+        grava(itens)
         pedido = forma
         val usados = listaFile.readText()
         midia.limpa({ it.startsWith("insta-") && !usados.contains(it) }, 600_000)
         if (itens.length() == 0) throw Falha("Nenhum post desse tipo foi encontrado nesta conta.")
+        if (cheia) throw Falha("A TV está sem espaço: ficaram ${itens.length()} posts de $quantos.")
     }
 }

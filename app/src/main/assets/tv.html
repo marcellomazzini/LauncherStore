@@ -117,10 +117,8 @@ button:focus{outline:0}
 .qn.co{flex-direction:column;align-items:stretch}.qn.co .i{height:36%}.qn.co .x{flex:1;padding:44px 40px;display:flex;flex-direction:column;justify-content:center}.qn.co .i+.x{justify-content:flex-start}
 .qn b{font-family:Bricolage,Inter,sans-serif;font-weight:800;font-size:50px;line-height:1.12;letter-spacing:-1px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .qn.co b{-webkit-line-clamp:9}.qn.co.q .i{height:30%}.qn.co.q b{font-size:44px;-webkit-line-clamp:7}.qn span{display:block;margin-top:18px;font-size:26px;font-weight:500;opacity:.75}
-/* post do Instagram: só a foto ou o vídeo e, se quiser, o perfil */
+/* post do Instagram: só a foto ou o vídeo */
 .post{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
-.perf{position:absolute;left:48px;bottom:48px;display:flex;align-items:center;font-size:46px;font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,.45)}.perf svg{width:60px;height:60px;margin-right:18px}.perf.troca{left:auto;right:48px}
-.v .perf{left:0;right:0;bottom:84px;justify-content:center;font-size:54px}.v .perf.troca{bottom:auto;top:84px}
 .post>img,.post>video{display:block;width:100%;height:100%;object-fit:contain}
 .pg{padding:150px 120px;display:flex;flex-direction:column;justify-content:space-between}
 .pg svg{display:block}.pg .ph{display:flex;justify-content:space-between;align-items:baseline;font-size:46px}.pg .ph b{font-size:60px;font-weight:700}
@@ -198,8 +196,8 @@ window.videoEv=function(n,e){if(NEV)NEV(n,e)};
 function natEl(){for(var f=$('midia').firstChild;f;f=f.nextSibling)if(f._nat)return f;return null}
 function ytEl(){for(var f=$('midia').firstChild;f;f=f.nextSibling)if(f._yt)return f;return null}
 /* Lugar do quadro principal na tela de verdade, de 0 a 1, já com a TV girada. */
-function lugarNat(){
-  var b=quadrosJa().pri,iw=$('janela').clientWidth,ih=$('janela').clientHeight,s=Math.min(iw/1920,ih/1080),x=(iw-1920*s)/2,y=(ih-1080*s)/2,l,t,w,h;
+function lugarNat(x){
+  var b=(x?quadrosDe(x):quadrosJa()).pri,iw=$('janela').clientWidth,ih=$('janela').clientHeight,s=Math.min(iw/1920,ih/1080),x=(iw-1920*s)/2,y=(ih-1080*s)/2,l,t,w,h;
   if(!ehV(C)){l=x+b.x*s;t=y+b.y*s;w=b.w*s;h=b.h*s}
   else{w=b.h*s;h=b.w*s;if(C.orient==='vd'){l=x+b.y*s;t=y+1080*s-(b.x+b.w)*s}else{l=x+1920*s-(b.y+b.h)*s;t=y+b.x*s}}
   return [l/iw,t/ih,w/iw,h/ih].map(function(v){return v.toFixed(5)}).join();
@@ -210,7 +208,13 @@ var medida='',VW=1920,VH=1080;
 function dividida(){return C.tema==='dividida'}
 /* Instagram e YouTube ocupam a TV toda, mesmo no tema de telas divididas. */
 function soTela(x){return !!x&&(x.t==='youtube'||!!x.post)}
-function quadrosJa(){return quadros(soTela(atual)?Object.assign({},C,{tema:'cheia'}):C)}
+/* A divisão da tela segue o que está aparecendo (LT), não o que ainda está carregando. */
+var LT=null,LF='';
+function quadrosDe(x){return quadros(soTela(x)?Object.assign({},C,{tema:'cheia'}):C)}
+function quadrosJa(){return quadrosDe(LT||atual)}
+function formaDe(x){return C.orient+(dividida()&&!soTela(x)?formaTema(C):'cheia')}
+/* Tamanho do quadro principal, na escala da página, quando x estiver na tela. */
+function tam(x){var g=quadrosDe(x),s=Math.min(g.pri.w/g.W,g.pri.h/g.H);return {w:g.pri.w/s,h:g.pri.h/s}}
 /* Páginas próprias: sem widgets por cima, só o logotipo. */
 function pagina(x){return !!x&&(x.t==='noticia'||x.t==='clima'||x.t==='dolar')}
 function caixa(e,b){e.style.left=b.x+'px';e.style.top=b.y+'px';e.style.width=b.w+'px';e.style.height=b.h+'px'}
@@ -296,7 +300,7 @@ function desenhaHome(){
     var des=corOk(C.cores.destaque)?C.cores.destaque:CORES.destaque,tx=lum(des)>.2?'#111113':'#fff';
     var b=$('play');b.style.background=des;b.style.color=tx;b.innerHTML='<svg width="40" height="44" viewBox="0 0 40 44"><path d="M4 3L37 22L4 41Z" fill="'+tx+'"/></svg>Iniciar propaganda';
     if($('mini')._s!==C.ag.capa){$('mini')._s=C.ag.capa;$('mini').innerHTML=arte()}
-    var ap=(C.apps||(INST?appsPadrao(INST):[])).filter(function(a){return a.pkg}).slice(0,6);
+    var ap=(C.apps||(INST?appsPadrao(INST):[])).filter(function(a){return a.pkg&&!a.off}).slice(0,6);
     $('dock').style.display=ap.length?'flex':'none';
     $('dock').innerHTML=ap.map(function(a,i){
       var u=a.ic==='enviado'?a.img:a.ic&&a.ic!=='original'?'/lib/apps/'+a.ic+'.png':'';
@@ -433,7 +437,7 @@ function avisaTv(s){if(A&&A.tocando)A.tocando(s)}
 /* ---------- app da TV no quadro principal ---------- */
 var AP={nao:false,on:false,seg:false};
 function usaApp(){var p=C.div.pri;return !PREVIA&&!FAIXA&&dividida()&&!ehV(C)&&p.tipo==='app'&&!!p.pkg&&!AP.nao&&!!(A&&A.appAbre)}
-function abreApp(){
+function abreDiv(){
   if(!usaApp()||!A.appAbre(C.div.pri.pkg))return false;
   irInicio();AP.on=true;if(A.musicaLarga)A.musicaLarga();if(LO.f)locFim(false,true);
   if(C.musica.on&&!MU.segura){AP.seg=true;musSegura()}return true;
@@ -445,14 +449,17 @@ window.appFechou=function(m){
     if(m==='erro'){VI.modo=proxModo();abreVivo();return}
     var n=VI.n;setTimeout(function(){if(VI.id&&VI.n===n&&!pausado)abreVivo()},6000);return;
   }
-  AP.on=false;if(AP.seg){AP.seg=false;musSolta()}
-  if(m==='voltar'){irInicio();return}
-  if(m!=='painel')AP.nao=true;
-  if(temAlgo())iniciar();else irInicio();
+  AP.on=false;
+  function musica(){if(AP.seg){AP.seg=false;musSolta()}}
+  if(m==='voltar'){musica();irInicio();return}
+  function segue(){if(!usaApp())musica();if(temAlgo())iniciar();else irInicio()}
+  /* Mudou no painel: lê a configuração nova antes, senão o app antigo abriria de novo. */
+  if(m==='painel'){carrega(segue);return}
+  AP.nao=true;segue();
 };
 /* Botão do painel: abre o app agora. */
 window.appVai=function(){AP.nao=false;if(!pausado&&!AP.on&&!VI.id)iniciar()};
-function iniciar(){if(planoPara()){pausaPlano();return}if(abreApp())return;mostra('show');monta();PG.id=idProg();avisaTv(true);document.activeElement&&document.activeElement.blur();falhas=0;var l=lista(),x=l.length?depoisDe(l,-1):{t:'demo',id:0};if(!x.som)musAbre();toca(x)}
+function iniciar(){if(planoPara()){pausaPlano();return}if(abreDiv())return;mostra('show');monta();PG.id=idProg();avisaTv(true);document.activeElement&&document.activeElement.blur();falhas=0;var l=lista(),x=l.length?depoisDe(l,-1):{t:'demo',id:0};if(!x.som)musAbre();toca(x)}
 function limpaTimers(){ate=resta=0;clearTimeout(relogio);clearInterval(vigia)}
 function solta(el){
   if(!el)return;
@@ -461,7 +468,7 @@ function solta(el){
   var v=el.querySelector('video');if(v){v.onended=v.onerror=null;try{v.pause();v.removeAttribute('src');v.load()}catch(e){}}
   if(el.parentNode)el.parentNode.removeChild(el);
 }
-function parar(){avisaTv(false);if(VI.id){VI.ign=VI.id;fechaVivo()}parado=congelado=false;barra('');vez++;limpaTimers();var m=$('midia');while(m.firstChild)solta(m.firstChild);atual=null;paraQuadros();$('sobre').innerHTML=''}
+function parar(){avisaTv(false);if(VI.id){VI.ign=VI.id;fechaVivo()}parado=congelado=false;barra('');vez++;limpaTimers();var m=$('midia');while(m.firstChild)solta(m.firstChild);atual=LT=null;LF='';paraQuadros();$('sobre').innerHTML=''}
 function vizinho(d){
   if(tela!=='show')return;
   var l=lista(),i=-1;if(!l.length)return;for(var k=0;k<l.length;k++)if(atual&&l[k].id===atual.id)i=k;
@@ -548,8 +555,16 @@ function toca(x,segue){
   var pesado=function(t){return t==='video'||t==='youtube'};
   if(velho&&pesado(velho._t)&&pesado(x.t)&&!(nat&&velho._nat)){solta(velho);velho=null}
   atual=x;var pronto=false;
+  /* O YouTube que terminou não pode ficar à vista com as sugestões dele enquanto o próximo abre. */
+  if(velho&&velho._yt){try{velho._yt.mute()}catch(e){}setTimeout(function(){if(n===vez&&!pronto)velho.style.visibility='hidden'},350)}
+  /* Mudou a divisão da tela, ou sai um YouTube: corte limpo. O anterior sai antes, para não aparecer espremido por baixo do novo. */
+  function forma(){
+    var f=formaDe(x);
+    if(f!==LF||(velho&&velho._yt))[].slice.call($('midia').children).forEach(function(o){if(o!==el)solta(o)});
+    LF=f;LT=x;if(dividida())monta();
+  }
   function entra(){
-    if(n!==vez||pronto)return;pronto=true;falhas=0;if(dividida())monta();
+    if(n!==vez||pronto)return;pronto=true;falhas=0;forma();
     el.style.visibility='visible';
     var de={fade:{opacity:0},lado:{transform:'translateX(100%)'},cima:{transform:'translateY(100%)'},zoom:{opacity:0,transform:'scale(1.2)'}}[C.trans];
     /* Se outra tela já entrou no lugar desta, não há o que limpar: apagaria a nova e ficaria tudo preto. */
@@ -561,7 +576,7 @@ function toca(x,segue){
   }
   /* Vídeo e YouTube entram por baixo: a tela anterior só sai quando a imagem já está andando. */
   function descobre(){
-    if(n!==vez||pronto)return;pronto=el._ok=true;falhas=0;if(dividida())monta();
+    if(n!==vez||pronto)return;pronto=el._ok=true;falhas=0;forma();
     [].slice.call($('midia').children).forEach(function(o){if(o===el)return;
       if(o._nat||C.trans==='nenhuma'||!o.animate){solta(o);return}
       o.animate([{opacity:1},{opacity:0}],{duration:500,easing:'ease-out',fill:'forwards'});setTimeout(function(){solta(o)},520)});
@@ -579,7 +594,7 @@ function toca(x,segue){
     };
     if(x.post)inteiro(el,x);el.style.background='none';
     $('midia').insertBefore(el,$('midia').firstChild);
-    A.videoAbre(n,x.url,lugarNat(),!ehV(C)?0:C.orient==='vd'?-90:90,encaixe(x)==='cover',mudo(x),sobra(x));
+    A.videoAbre(n,x.url,lugarNat(x),!ehV(C)?0:C.orient==='vd'?-90:90,encaixe(x)==='cover',mudo(x),sobra(x));
     if(congelado)A.videoPausa();
     return;
   }
@@ -603,7 +618,7 @@ function toca(x,segue){
     var qd=qrNot(x,d),c=C.cores,fu=corOk(c.fundo)?c.fundo:CORES.fundo,mostraN=function(img){
       var lg=C.itens.logo.on&&(C.logo||txt(C.nome))?C.itens.logo.pos:'',v=ehV(C),dir=lg.charAt(1)==='r'||v||!img;
       el.innerHTML='<div class="cheio nt '+(img?'':'si ')+(lg.charAt(0)==='t'&&dir&&!(v&&img)?'lt ':'')+(lg.charAt(0)==='b'&&dir&&!qd?'lb':'')+'" style="background:'+fu+';color:'+corP('titulo')+'">'+(img?'<div class="im"></div>':'')+'<div class="c"><div class="tx"><h2 class="t">'+esc(d.t)+'</h2></div>'+(qd?'<div class="qn1"><div class="qr">'+qd+'</div><div><b>Leia no celular</b>'+(d.f?'<small>Fonte: '+esc(d.f)+'</small>':'')+'</div></div>':d.f?'<small class="ft">Fonte: '+esc(d.f)+'</small>':'')+'</div></div>';
-      if(n===vez&&!el.parentNode)$('midia').appendChild(el);cabeTitulo(el,img?132:168);
+      if(n!==vez)return;forma();if(!el.parentNode)$('midia').appendChild(el);cabeTitulo(el,img?132:168);
       if(img)el.querySelector('.im').style.backgroundImage='url("'+img.replace(/["\\\n]/g,encodeURIComponent)+'")';
       entra();if(n===vez)agenda(x,n)};
     if(d.img){var i2=new Image(),feito=false,ok=function(u){if(!feito){feito=true;mostraN(u)}};i2.onload=function(){ok(d.img)};i2.onerror=function(){ok('')};i2.src=d.img;setTimeout(function(){ok('')},8000)}else mostraN('');
@@ -617,14 +632,11 @@ function cabeTitulo(el,max){
   var h=el.querySelector('h2'),t=h.parentNode,f=max;
   for(;f>48;f-=4){h.style.fontSize=f+'px';if(h.offsetHeight<=t.clientHeight&&h.scrollWidth<=h.clientWidth+1)break}
 }
-/* Post em tela cheia: a imagem inteira, sem corte. O que sobra fica na cor de fundo da marca. */
+/* Post em tela cheia, sem o nome do perfil. Com a TV de pé, preenche a tela; deitada, aparece inteiro e a sobra fica na cor da marca. */
 var INSTA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900"><rect x="3" y="3" width="18" height="18" rx="5.500"/><circle cx="12" cy="12" r="4.200"/><circle cx="17" cy="7" r=".8" fill="currentColor"/></svg>';
 function inteiro(el,x){
-  var m=el.querySelector('img,video'),w=document.createElement('div'),u=arroba(C.insta)||IGC,qb=C.itens.qr;
+  var m=el.querySelector('img,video'),w=document.createElement('div');
   el.style.background=corP('fundo');w.className='post';if(m)w.appendChild(m);el.appendChild(w);
-  if(!C.posts.perfil||!u)return;
-  var d=document.createElement('div'),q=qrDe(x)?qb.pos:'';
-  d.className='perf'+(q&&(ehV(C)?q.charAt(0)==='b':q==='bl')?' troca':'');d.style.color=corP('titulo');d.innerHTML=INSTA+esc(u);el.appendChild(d);
 }
 /* ---------- telas completas de clima e dólar ---------- */
 function corP(k){return corOk(C.cores[k])?C.cores[k]:CORES[k]}
@@ -650,7 +662,7 @@ function telaDolar(x){
     '<small class="pf">Atualizado às '+z(h.getHours())+':'+z(h.getMinutes())+(h.toDateString()===new Date().toDateString()?'':' de '+z(h.getDate())+'/'+z(h.getMonth()+1))+'. Fonte: '+esc(l[0][1].fonte)+'</small>');
 }
 /* Mesmo formato da TV: preenche. Formato trocado: mostra inteiro. */
-function encaixe(x){if(x.post)return 'contain';if(!x.w||!x.h)return 'contain';if(dividida()){var r=(x.w/x.h)/(VW/VH);return r>.75&&r<1.34?'cover':'contain'}return (x.h>x.w)===ehV(C)?'cover':'contain'}
+function encaixe(x){if(x.post)return ehV(C)&&!(x.w>x.h*1.1)?'cover':'contain';if(!x.w||!x.h)return 'contain';if(dividida()){var z=tam(x),r=(x.w/x.h)/(z.w/z.h);return r>.75&&r<1.34?'cover':'contain'}return (x.h>x.w)===ehV(C)?'cover':'contain'}
 /* Cor em volta do que está no formato da outra posição: a da marca. */
 function sobra(x){return x.post||(!dividida()&&x.w&&x.h&&(x.h>x.w)!==ehV(C))?corP('fundo'):'#000000'}
 function agenda(x,n){clearTimeout(relogio);if(PREVIA&&!roda)return;var ms=Math.max(1,+x.seg||10)*1000;if(congelado){resta=ms;return}ate=Date.now()+ms;relogio=setTimeout(function(){if(n===vez)proximo()},ms)}
@@ -691,7 +703,7 @@ function youtube(x,cx,el,n,mostraYt){
   },250)};el._vig();
   comYt(function(){
     if(el._n!==vez)return;
-    var d=caixaYt(cx,VW,VH);
+    var z=tam(x),d=caixaYt(cx,z.w,z.h);
     el._yt=new YT.Player(d._i,{width:'100%',height:'100%',videoId:x.yt,
       playerVars:YV,
       events:{
@@ -706,6 +718,8 @@ function youtube(x,cx,el,n,mostraYt){
 function sobrepoe(){
   atualizaQuadros();
   var s=$('sobre');if(!atual){s.innerHTML='';return}
+  /* O próximo ainda está carregando: os widgets continuam os do que está na tela. */
+  if(LT&&LT.id!==atual.id)return;if(LT)LT=atual;
   /* Tela dividida: os widgets saem do quadro principal e vão para os cantos da TV inteira. */
   var dv=dividida()&&!soTela(atual),cn=dv?cantos(C):null,casa=dv?$('show'):$('pin');if(s.parentNode!==casa)casa.appendChild(s);
   var v=ehV(C),nt=pagina(atual),c=C.cores;
@@ -726,6 +740,7 @@ function sobrepoe(){
   /* O que já está em um quadro próprio não se repete por cima da foto. */
   if(temQuadro('info')){h.logo=h.relogio=h.clima=h.insta='';if(C.dolar.info)h.dolar=''}if(temQuadro('noticias'))h.noticias='';
   /* Post e páginas próprias ficam limpos: nos posts, só o QR code escolhido; nas páginas, só o logotipo. */
+  if(['lado','rod'].some(function(q){return C.div.q[q].tipo==='posts'})&&temQuadro('posts'))h.insta='';
   if(nt||atual.post)for(k in h)if(nt?k!=='logo'&&limpa(k):k!=='qr')h[k]='';
   /* QR code escolhido no item com o widget desligado: vai para um canto livre. */
   var pq=I.qr.pos;if(h.qr&&!I.qr.on){var usa={};for(k in h)if(h[k]&&k!=='qr')usa[I[k].pos]=1;pq=[pq,'br','bl','tr','tl','bc'].filter(function(p){return !usa[p]})[0]||'br'}
@@ -767,7 +782,7 @@ setInterval(function(){if(atual&&!pausado&&tela==='show'&&temManchete()&&(WN.s=(
 
 /* ---------- telas divididas: banner lateral e rodapé ---------- */
 var QS={lado:{n:0},rod:{n:0}};
-function temQuadro(t){if(!dividida()||soTela(atual))return false;var g=quadros(C);return !!((g.lado&&C.div.q.lado.tipo===t)||(g.rod&&C.div.q.rod.tipo===t))}
+function temQuadro(t){if(!dividida()||soTela(LT||atual))return false;var g=quadros(C);return !!((g.lado&&C.div.q.lado.tipo===t)||(g.rod&&C.div.q.rod.tipo===t))}
 function limpaCam(c){clearInterval(c._v);if(c._yt){try{c._yt.destroy()}catch(e){}c._yt=null}var v=c.querySelector('video');if(v){v.onended=v.onerror=v.onloadeddata=null;try{v.pause();v.removeAttribute('src');v.load()}catch(e){}}if(c.parentNode)c.parentNode.removeChild(c)}
 function paraQuadro(k){var q=QS[k],e=$('q-'+k);q.n++;clearTimeout(q.t);clearTimeout(q.w);q.chave='';q.i=-1;q.f=null;q.cam=null;while(e.firstChild)limpaCam(e.firstChild);e.innerHTML=''}
 function paraQuadros(){paraQuadro('lado');paraQuadro('rod')}
@@ -873,7 +888,7 @@ function aplica(t){
   }
 }
 if(!PREVIA)fetch('/api/apps').then(function(r){return r.json()}).catch(function(){return []}).then(function(l){INST=l;if(!C.apps&&tela==='home')desenhaHome()});
-function carrega(){fetch('/api/config',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(t!==bruto){var p=!bruto;aplica(t);if(p)comeca()}}).catch(function(){})}
+function carrega(f){fetch('/api/config',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(t!==bruto){var p=!bruto;aplica(t);if(p)comeca()}}).catch(function(){}).then(function(){if(f)f()})}
 function puxaClima(){if(!txt(C.cidade))return;var q=C.cidade;fetch('/api/clima',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(q!==C.cidade)return;var a=JSON.stringify(clima);clima=j;if(a!==JSON.stringify(j)){if(tela==='home'&&!PREVIA)desenhaHome();else sobrepoe();if(PREVIA&&atual&&atual.t==='demo'&&lista().length)toca(lista()[0])}if(j.erro)setTimeout(puxaClima,65000)}).catch(function(){})}
 function puxaNoticias(){if(!fontesOk(C).length){noticias=[];return}fetch('/api/noticias',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){noticias=j.itens||[];sobrepoe();contaNot();if(PREVIA&&atual){if(atual.t==='noticia')toca(atual);else if(atual.t==='demo'&&lista().length)toca(lista()[0])}}).catch(function(){})}
 setInterval(function(){if(!pausado)puxaClima()},600000);setInterval(function(){if(!pausado)puxaNoticias()},300000);
@@ -912,11 +927,10 @@ function puxaDolar(){if(!usaDolar(C)){dolar={};return}if(PREVIA&&dolar.com)retur
 setInterval(function(){if(!pausado&&!PREVIA)puxaDolar()},300000);
 
 /* ---------- posts do Instagram ---------- */
-var IGC='';
 function puxaPosts(){
   if(PREVIA)return;if(!usaPosts(C)){IG=[];return}
   fetch('/api/posts',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
-    IGC=j.conta||'';var l=j.itens||[];if(JSON.stringify(l)===JSON.stringify(IG))return;IG=l;
+    var l=j.itens||[];if(JSON.stringify(l)===JSON.stringify(IG))return;IG=l;
     if(tela==='home'){desenhaHome();conta()}
     if(tela==='show'&&atual){if(atual.t==='demo'||!achar(lista(),atual.id))proximo();atualizaQuadros()}
   }).catch(function(){});
@@ -1253,7 +1267,8 @@ function musSegura(){
   MU.ext=false;if(!A)return;A.musicaTecla('pause');setTimeout(function(){if(MU.segura)A.musicaTecla('cala')},500);
 }
 function musSolta(){if(!MU.segura)return;MU.segura=false;if(musExt()){if(A&&MU.abriu&&!MU.parada)musicaCmd('play')}else if(MU.el&&!MU.parada&&!pausado)tocaEl()}
-function tocaEl(){var p=MU.el.play();if(p&&p.catch)p.catch(function(){musFaixa(0)})}
+/* Rádio ao vivo pausada perde a conexão: liga de novo em vez de continuar. */
+function tocaEl(){if(musFonte(C.musica)==='radio'){musFaixa(0);return}var p=MU.el.play();if(p&&p.catch)p.catch(function(){musFaixa(0)})}
 function acertaSom(){
   if(!PREVIA)['lado','rod'].forEach(function(k){var q=QS[k],c=q.cam,z=c&&c.querySelector('video');if(!c||!q.x||!q.x.som)return;var u=mudoQ(q.x);if(z&&z.muted!==u)z.muted=u;if(c._yt)try{if(u)c._yt.mute();else c._yt.unMute()}catch(e){}});
   if(!atual||!atual.som||PREVIA)return;var m=mudo(atual),v=$('midia').querySelector('video'),y=ytEl(),z=NAT&&natEl();
@@ -1269,6 +1284,8 @@ if(!PREVIA&&!FAIXA)setInterval(function(){
   locTique();
   /* Rádio que trava sem dar erro: 20 s sem andar, liga de novo. */
   if(musFonte(C.musica)==='radio'&&MU.el&&!MU.el.paused&&!MU.parada&&!pausado){var ct=MU.el.currentTime;if(ct===MU.ct){if(++MU.pa>=10){MU.pa=0;musFaixa(0)}}else{MU.ct=ct;MU.pa=0}}
+  /* Outro app ou vídeo tomou o som e a rádio ficou parada sem ninguém pedir: volta sozinha. */
+  if(musFonte(C.musica)==='radio'&&MU.el&&MU.el.paused&&!MU.parada&&!MU.segura&&!pausado&&!LO.f&&!MU.erro){if(++MU.pz>=3){MU.pz=0;musFaixa(0)}}else MU.pz=0;
   if(musIcone!==musToca()){musIcone=musToca();if(tela==='home')desenhaHome();else if($('barra').className)barra('x')}
   if(A&&A.musicaEstado)A.musicaEstado(JSON.stringify({tocando:musToca(),fala:LO.on,prox:temLoc()&&scLista().length&&!LO.f&&musToca()?Math.max(1,Math.ceil((C.musica.cada*60000-LO.ac)/60000)):0,nome:LO.on?LO.nome:musExt()?MU.nome||'':musica[MU.i]?musica[MU.i].nome:'',id:LO.on?LO.id:musAgora(),erro:temLoc()&&LO.erro||MU.erro}));
 },2000);
@@ -1352,6 +1369,6 @@ if(PREVIA){
   });
   parent.postMessage({pronto:1},location.origin);
 }else{
-  planoVe();carrega();setInterval(carrega,3000);
+  planoVe();carrega();setInterval(function(){carrega()},3000);
 }
 </script></body></html>

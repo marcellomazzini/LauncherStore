@@ -29,6 +29,7 @@ import org.json.JSONObject
  */
 object Musica {
     private val SPOTIFY = listOf("com.spotify.tv.android", "com.spotify.music")
+    fun eh(p: String) = p in SPOTIFY
     private val h = Handler(Looper.getMainLooper())
     @Volatile private var aviso = ""
     private var capa: View? = null
@@ -273,7 +274,17 @@ object Musica {
         if (cmd == "para") { para(c); return }
         // Só pede ao app da música, sem tomar o som: um vídeo nosso pode estar falando agora.
         if (cmd == "cala") { for (p in SPOTIFY) botaoDireto(c, p, KeyEvent.KEYCODE_MEDIA_PAUSE); return }
-        if (cmd == "play") try { am(c).abandonAudioFocus(foco) } catch (e: Exception) { }
+        if (cmd == "play") {
+            try { am(c).abandonAudioFocus(foco) } catch (e: Exception) { }
+            // O Android entrega o play a quem tocou por último, que pode ser o YouTube: fala direto com o app da música.
+            val p = pacote(c, "spotify")
+            if (p != null) {
+                val n = vez
+                botaoDireto(c, p)
+                h.postDelayed({ if (n == vez && !ativa(c)) envia(c, KeyEvent.KEYCODE_MEDIA_PLAY) }, 2000)
+                return
+            }
+        }
         val k = when (cmd) {
             "play" -> KeyEvent.KEYCODE_MEDIA_PLAY
             "pause" -> KeyEvent.KEYCODE_MEDIA_PAUSE
@@ -281,6 +292,10 @@ object Musica {
             "anterior" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
             else -> return
         }
+        envia(c, k)
+    }
+
+    private fun envia(c: Context, k: Int) {
         try {
             am(c).dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, k))
             am(c).dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, k))

@@ -26,9 +26,9 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
 - **Widgets por cima da imagem:** logotipo, clima, data, notícias, Instagram e QR code, um em cada posição.
 - **Telas completas de Clima e Dólar:** entram na sequência do conteúdo, na horizontal e na vertical. Clima com a previsão de 3 dias; dólar comercial, turismo ou os dois.
-- **Qualquer aparelho com Android 6 ou mais novo:** Fire TV, TV Box, Android TV e Google TV. O app lê a tela, a memória e o chip de vídeo de cada um e escolhe a qualidade. O resumo fica em **Ajustes > Atualização e Backup > Este aparelho**.
+- **Qualquer aparelho com Android 6 ou mais novo:** Fire TV, TV Box, Android TV e Google TV. O app lê a tela, a memória e o chip de vídeo de cada um e escolhe a qualidade. O resumo fica em **Ajustes > Atualização > Este aparelho**.
 - **Locuções na Rádio Corporativa:** a música do TuneIn ou do Spotify toca pelo tempo escolhido, abaixa, uma locução do SoundCloud fala até o fim e a música volta. Depois vem a próxima locução. A TV lembra onde parou.
-- **Vídeos no player do Android:** arquivos enviados, pasta na nuvem e Instagram tocam direto no chip da TV (H.264, HEVC, VP9 e outros que ela aceitar, até 4K e HDR). Ao enviar, a TV examina o arquivo e avisa se ele não toca ou vai pesar. Se faltar imagem em alguma TV, troque em **Ajustes > Atualização e Backup > Player de vídeo**.
+- **Vídeos no player do Android:** arquivos enviados, pasta na nuvem e Instagram tocam direto no chip da TV (H.264, HEVC, VP9 e outros que ela aceitar, até 4K e HDR). Ao enviar, a TV examina o arquivo e avisa se ele não toca ou vai pesar. Se faltar imagem em alguma TV, troque em **Ajustes > Atualização > Player de vídeo**.
 - **YouTube** em até Full HD, sem legenda, título e canal. Se a internet falhar, baixa a qualidade sozinho. Todos os vídeos começam mudos.
 - **Notícias em um lugar só** (Conteúdo > Notícias): cada fonte de RSS e cada notícia sua diz se aparece no widget, no conteúdo ou nos dois. As novas passam primeiro, e a mesma só volta depois de 1 hora (dá para mudar), mesmo entre widget e conteúdo. O painel mostra a conta de cada fonte, como “Mostrou 3 de 30”.
 - **Notícia em tela cheia** com imagem, título e fonte, do RSS, manual ou das duas, uma por vez. Prontas para escolher: G1, Canaltech, InfoMoney, Forbes, ge, Portal Leo Dias e Agência Brasil. O painel só lista as que respondem na TV. Aceita até 10 fontes de RSS, com até 100 notícias de cada. A ordem é livre, com as manuais em um ou mais lugares para revezar. A TV passa sempre para a próxima e lembra onde parou, mesmo ao reabrir. O QR Code da notícia completa é opcional.
@@ -44,9 +44,9 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Pasta na nuvem:** troque fotos e vídeos de qualquer lugar pelo Google Drive.
 - **Programação de Conteúdo (aba Programação, Horários do dia):** horários como almoço e jantar, com conteúdo próprio, que entram por cima e saem sozinhos.
 - **Ao vivo:** live do YouTube pelo link, em uma TV ou em todas do mesmo Wi-Fi, com volta automática. Por padrão entra com som e a música pausa.
-- **Instagram:** escolha posts para misturar com as suas fotos ou use só o feed, atualizado sozinho.
+- **Instagram:** escolha posts para misturar com as suas fotos ou ligue o Modo Instagram, que mostra só o feed (de 5 a 100 posts), atualizado sozinho.
 - **Dólar** comercial e turismo, em Widgets.
-- **TV principal:** em Ajustes, Atualização e Backup, ligue as outras TVs do Wi-Fi a esta. Elas acompanham conteúdo, widgets, notícias, horários e campanhas sozinhas, inclusive a que estava desligada. Nome, posição, apps e música continuam de cada TV. Também dá para copiar uma vez só.
+- **TV principal:** em Ajustes, Atualização, ligue as outras TVs do Wi-Fi a esta. Elas acompanham conteúdo, widgets, notícias, horários e campanhas sozinhas, inclusive a que estava desligada. Nome, posição, apps e música continuam de cada TV. Também dá para copiar uma vez só.
 - **Versão horizontal e vertical:** cada foto, vídeo ou YouTube pode ter as duas, e cada TV mostra a sua. Sem a versão certa, a imagem aparece inteira, com a cor da marca em volta. O painel avisa a que falta quando há TV nas duas posições.
 - **Widgets nas telas divididas:** cada um aparece uma vez só, em um dos quatro cantos da TV, e diminui se não couber no quadro. O QR Code escolhido em uma foto fica no quadro principal; banner e rodapé não têm QR Code próprio.
 - **App da TV com propaganda em volta:** no tema de telas divididas, em Conteúdo, o quadro principal pode ser um app instalado, como TV ao vivo ou YouTube. Ele abre em tela cheia e o banner e o rodapé ficam por cima. Só na horizontal. Precisa da permissão de cobrir a tela; na Fire TV ela é liberada uma vez, por ADB:
@@ -79,14 +79,14 @@ Em cada loja, só a TV principal precisa do Tailscale. As outras seguem essa pel
 ## Pasta na nuvem (Google Drive)
 1. Crie uma pasta e compartilhe como **Qualquer pessoa com o link**. Não coloque nada particular nela.
 2. Em console.cloud.google.com, crie um projeto, ative a **Google Drive API** e crie uma chave de API restrita a ela.
-3. No painel: **Ajustes > Armazenamento**. Cole o link e a chave.
+3. No painel: **Ajustes > Backup e Armazenamento**. Cole o link e a chave.
 
 A TV verifica a pasta no intervalo escolhido e segue a ordem do nome dos arquivos. A chave fica só na TV e não volta para o painel. Sem internet, a TV continua com o que já baixou.
 
 ## Live do YouTube
 No painel, em **Conteúdo > Ao Vivo do YouTube**, cole o link da live, escolha todas as TVs do Wi-Fi ou só uma e toque em **Entrar ao vivo**. Não precisa de chave. No fim, ou se a internet cair, a programação volta. A live precisa ser pública ou não listada e permitir a incorporação.
 
-## Posts do Instagram
+## Modo Instagram
 Funciona com conta profissional (empresa ou criador). Em developers.facebook.com, crie um app com o caso de uso “Gerenciar mensagens e conteúdo no Instagram”, adicione a conta como testadora, gere o token na configuração do login unificado e cole em **Ajustes > Contas e chaves (API)**. O código fica só na TV e vale pelo prazo escolhido no Meta; depois, gere outro. Códigos antigos, que começam com IG, a TV renova toda semana. Posts com mídia protegida por direitos autorais podem não vir.
 
 ## Música em comércio
@@ -96,7 +96,7 @@ As músicas e as playlists tocam na ordem do painel. No fim da última, volta pa
 
 O Spotify precisa estar instalado na TV, com a conta aberta. Ele toca em segundo plano. Na primeira vez, **Tocar** mostra o app na TV para entrar na conta e dar play. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Música > Permitir na TV**. Se a TV não tiver essa opção:
 
-**Fire TV:** a Amazon não deixa trocar o launcher, então o TV Indoor abre sozinho quando ela liga ou acorda (**Ajustes > Tela inicial e Apps**). Na Fire OS 7 é direto. Na Fire OS 8, precisa da permissão abaixo. O botão Home sempre vai para a tela da Amazon.
+**Fire TV:** a Amazon não deixa trocar o launcher, então o TV Indoor abre sozinho quando ela liga ou acorda (**Ajustes > Atualização**). Na Fire OS 7 é direto. Na Fire OS 8, precisa da permissão abaixo. O botão Home sempre vai para a tela da Amazon.
 
 Na Fire TV não existe essa tela: a permissão só sai por ADB, de um computador. Sem ela, use **Tocar** e ligue a repetição no Spotify.
 
@@ -124,7 +124,7 @@ Uma barra com os botões aparece por 3 segundos. No YouTube as teclas funcionam,
 ## Gerar o APK
 Cada envio para o ramo `main` gera o APK no GitHub Actions e atualiza a página Releases.
 
-Todas as versões usam a mesma chave de assinatura, então a TV instala a nova por cima da antiga, sem perder nada. A chave fica no segredo `CHAVE_TVINDOOR`, em **Settings > Secrets and variables > Actions**. Sem ele o APK não é gerado. Guarde uma cópia em lugar seguro e nunca envie para o repositório: se ela se perder, será preciso desinstalar para trocar de chave. As versões até a 1.4 não tinham chave fixa; delas para a seguinte é preciso desinstalar uma última vez (salve antes em **Ajustes > Atualização e Backup**).
+Todas as versões usam a mesma chave de assinatura, então a TV instala a nova por cima da antiga, sem perder nada. A chave fica no segredo `CHAVE_TVINDOOR`, em **Settings > Secrets and variables > Actions**. Sem ele o APK não é gerado. Guarde uma cópia em lugar seguro e nunca envie para o repositório: se ela se perder, será preciso desinstalar para trocar de chave. As versões até a 1.4 não tinham chave fixa; delas para a seguinte é preciso desinstalar uma última vez (salve antes em **Ajustes > Backup e Armazenamento**).
 
 ## Serviços e licenças
 - Clima: [MET Norway](https://api.met.no/), CC BY 4.0. Leia os [termos de uso](https://docs.api.met.no/doc/TermsOfService). Para distribuir em muitas TVs, eles pedem um servidor intermediário próprio.
