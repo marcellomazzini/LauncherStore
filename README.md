@@ -65,7 +65,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 ## Agência: gerenciar de fora do Wi-Fi
 O painel é o mesmo no Wi-Fi da loja e de fora. De fora, use o [Tailscale](https://tailscale.com), uma rede privada entre os aparelhos. **Nunca abra a porta 8090 no roteador:** o painel não tem senha.
 
-1. Instale o Tailscale na TV e no aparelho da agência, com a mesma conta.
+1. Instale o Tailscale na TV e no aparelho da agência, com a mesma conta. Na Fire TV, ele não está mais na loja: baixe o [APK universal](https://pkgs.tailscale.com/stable/#android) e instale por ADB. Precisa de Android 8 ou Fire OS 7 em diante; não funciona em Vega OS.
 2. Em **Ajustes > Manutenção**, veja o endereço da TV (começa com `100.`) e abra no navegador da agência.
 3. Em **Minhas TVs**, adicione as outras. A lista fica guardada em todas e só aparece para quem chega pelo Tailscale.
 
