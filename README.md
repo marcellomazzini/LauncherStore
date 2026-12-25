@@ -24,7 +24,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Ajustes na própria TV:** a engrenagem abre um menu por cima da tela inicial, com painel, Wi-Fi, Bluetooth, launcher padrão e atualização.
 - **Logotipo sem fundo:** o fundo liso sai sozinho ao enviar.
 - **TV na horizontal ou na vertical** (girada para a direita ou para a esquerda). O app gira só as próprias telas; os outros apps abrem deitados.
-- **Widgets por cima da imagem:** logotipo, clima, dia e hora, notícias, Instagram e QR code, um em cada posição.
+- **Widgets por cima da imagem:** logotipo, clima, data, notícias, Instagram e QR code, um em cada posição.
 - **Telas completas de Clima e Dólar:** entram na sequência do conteúdo, na horizontal e na vertical. Clima com a previsão de 3 dias; dólar comercial, turismo ou os dois.
 - **Qualquer aparelho com Android 6 ou mais novo:** Fire TV, TV Box, Android TV e Google TV. O app lê a tela, a memória e o chip de vídeo de cada um e escolhe a qualidade. O resumo fica em **Ajustes > Atualização e Backup > Este aparelho**.
 - **Locuções na Rádio Corporativa:** a música do TuneIn ou do Spotify toca pelo tempo escolhido, abaixa, uma locução do SoundCloud fala até o fim e a música volta. Depois vem a próxima locução. A TV lembra onde parou.
