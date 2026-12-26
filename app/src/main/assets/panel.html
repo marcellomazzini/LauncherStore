@@ -178,7 +178,7 @@ const nomeTipo=x=>x.post?'Post do Instagram':({foto:'Foto',video:'Vídeo',youtub
 const climaTx=()=>!txt(C.cidade)?'Falta escrever a cidade':CLI&&CLI.erro?esc(CLI.erro):CLI&&CLI.graus!==undefined?esc(CLI.cidade)+', '+CLI.graus+'° agora':'Consultando…';
 const dolarTx=x=>{if(!DO)return 'Consultando…';if(DO.erro)return esc(DO.erro);const o=x.dt||'ambos',v=(n,y)=>y?n+' R$ '+y.v.toFixed(2).replace('.',','):'';return [o!=='tur'?v('Comercial',DO.com):'',o!=='com'?v('Turismo',DO.tur):''].filter(Boolean).join(' · ')||'Indisponível agora'};
 const decodeURI1=u=>{try{return decodeURI(u)}catch(e){return u}};
-const RSSL=[['','Escolha a fonte'],['uol','UOL: geral'],['forbes','Forbes Brasil: negócios'],['infomoney','InfoMoney: economia'],['valor','Valor Econômico: Brasil'],['jovempan','Jovem Pan: geral'],['metropoles','Metrópoles: geral'],['leodias','Portal Leo Dias: famosos'],['techtudo','TechTudo: tecnologia'],['canaltech','Canaltech: tecnologia'],['super','Superinteressante: curiosidades'],['dgabc','Diário do Grande ABC: região'],['outro','Outra fonte (colar link)']];
+const RSSL=[['','Escolha a fonte'],['forbes','Forbes Brasil: negócios'],['infomoney','InfoMoney: economia'],['metropoles','Metrópoles: geral'],['leodias','Portal Leo Dias: famosos'],['canaltech','Canaltech: tecnologia'],['dgabc','Diário do Grande ABC: região'],['outro','Outra fonte (colar link)']];
 /* Só entram na lista as fontes que abriram e trouxeram notícias nesta TV. */
 let TF=null,tfV=false;
 const tfSt=()=>{if(tfV)return 'Verificando quais fontes funcionam nesta TV…';if(!TF)return '';const l=RSSL.filter(o=>TF[o[0]]===false).map(o=>o[1]);
