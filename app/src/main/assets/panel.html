@@ -86,7 +86,7 @@ input[type=color]{width:56px;height:44px;flex:none;padding:4px;border:1px solid 
 <div id="nova"></div><div id="avs" role="status"></div>
 <div id="cab" class="vidro"><div class="li"><h1>Painel TV Indoor</h1><button type="button" id="sit" data-a="ir.nome"><i></i><span>Minha TV</span></button></div><div id="ag"></div><div id="tvb"></div><div id="junto" role="status"></div></div>
 <div class="des"><main>
-<section class="aba on" id="a1"><div class="hh">Conteúdo</div><div id="s1"></div><div id="s1n"></div><div id="s1b"></div><div id="s2b"></div></section>
+<section class="aba on" id="a1"><div class="hh">Conteúdo</div><div id="s1"></div><div id="s1n"></div><div id="s1d"></div><div id="s1b"></div><div id="s2b"></div></section>
 <section class="aba" id="a5"><div class="hh">Programação</div><div id="s6"></div><div id="s6c"></div><div id="s1c"></div></section>
 <section class="aba" id="a2"><div class="hh">Widgets</div><div id="s2p"></div><div id="s3"></div><div id="s2"></div></section>
 <section class="aba" id="a3"><div class="hh">Música</div><div id="s5"></div></section>
@@ -309,7 +309,7 @@ function pagLive(){
     '<div class="d">O botão Voltar do controle sai da live só naquela TV, e ela continua mostrando o conteúdo.</div></div>';
 }
 function pag1(){
-  $('#s2b').innerHTML=cardPosts();
+  $('#s2b').innerHTML=cardPosts();$('#s1d').innerHTML=cardNuvem(C.galeria.length);
   const v=V(),g=C.galeria,div=C.tema==='dividida',Q=quadros(C),ks=['pri','lado','rod'].filter(k=>Q[k]);
   if(ks.indexOf(qsel)<0)qsel='pri';
   let h='<div class="c"><div class="li">'+(div?'':'<span style="flex:none;width:'+(v?34:60)+'px;margin-right:6px">'+planta(C)+'</span>')+'<h2 style="flex:1">'+nomeTema()+'<br><span class="d" style="font-weight:500">'+(div?'TV '+POSI[C.orient].toLowerCase():'TV '+POSI[C.orient].toLowerCase()+'<br>'+(v?'1080 x 1920':'1920 x 1080')+' px')+'</span></h2>'+bt('Tema e posição','ir.tema','','style="width:auto;padding:0 14px;min-height:44px;flex:none"')+'</div>';
@@ -323,21 +323,22 @@ function pag1(){
   if(so){$('#s1').innerHTML=h+'<div class="av">'+(ig?'A TV está mostrando só os posts do Instagram, no lugar destes itens.':'Os posts do Instagram estão ligados, mas falta cadastrar a conta. Até lá, a TV mostra o seu conteúdo.')+'</div>'+bt('Voltar ao meu conteúdo','p.so:0','p')+'<div class="d">As opções ficam no fim desta página.</div></div>';return}
   h+='<div class="gu'+(v?' v':'')+'"><i></i><span>Envie fotos e vídeos '+(v?'na vertical (de pé)':'na horizontal (deitados)')+(div?', em '+px(Q.pri):'')+'.</span></div>';
   h+=g.map((x,i)=>cartao(x,i,g.length)).join('')+enviando('');
-  h+=cardNuvem(g.length);
+  if(C.nuvem.on&&NV&&NV.itens.length)h+='<div class="gu"><span>'+(C.nuvem.modo==='so'?'A TV está em Somente Drive: estes itens ficam guardados, sem aparecer.':'Depois destes itens, passam os '+NV.itens.length+' do Google Drive.')+'</span></div>';
   if(g.some(x=>x.post))h+='<div class="d">Posts do Instagram</div>';
   h+=maisItens('',v)+transicao('trans',C.trans);
   h+='<div class="d">YouTube: a TV horizontal aceita só vídeos normais e a vertical, só Shorts. Vídeos do YouTube e posts do Instagram ocupam sempre a tela toda'+(div?', por cima do banner e do rodapé':'')+', sem widgets.</div></div>';
   $('#s1').innerHTML=h;
 }
-/* A pasta do Google Drive, dentro da lista do Conteúdo: o que tem nela, onde entra e como mudar. */
+/* O que mostrar da pasta do Google Drive. O link e a sincronização ficam em Ajustes. */
 function cardNuvem(meus){
   const n=C.nuvem;if(!n.on)return '';
   const l=NV?NV.itens:[],so=n.modo==='so',max=6;
-  let h='<div class="e"><div class="li" style="justify-content:space-between"><b style="font-size:15px">Pasta na nuvem (Google Drive)</b><span class="d" style="margin:0;flex:none">'+l.length+(l.length===1?' item':' itens')+'</span></div>';
-  if(!l.length)return h+'<div class="'+(NV&&NV.fase==='erro'?'er':'d')+'">'+(NV&&NV.fase==='erro'?esc(NV.msg):'Nada baixado ainda.')+'</div>'+bt('Ajustes da pasta','ir.nuvem','','style="min-height:44px"')+'</div>';
+  let h='<div class="c" id="cdrive">'+tit('O que mostrar',C.posts.on?'O Modo Instagram está ligado: nada daqui aparece até você desligar':l.length?l.length+(l.length===1?' item':' itens')+' no Google Drive':'Google Drive ligado, sem itens baixados ainda')+
+    seg(2,[['juntos','Conteúdo e Drive'],['so','Somente Drive']],n.modo,'c.modo')+
+    '<div class="d">'+(!l.length?'Enquanto o Drive não tem itens, a TV mostra o seu conteúdo.':so?(meus?'Só passa o que está no Google Drive. O que você enviou nesta página fica guardado, sem aparecer.':'Só passa o que está no Google Drive.'):meus?'Primeiro passa o que você enviou nesta página, depois o que está no Google Drive, e recomeça.':'Você ainda não enviou nada nesta página: passa só o que está no Google Drive.')+'</div>';
+  if(NV&&NV.fase==='erro')h+='<div class="er">'+esc(NV.msg)+'</div>';
   h+=l.slice(0,max).map(x=>'<div class="li" style="margin-top:8px"><span style="flex:none;width:64px;height:40px;border-radius:6px;overflow:hidden;background:#3a3a3e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">'+(x.t==='foto'?'<img alt="" loading="lazy" src="'+esc(x.url)+'" style="width:100%;height:100%;object-fit:cover">':'Vídeo')+'</span><span style="flex:1;min-width:0;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(x.nome)+'</span></div>').join('')+(l.length>max?'<div class="d">E mais '+(l.length-max)+'.</div>':'');
-  h+='<div class="d" style="margin-top:14px">O que a TV mostra</div>'+seg(2,[['juntos','Conteúdo e pasta'],['so','Só a pasta']],n.modo,'c.modo')+'<div class="d">'+(so?(meus?'Os itens enviados aqui estão guardados, mas não aparecem na TV.':'A TV repete os itens da pasta.'):meus?'Primeiro passam os itens acima, depois os da pasta, e recomeça.':'Você ainda não enviou itens aqui: a TV mostra só os da pasta.')+' Para trocar, tirar ou mudar a ordem, mexa na pasta do Google Drive. A ordem segue o nome do arquivo: 01, 02, 03.</div>';
-  return h+bt('Ajustes da pasta','ir.nuvem','','style="min-height:44px"')+'</div>';
+  return h+'<div class="d" style="margin-top:12px">Para trocar, tirar ou mudar a ordem, mexa na pasta do Google Drive. A ordem segue o nome do arquivo: 01, 02, 03.</div><label>Tempo de cada foto do Drive (segundos)<input class="f" type="number" inputmode="numeric" min="1" max="600" data-e3="nuvem.seg" value="'+esc(n.seg)+'"></label><label>QR Code nos itens do Drive<select class="f" data-nn="nuvem.qr">'+op(0,'Nenhum',n.qr)+C.qrs.filter(qrBom).map(q=>op(q.id,q.t,n.qr)).join('')+'</select></label>'+bt('Link da pasta e sincronização','ir.nuvem','','style="min-height:44px"')+'</div>';
 }
 /* ---------- app da TV no quadro principal ---------- */
 let AT={};
@@ -649,7 +650,7 @@ const PG={
     let h='<div class="c">'+topoAj('Pasta na nuvem','Troque fotos e vídeos de qualquer lugar',n.on,'c.on')+cx('Link da pasta no Google Drive',n.link,'nuvem.link','https://drive.google.com/drive/folders/...','inputmode="url" autocapitalize="off"')+'<div class="av">Compartilhe a pasta como “Qualquer pessoa com o link”, só para ver. Não coloque nada particular nela.</div>';
     if(!tem)h+=semChave('Falta cadastrar a chave do Google.');
     h+='<label>Verificar novidades<select class="f" data-nn="nuvem.cada">'+[[10,'A cada 10 minutos'],[30,'A cada 30 minutos'],[60,'A cada hora'],[360,'A cada 6 horas']].map(o=>op(o[0],o[1],n.cada)).join('')+'</select></label>'+bt('Sincronizar agora','c.agora','p')+'<div id="nvs" role="status">'+nuvSt()+'</div></div>';
-    return h+'<div class="c">'+tit('O que mostrar')+seg(2,[['so','Só a pasta'],['juntos','Conteúdo e pasta']],n.modo,'c.modo')+'<div class="d">A ordem segue o nome do arquivo: 01, 02, 03. Apagou da pasta, sai da TV.</div><label>Tempo de cada foto (segundos)<input class="f" type="number" inputmode="numeric" min="1" max="600" data-e3="nuvem.seg" value="'+esc(n.seg)+'"></label><label>QR code nos itens da pasta<select class="f" data-nn="nuvem.qr">'+op(0,'Nenhum',n.qr)+C.qrs.filter(qrBom).map(q=>op(q.id,q.t,n.qr)).join('')+'</select></label></div>'},
+    return h.replace(/<\/div>$/,'')+(n.on?bt('O que mostrar, na aba Conteúdo','ir.drive','','style="min-height:44px"'):'')+'</div>'},
   tvs(){const l=TVS||[],n=l.filter(x=>marca[x.ip]).length;
     let h=cardSegue()+(SG.segue?'':'<details class="c"'+(cpAb?' open':'')+' data-cpa><summary style="font-weight:700;font-size:17px;cursor:pointer">Copiar uma vez só</summary><div class="d">Envia agora e as TVs não ficam ligadas a esta.</div>');if(SG.segue)return h;
     h+=TVS===null?'<div class="d" role="status">Procurando…</div>':l.length?l.map(x=>ck(marca[x.ip],'t.marca:'+x.ip,x.nome||'TV '+x.ip,x.ip+', '+(x.orient==='h'?'horizontal':'vertical')+((x.orient==='h')!==(C.orient==='h')?'. Posição diferente desta':''))).join(''):'<div class="d">Nenhuma outra TV encontrada. Abra o TV Indoor nela, no mesmo Wi-Fi. Redes de visitante costumam bloquear essa busca.</div>';
@@ -924,6 +925,7 @@ const AC={
   'ir.nome':()=>{$('[data-aba="4"]').click();abreAj('atual');setTimeout(()=>{const e=$('[data-p="tvNome"]');if(e){e.scrollIntoView({block:'center'});e.focus({preventScroll:true})}},400);return 2},
   'ag.logo':()=>enviaAg('logo'),'ag.capa':()=>enviaAg('capa'),'ag.logo0':()=>{C.ag.logo='';avAg='';pag4()},'ag.capa0':()=>{C.ag.capa='';pag4()},
   player:v=>{C.player=v;pag4()},
+  'ir.drive':()=>{$('[data-aba="1"]').click();setTimeout(()=>{const e=$('#cdrive');if(e)scrollTo(0,e.getBoundingClientRect().top+scrollY-($('#cab').offsetHeight||0)-12)},200);return 2},
   'ir.nuvem':()=>{$('[data-aba="4"]').click();abreAj('armaz');setTimeout(()=>{const e=$('[data-a="c.on"]');if(e)scrollTo(0,e.getBoundingClientRect().top+scrollY-($('#cab').offsetHeight||0)-24)},500);return 2},
   'ir.chaves':()=>{$('[data-aba="4"]').click();abreAj('chaves');return 2},
   'k.troca':k=>{ed[k]=!ed[k];pag4();return 2},'k.tira':k=>{if(confirm('Remover esta chave da TV? As funções que dependem dela param.'))guardaChave(k,'').catch(()=>{});return 2},

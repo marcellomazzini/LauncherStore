@@ -79,7 +79,8 @@ Em cada loja, só a TV principal precisa do Tailscale. As outras seguem essa pel
 ## Pasta na nuvem (Google Drive)
 1. Crie uma pasta e compartilhe como **Qualquer pessoa com o link**. Não coloque nada particular nela.
 2. Em console.cloud.google.com, crie um projeto, ative a **Google Drive API** e crie uma chave de API restrita a ela.
-3. No painel: **Ajustes > Backup e Armazenamento**. Cole o link e a chave.
+3. No painel: **Ajustes > Contas e chaves (API)**, cole a chave. Em **Ajustes > Backup e Armazenamento**, ligue a pasta e cole o link.
+4. Em **Conteúdo > O que mostrar**, escolha **Conteúdo e Drive** ou **Somente Drive**.
 
 A TV verifica a pasta no intervalo escolhido e segue a ordem do nome dos arquivos. A chave fica só na TV e não volta para o painel. Sem internet, a TV continua com o que já baixou.
 
