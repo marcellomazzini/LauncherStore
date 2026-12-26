@@ -323,11 +323,21 @@ function pag1(){
   if(so){$('#s1').innerHTML=h+'<div class="av">'+(ig?'A TV está mostrando só os posts do Instagram, no lugar destes itens.':'Os posts do Instagram estão ligados, mas falta cadastrar a conta. Até lá, a TV mostra o seu conteúdo.')+'</div>'+bt('Voltar ao meu conteúdo','p.so:0','p')+'<div class="d">As opções ficam no fim desta página.</div></div>';return}
   h+='<div class="gu'+(v?' v':'')+'"><i></i><span>Envie fotos e vídeos '+(v?'na vertical (de pé)':'na horizontal (deitados)')+(div?', em '+px(Q.pri):'')+'.</span></div>';
   h+=g.map((x,i)=>cartao(x,i,g.length)).join('')+enviando('');
-  if(C.nuvem.on)h+='<div class="gu"><span>'+(NV&&NV.itens.length?(C.nuvem.modo==='so'?'A TV mostra só a pasta na nuvem: ':'Depois destes itens, a TV mostra a pasta na nuvem: ')+NV.itens.length+(NV.itens.length===1?' item':' itens'):'Pasta na nuvem ligada, sem itens baixados ainda')+'</span></div>';
+  h+=cardNuvem(g.length);
   if(g.some(x=>x.post))h+='<div class="d">Posts do Instagram</div>';
   h+=maisItens('',v)+transicao('trans',C.trans);
   h+='<div class="d">YouTube: a TV horizontal aceita só vídeos normais e a vertical, só Shorts. Vídeos do YouTube e posts do Instagram ocupam sempre a tela toda'+(div?', por cima do banner e do rodapé':'')+', sem widgets.</div></div>';
   $('#s1').innerHTML=h;
+}
+/* A pasta do Google Drive, dentro da lista do Conteúdo: o que tem nela, onde entra e como mudar. */
+function cardNuvem(meus){
+  const n=C.nuvem;if(!n.on)return '';
+  const l=NV?NV.itens:[],so=n.modo==='so',max=6;
+  let h='<div class="e"><div class="li" style="justify-content:space-between"><b style="font-size:15px">Pasta na nuvem (Google Drive)</b><span class="d" style="margin:0;flex:none">'+l.length+(l.length===1?' item':' itens')+'</span></div>';
+  if(!l.length)return h+'<div class="'+(NV&&NV.fase==='erro'?'er':'d')+'">'+(NV&&NV.fase==='erro'?esc(NV.msg):'Nada baixado ainda.')+'</div>'+bt('Ajustes da pasta','ir.nuvem','','style="min-height:44px"')+'</div>';
+  h+=l.slice(0,max).map(x=>'<div class="li" style="margin-top:8px"><span style="flex:none;width:64px;height:40px;border-radius:6px;overflow:hidden;background:#3a3a3e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">'+(x.t==='foto'?'<img alt="" loading="lazy" src="'+esc(x.url)+'" style="width:100%;height:100%;object-fit:cover">':'Vídeo')+'</span><span style="flex:1;min-width:0;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(x.nome)+'</span></div>').join('')+(l.length>max?'<div class="d">E mais '+(l.length-max)+'.</div>':'');
+  h+='<div class="d" style="margin-top:14px">O que a TV mostra</div>'+seg(2,[['juntos','Conteúdo e pasta'],['so','Só a pasta']],n.modo,'c.modo')+'<div class="d">'+(so?(meus?'Os itens enviados aqui estão guardados, mas não aparecem na TV.':'A TV repete os itens da pasta.'):meus?'Primeiro passam os itens acima, depois os da pasta, e recomeça.':'Você ainda não enviou itens aqui: a TV mostra só os da pasta.')+' Para trocar, tirar ou mudar a ordem, mexa na pasta do Google Drive. A ordem segue o nome do arquivo: 01, 02, 03.</div>';
+  return h+bt('Ajustes da pasta','ir.nuvem','','style="min-height:44px"')+'</div>';
 }
 /* ---------- app da TV no quadro principal ---------- */
 let AT={};
@@ -914,6 +924,7 @@ const AC={
   'ir.nome':()=>{$('[data-aba="4"]').click();abreAj('atual');setTimeout(()=>{const e=$('[data-p="tvNome"]');if(e){e.scrollIntoView({block:'center'});e.focus({preventScroll:true})}},400);return 2},
   'ag.logo':()=>enviaAg('logo'),'ag.capa':()=>enviaAg('capa'),'ag.logo0':()=>{C.ag.logo='';avAg='';pag4()},'ag.capa0':()=>{C.ag.capa='';pag4()},
   player:v=>{C.player=v;pag4()},
+  'ir.nuvem':()=>{$('[data-aba="4"]').click();abreAj('armaz');setTimeout(()=>{const e=$('[data-a="c.on"]');if(e)scrollTo(0,e.getBoundingClientRect().top+scrollY-($('#cab').offsetHeight||0)-24)},500);return 2},
   'ir.chaves':()=>{$('[data-aba="4"]').click();abreAj('chaves');return 2},
   'k.troca':k=>{ed[k]=!ed[k];pag4();return 2},'k.tira':k=>{if(confirm('Remover esta chave da TV? As funções que dependem dela param.'))guardaChave(k,'').catch(()=>{});return 2},
   'k.salva':k=>{const v=txt($('#k-'+k).value);if(v)guardaChave(k,v).catch(()=>{});return 2},
