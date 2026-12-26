@@ -30,6 +30,15 @@ class Nuvem(private val ctx: Context, private val midia: Midia, private val cfg:
     private class Falha(m: String) : Exception(m)
 
     fun temChave() = chaveFile.exists() && chaveFile.readText().isNotBlank()
+    /** 401: o Google recebeu algo que não é uma chave de API comum. Diz o que foi colado, sem mostrar a chave. */
+    private fun tipoErrado(k: String) = when {
+        k.startsWith("GOCSPX-") -> "Foi colada a chave secreta de um cliente OAuth, e não uma chave de API."
+        k.endsWith(".apps.googleusercontent.com") -> "Foi colado o ID de um cliente OAuth, e não uma chave de API."
+        k.startsWith("AQ.") -> "Esta chave é do tipo novo do Google (AQ.), feito para o Gemini, e o Drive não aceitou."
+        k.startsWith("AIza") -> "O Google recusou esta chave no Drive (erro 401)."
+        else -> "O que foi colado não parece uma chave de API do Google."
+    } + " Em Contas e chaves (API), veja Como criar a chave. A certa começa com AIza."
+
     fun chave(): String = if (chaveFile.exists()) chaveFile.readText().trim() else ""
     fun salvaChave(k: String) { if (k.isBlank()) chaveFile.delete() else chaveFile.writeText(k.trim()); tentou = 0 }
 
@@ -77,6 +86,7 @@ class Nuvem(private val ctx: Context, private val midia: Midia, private val cfg:
             val corpo = try { c.errorStream?.bufferedReader()?.readText() ?: "" } catch (e: Exception) { "" }
             c.disconnect()
             throw Falha(when {
+                code == 401 -> tipoErrado(chave())
                 corpo.contains("API key not valid") || corpo.contains("API_KEY_INVALID") -> "Chave da API do Google inválida."
                 corpo.contains("accessNotConfigured") || corpo.contains("has not been used") -> "Ative a Google Drive API no projeto da sua chave."
                 corpo.contains("ateLimitExceeded") || code == 429 -> "O Google pediu para esperar. A TV tenta de novo sozinha."
