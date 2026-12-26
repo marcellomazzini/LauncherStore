@@ -1061,7 +1061,7 @@ async function climaSt(){if(!txt(C.cidade))return;try{CLI=await(await fetch('/ap
 async function noticia(){NOT=null;if(!fontesOk(C).length)return;await new Promise(r=>setTimeout(r,1200));try{NOT=await(await fetch('/api/noticias',{cache:'no-store'})).json();$$('[data-rfs]').forEach(e=>{const f=C.noticias.fontes[+e.dataset.rfs];if(f)e.innerHTML=fSt(f)});vivo();if(!digita()){pag1();pagProg()}}catch(e){}}
 function botaoRoda(){$('#rodar').textContent=roda?'Parar':'Rodar conteúdo'}
 $('#rodar').onclick=()=>{roda=!roda;botaoRoda();previa(true)};
-async function novidade(){try{ST.v=(await(await fetch('/api/version')).json()).v;UP=await pj('/api/atualiza');if(UP.nova){$('#nova').style.display='block';$('#nova').textContent='Há uma versão nova do app ('+UP.nova+'). Veja em Ajustes, Atualização.'}}catch(e){}if(!aj)pag4()}
+async function novidade(){try{ST.v=(await(await fetch('/api/version')).json()).v;UP=await pj('/api/atualiza?entrou=1');if(UP.nova){$('#nova').style.display='block';$('#nova').textContent='Há uma versão nova do app ('+UP.nova+'). Veja em Ajustes, Atualização.'}}catch(e){}if(!aj)pag4()}
 function ids(){[].concat(C.galeria,C.qrs,C.noticias.manuais,C.noticias.fontes,C.apps||[],C.div.q.lado.itens,C.div.q.rod.itens,C.prog,...C.prog.map(p=>p.itens),C.musica.listas.spotify,C.musica.listas.sc).forEach(x=>{if(x.id>ultId)ultId=x.id})}
 async function abre(){
   try{await estadoTv();const rc=await api('/api/config',{cache:'no-store'}),t=await rc.json();REV=rc.headers.get('X-Rev')||'';C=padrao(t);ids();

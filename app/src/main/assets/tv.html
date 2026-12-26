@@ -900,7 +900,7 @@ function comeca(){
   if(vazio)conectar();else if(C.inicio==='vitrine'&&temAlgo())iniciar();
 }
 window.aoSair=function(){pausado=true;congela();if(LO.f)LO.f.pausa();if(MU.el)MU.el.pause();if(VI.p)try{VI.p.pauseVideo()}catch(e){}};
-window.aoVoltar=function(){pausado=false;if(VI.id&&MODOS[VI.modo]!=='app')abreVivo();olhaVivo();ajusta();if(LO.on)LO.f.play();if(MU.el&&!MU.parada&&!MU.segura)tocaEl();if(tela==='home'){falta=Math.max(3,+C.espera||10);status();conta();if(document.activeElement===document.body)$('play').focus()}if(tela==='menu'){status();desenhaMenu()}descongela()};
+window.aoVoltar=function(){pausado=false;if(VI.id&&MODOS[VI.modo]!=='app')abreVivo();olhaVivo();ajusta();if(LO.on)LO.f.play();if(MU.el&&!MU.parada&&!MU.segura)tocaEl();if(tela==='home'){falta=Math.max(3,+C.espera||10);status();conta();if(document.activeElement===document.body)$('play').focus();setTimeout(nvVe,1500)}if(tela==='menu'){status();desenhaMenu()}descongela()};
 
 /* ---------- pasta da nuvem ---------- */
 function puxaNuvem(){
@@ -1292,17 +1292,22 @@ if(!PREVIA&&!FAIXA)setInterval(function(){
 
 /* ---------- versão nova ---------- */
 var tNv=0;
-function nvDepois(){try{localStorage.setItem('nvDepois',String(Date.now()+864e5))}catch(e){}clearTimeout(tNv);irInicio()}
-function nvVe(){
-  if(PREVIA||!C.avisar||tela!=='home'||pausado)return;
-  try{if(Date.now()<+(localStorage.getItem('nvDepois')||0))return}catch(e){}
-  fetch('/api/atualiza',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.nova&&tela==='home')nvMostra(j)}).catch(function(){});
+var nvQ='';
+/* "Depois" vale um dia, e só para aquela versão. Se ninguém respondeu, pergunta de novo em 3 horas. */
+function nvDepois(sozinho){try{localStorage.setItem('nvDepois',JSON.stringify({v:nvQ,ate:Date.now()+(sozinho===true?108e5:864e5)}))}catch(e){}clearTimeout(tNv);irInicio()}
+/* abriu: o app acabou de abrir, e pode já estar na propaganda. Depois disso, só avisa na tela inicial. */
+function nvVe(abriu){
+  function pode(){return tela==='home'||(abriu===true&&tela==='show')}
+  if(PREVIA||FAIXA||!C.avisar||!pode()||pausado)return;
+  fetch('/api/atualiza?entrou=1',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    if(!j.nova||!pode()||pausado)return;var d={};try{d=JSON.parse(localStorage.getItem('nvDepois')||'{}')||{}}catch(e){}
+    if(d.v===j.nova&&Date.now()<d.ate)return;if(tela==='show')parar();nvMostra(j)}).catch(function(){});
 }
 function nvMostra(j){
-    mostra('novo');$('nvT').textContent='Versão '+j.nova+' disponível';$('nvP').textContent='Baixar e instalar agora? A TV pode pedir para confirmar.';$('nvV').textContent='Instalada: '+j.atual;
-    $('nvS').style.display='';$('nvN').textContent='Depois';$('nvS').focus();clearTimeout(tNv);tNv=setTimeout(nvDepois,40000);
+    nvQ=j.nova;    mostra('novo');$('nvT').textContent='Versão '+j.nova+' disponível';$('nvP').textContent='Baixar e instalar agora? A TV pode pedir para confirmar.';$('nvV').textContent='Instalada: '+j.atual;
+    $('nvS').style.display='';$('nvN').textContent='Depois';$('nvS').focus();clearTimeout(tNv);tNv=setTimeout(function(){nvDepois(true)},40000);
 }
-$('nvN').onclick=nvDepois;
+$('nvN').onclick=function(){nvDepois()};
 $('nvS').onclick=function(){
   clearTimeout(tNv);mostra('novo');$('nvS').style.display='none';$('nvN').textContent='Voltar';$('nvN').focus();
   fetch('/api/atualiza',{method:'POST'}).catch(function(){});
@@ -1312,7 +1317,8 @@ $('nvS').onclick=function(){
       if(j.fase==='assinatura'||j.fase==='erro')clearInterval(i);
     }).catch(function(){})},1500);
 };
-if(!PREVIA){setTimeout(nvVe,6000);setInterval(nvVe,6*36e5)}
+/* Logo ao ligar, o Wi-Fi pode ainda não ter subido: tenta de novo. */
+if(!PREVIA){setTimeout(function(){nvVe(true)},2500);setTimeout(nvVe,30000);setInterval(nvVe,18e5)}
 
 /* ---------- conectar ---------- */
 var visto=null,olha=0,segredo='';

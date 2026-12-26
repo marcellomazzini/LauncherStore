@@ -259,7 +259,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/copiar" && session.method == Method.GET -> json(tvs.estado().toString())
                 uri == "/api/copiar" -> { val b = body(session); resultado(tvs.copia(b.getJSONArray("tvs"), b.getJSONObject("partes"))) }
                 uri == "/api/atualiza" && session.method == Method.GET ->
-                    json((if (session.parms["so"] == "1") Atualiza.estado(ctx) else Atualiza.verifica(ctx, session.parms["forca"] == "1")).toString())
+                    json((if (session.parms["so"] == "1") Atualiza.estado(ctx) else Atualiza.verifica(ctx, session.parms["forca"] == "1", session.parms["entrou"] == "1")).toString())
                 uri == "/api/atualiza" -> { session.parseBody(HashMap()); Atualiza.instala(ctx); OK() }
                 uri == "/api/copia" && session.method == Method.GET -> baixaCopia()
                 uri == "/api/copia" -> restaura(session)

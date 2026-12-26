@@ -47,9 +47,9 @@ object Atualiza {
     }
 
     @Synchronized
-    fun verifica(ctx: Context, forca: Boolean): JSONObject {
+    fun verifica(ctx: Context, forca: Boolean, entrou: Boolean = false): JSONObject {
         val agora = System.currentTimeMillis()
-        if (!rodando && agora - quando > (if (forca) 20_000L else 12 * 3600_000L)) {
+        if (!rodando && agora - quando > (if (forca) 20_000L else if (entrou) 600_000L else 12 * 3600_000L)) {
             quando = agora
             try {
                 val c = con("https://api.github.com/repos/$REPO/releases/tags/Atualizado")
