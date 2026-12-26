@@ -62,6 +62,9 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     private fun telaViva() = musicaVista > 0 && android.os.SystemClock.elapsedRealtime() - musicaVista < 20000
 
     @Volatile private var seen = 0
+    /** O que a TV mostra neste momento, para a prévia do painel. */
+    @Volatile private var agora = JSONObject()
+    @Volatile private var agoraN = System.currentTimeMillis()
     private fun daTv(s: IHTTPSession) = (s.remoteIpAddress ?: "").removePrefix("::ffff:") in setOf("127.0.0.1", "::1", "0:0:0:0:0:0:0:1")
     private fun via(s: IHTTPSession) = if (Agencia.ehTs(s.remoteIpAddress)) "agencia" else "wifi"
     private fun barrado(s: IHTTPSession) = agencia.acesso() == "agencia" && !daTv(s) && via(s) != "agencia" && s.uri != "/api/quem" && !s.uri.startsWith("/fonts/") && !segue.chaveOk(s.headers["x-segue"])
@@ -182,6 +185,8 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     if (ip != "127.0.0.1" && ip != "::1" && ip != "0:0:0:0:0:0:0:1") seen++
                     page("panel.html")
                 }
+                uri == "/api/agora" && session.method == Method.POST -> { agora = body(session); agoraN++; OK() }
+                uri == "/api/agora" -> json(JSONObject(agora.toString()).put("seq", agoraN).put("ms", System.currentTimeMillis() - agora.optLong("ini", System.currentTimeMillis())).toString())
                 uri == "/api/status" ->
                     json(JSONObject().put("seen", seen).put("fire", Musica.fire).put("sdk", android.os.Build.VERSION.SDK_INT).put("cobre", Musica.podeCobrir(ctx)).put("ap", Aparelho.json(ctx))
                     .put("px", ctx.resources.displayMetrics.let { maxOf(it.widthPixels, it.heightPixels) }).toString())

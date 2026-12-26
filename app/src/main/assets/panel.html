@@ -20,6 +20,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #0a66d6;outline-offset:2p
 #tv.v{width:112px;height:199px}
 #tv iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;pointer-events:none}
 #rodar{display:none}
+#tvb{flex-direction:column;align-items:center}#tvs{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;min-height:16px;margin-top:6px;text-align:center}#tvs i{flex:none;width:7px;height:7px;border-radius:50%;background:#8e8e93}#tvs.v i{background:#e5342b}
 main{padding:16px 16px 116px;max-width:560px;margin:0 auto}
 .aba{display:none}.aba.on{display:block}.aba>.hh{font-size:28px;line-height:1.15;margin:2px 4px 14px}
 .c{background:#fff;border-radius:18px;padding:18px;margin-bottom:16px}.c>*+*{margin-top:12px}
@@ -84,9 +85,9 @@ input[type=color]{width:56px;height:44px;flex:none;padding:4px;border:1px solid 
 @media(min-width:1700px){main{grid-template-columns:repeat(3,minmax(290px,1fr))}#lado{width:30%}}
 </style></head><body>
 <div id="nova"></div><div id="avs" role="status"></div>
-<div id="cab" class="vidro"><div class="li"><h1>Painel TV Indoor</h1><button type="button" id="sit" data-a="ir.nome"><i></i><span>Minha TV</span></button></div><div id="ag"></div><div id="tvb"></div><div id="junto" role="status"></div></div>
+<div id="cab" class="vidro"><div class="li"><h1>Painel TV Indoor</h1><button type="button" id="sit" data-a="ir.nome"><i></i><span>Minha TV</span></button></div><div id="ag"></div><div id="tvb"><div id="tvs" role="status"></div></div><div id="junto" role="status"></div></div>
 <div class="des"><main>
-<section class="aba on" id="a1"><div class="hh">Conteúdo</div><div id="s1"></div><div id="s1n"></div><div id="s1d"></div><div id="s1b"></div><div id="s2b"></div></section>
+<section class="aba on" id="a1"><div class="hh">Conteúdo</div><div id="s1"></div><div id="s1n"></div><div id="s1d"></div><div id="s2b"></div><div id="s1b"></div></section>
 <section class="aba" id="a5"><div class="hh">Programação</div><div id="s6"></div><div id="s6c"></div><div id="s1c"></div></section>
 <section class="aba" id="a2"><div class="hh">Widgets</div><div id="s2p"></div><div id="s3"></div><div id="s2"></div></section>
 <section class="aba" id="a3"><div class="hh">Música</div><div id="s5"></div></section>
@@ -140,14 +141,29 @@ async function presenca(){
 setInterval(presenca,4000);
 /* ---------- prévia ---------- */
 const TV=document.createElement('div');TV.id='tv';TV.innerHTML='<iframe title="Prévia da TV" src="/tv?previa=1" tabindex="-1"></iframe>';
-function lugarTv(){const d=matchMedia('(min-width:1000px)').matches,p=d?$('#lado'):$('#tvb');if(TV.parentNode!==p)p.insertBefore(TV,p.firstChild)}
+function lugarTv(){const d=matchMedia('(min-width:1000px)').matches,p=d?$('#lado'):$('#tvb');if(TV.parentNode!==p){p.insertBefore(TV,p.firstChild);p.insertBefore($('#tvs'),TV.nextSibling)}}
 lugarTv();addEventListener('resize',lugarTv);
 let pronta=false,tP=0;
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.pronto){pronta=true;previa(true)}});
 /* A prévia mostra o horário aberto enquanto se mexe nele, e volta ao conteúdo normal ao tocar fora. */
 let noProg=false;
 ['pointerdown','focusin'].forEach(n=>addEventListener(n,e=>{const v=!!(e.target.closest&&e.target.closest('#s1c,#s6c'));if(!e.target.closest||e.target.closest('#lado')||v===noProg)return;noProg=v;if(carregado&&pgA)previa(true)},true));
-function previa(forca){TV.className=V()?'v':'';if(!pronta||!carregado)return;clearTimeout(tP);tP=setTimeout(()=>TV.firstChild.contentWindow.postMessage({cfg:C,nuvem:NV?NV.itens:[],posts:PO?PO.itens:[],dolar:DO&&DO.com?DO:null,prog:noProg&&C.prog.some(p=>p.id===pgA)?pgA:0,sel,roda,forca:!!forca},location.origin),forca?0:150)}
+/* Acompanha a TV a cada segundo. Ao escolher um item, a prévia mostra ele por 20 segundos e volta à TV. */
+let AGR=null,fixa=0,selU=null,segs=false,agErr=0;
+const editaProg=()=>noProg&&C.prog.some(p=>p.id===pgA);
+const naTv=()=>!!(AGR&&AGR.tela==='show'&&AGR.x&&!AGR.fora&&!roda&&Date.now()>fixa&&!editaProg());
+function tvSt(){
+  const e=$('#tvs'),v=naTv(),t=editaProg()?'Vendo o horário aberto':roda?'Rodando o conteúdo aqui':Date.now()<=fixa?'Vendo o item escolhido':agErr>3?'Sem resposta da TV':!AGR||!AGR.tela?'':AGR.app?'A TV está com '+esc(AGR.app)+' aberto':AGR.vivo||AGR.tela==='vivo'?'A TV está na live':AGR.fora?'A TV está em outro app':v?(AGR.par?'Pausado na TV':'Agora na TV'):AGR.tela==='pausa'?'Programação pausada na TV':'A TV está na tela inicial';
+  e.className=v&&!AGR.par?'v':'';const h=t?'<i></i>'+t:'';if(e._h!==h){e._h=h;e.innerHTML=h}
+}
+(async function segueTv(){
+  if(carregado&&!document.hidden&&!briga){
+    try{const r=await fetch('/api/agora',{cache:'no-store'}),j=r.ok?await r.json():null;agErr=0;if(j&&(!AGR||j.seq!==AGR.seq)){AGR=j;if(naTv())previa()}}catch(e){agErr++}
+    const v=naTv();if(v!==segs){segs=v;previa(true)}tvSt();
+  }
+  setTimeout(segueTv,1000);
+})();
+function previa(forca){TV.className=V()?'v':'';if(!pronta||!carregado)return;if(selU!==null&&sel!==selU)fixa=Date.now()+20000;selU=sel;segs=naTv();tvSt();clearTimeout(tP);tP=setTimeout(()=>TV.firstChild.contentWindow.postMessage({cfg:C,nuvem:NV?NV.itens:[],posts:PO?PO.itens:[],dolar:DO&&DO.com?DO:null,prog:noProg&&C.prog.some(p=>p.id===pgA)?pgA:0,sel,roda,agora:naTv()?AGR:null,forca:!!forca},location.origin),forca?0:150)}
 /* ---------- pedaços ---------- */
 const S=d=>'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
 const SOBE=S('M4 12l6-6 6 6'),DESCE=S('M4 8l6 6 6-6'),X='<span style="color:#b3261e;display:flex">'+S('M5 5l10 10M15 5L5 15')+'</span>';
@@ -661,7 +677,7 @@ const PG={
   padrao(){if(ST.fire)return '<div class="c">'+topoAj('Abrir ao ligar a TV','O TV Indoor aparece sozinho quando a Fire TV liga ou acorda',C.ligar!==false,'f.ligar')+
     (C.ligar===false?'':precisaAdb()?'<div class="av"><b>Falta uma permissão nesta Fire TV.</b> Sem ela, a Amazon não deixa o app abrir sozinho. É a mesma que troca de playlist sem mostrar o player: libera uma vez e vale para os dois.</div>'+pcAdb(true):'<div class="d">Tudo pronto. Desligue e ligue a TV para testar.</div>')+
     '<div class="d">O botão Home do controle sempre vai para a tela da Amazon. Ela não deixa trocar o launcher. Para voltar, abra o TV Indoor nos seus apps.</div></div>';return '<div class="c">'+tit('Launcher padrão','Abre no lugar da tela original da TV')+bt('Usar este como padrão','def:set')+bt('Voltar ao launcher de fábrica','def:factory')+'<div class="d">A escolha aparece na TV. Confirme com o controle remoto.</div></div>'},
-  armaz(){return PG.guardar()+PG.nuvem()+PG.copia()},
+  armaz(){return PG.nuvem()+PG.guardar()+PG.copia()},
   manut(){return cardPlano()+PG.agencia()+cardAg()},
   /* O que é deste aparelho e das outras TVs do Wi-Fi: fica em Atualização. */
   nome(){return '<div class="c">'+cx('Nome desta TV',C.tvNome,'tvNome','Ex.: TV do balcão')+'<div class="d">Ajuda a reconhecer cada TV na lista.</div></div>'},
@@ -952,7 +968,7 @@ const AC={
   'd.sobe':v=>{const p=dq(v);troca(p[0],p[1],-1);refaz(p[2])},'d.desce':v=>{const p=dq(v);troca(p[0],p[1],1);refaz(p[2])},'d.vis':v=>{const p=dq(v),x=p[0][p[1]];x.vis=x.vis===false;refaz(p[2])},
   'd.tira':v=>{const p=dq(v);if(!confirma(p[0][p[1]]))return 2;p[0].splice(p[1],1);refaz(p[2]);setTimeout(espaco,2500)},
   orient:v=>{C.orient=v;if(yt)yt.e='';tudo();return 1},posModo:v=>{C.posModo=v;aviso={};pag2();pag3()},inicio:v=>{C.inicio=v;pag4()},
-  'g.ver':i=>{sel=C.galeria[i].id;roda=false;botaoRoda();pag1();previa(true);return 2},'g.sobe':i=>{troca(C.galeria,i,-1);pag1()},'g.desce':i=>{troca(C.galeria,i,1);pag1()},
+  'g.ver':i=>{sel=C.galeria[i].id;fixa=Date.now()+20000;roda=false;botaoRoda();pag1();previa(true);return 2},'g.sobe':i=>{troca(C.galeria,i,-1);pag1()},'g.desce':i=>{troca(C.galeria,i,1);pag1()},
   'g.vis':i=>{const x=C.galeria[i];x.vis=x.vis===false;pag1()},'g.som':i=>{const x=C.galeria[i];x.som=!x.som;pag1()},
   'g.tira':i=>{if(!confirma(C.galeria[i]))return 2;C.galeria.splice(i,1);pag1();pag3();setTimeout(espaco,2500)},
   'g.menos':i=>tempo(i,-5),'g.mais':i=>tempo(i,5),
