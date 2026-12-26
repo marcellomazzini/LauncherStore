@@ -126,7 +126,13 @@ class Nuvem(private val ctx: Context, private val midia: Midia, private val cfg:
         // Pasta vazia ou sem permissão devolvem a mesma lista vazia: não apaga o que já está na TV sem querer.
         if (arquivos.isEmpty() && (salvo().optJSONArray("itens")?.length() ?: 0) > 0 && salvo().optString("pasta") == id)
             throw Falha("A pasta apareceu vazia. A TV continua com o que já baixou. Confira o compartilhamento.")
-        if (arquivos.isEmpty()) throw Falha("A pasta está vazia ou não está compartilhada com qualquer pessoa.")
+        if (arquivos.isEmpty()) {
+            // Consulta a própria pasta: se ela responde, o compartilhamento está certo e faltam os arquivos. Senão, abre() avisa que não encontrou.
+            val nome = JSONObject(abre("https://www.googleapis.com/drive/v3/files/$id?fields=name&supportsAllDrives=true&key=$key", id, rk).inputStream.bufferedReader().use { it.readText() }).optString("name")
+            throw Falha("O compartilhamento está certo, mas a pasta “$nome” está vazia. Envie fotos ou vídeos para dentro dela. Se já enviou, confira se o link é desta pasta.")
+        }
+        if (bons.isEmpty()) throw Falha(if (arquivos.any { it.optString("mimeType") == "application/vnd.google-apps.folder" })
+            "A pasta só tem subpastas, e a TV não entra nelas. Deixe as fotos e os vídeos soltos na pasta do link." else "A pasta não tem fotos nem vídeos.")
         total = bons.size
         fase = "baixando"
         var pulados = arquivos.size - bons.size
