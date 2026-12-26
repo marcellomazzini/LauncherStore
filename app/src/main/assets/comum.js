@@ -12,7 +12,9 @@ var SEIS=[
 function simples(s){s=String(s||'').toLowerCase();if(s.normalize)s=s.normalize('NFD');return s.replace(/[^a-z0-9]/g,'')}
 function achaApp(p,apps){var i,j;for(i=0;i<p[3].length;i++)for(j=0;j<apps.length;j++)if(apps[j].pkg===p[3][i])return p[3][i];for(j=0;j<apps.length;j++)if(p[4].test(simples(apps[j].name)))return apps[j].pkg;return ''}
 function appsPadrao(apps){return SEIS.map(function(p,i){return {id:i+1,pkg:achaApp(p,apps)||p[2],nome:p[0],ic:p[1]}})}
-var FONTES={ultimas:'Agência Brasil',economia:'Agência Brasil',esportes:'Agência Brasil',g1:'G1',canaltech:'Canaltech',infomoney:'InfoMoney',forbes:'Forbes',ge:'ge',leodias:'Portal Leo Dias'};
+var FONTES={uol:'UOL',forbes:'Forbes Brasil',infomoney:'InfoMoney',valor:'Valor Econômico',jovempan:'Jovem Pan',metropoles:'Metrópoles',leodias:'Portal Leo Dias',techtudo:'TechTudo',canaltech:'Canaltech',super:'Superinteressante',dgabc:'Diário do Grande ABC'};
+/* Fontes que saíram da lista: quem já usava continua com elas, como link próprio. */
+var EBC='https://agenciabrasil.ebc.com.br/rss/',FORA={g1:['G1','https://g1.globo.com/rss/g1/'],ge:['ge','https://pox.globo.com/rss/ge/'],ultimas:['Agência Brasil',EBC+'ultimasnoticias/feed.xml'],economia:['Agência Brasil',EBC+'economia/feed.xml'],esportes:['Agência Brasil',EBC+'esportes/feed.xml']};
 /* Rádios favoritas, com o link de compartilhar do TuneIn. */
 var RADIOS=[['Classic Pan','seUu3'],['Antena 1','seAGM'],['Alpha','seldb'],['Scalla','seIod'],['Nova Brasil','selgc'],['Rock 89','seFet'],['Kiss','sekHv'],['Jovem Pan','seO42'],['Metropolitana','sekUX'],['Mix','seFER'],['Disney','sfy8p'],['Energia 97','sepNn'],['Gazeta','sekVI'],['Nativa','seO65'],['Band','sez7X'],['Transcontinental','selXA'],['Tomorrowland','sfA9L']];
 function radioNome(l){for(var i=0;i<RADIOS.length;i++)if(new RegExp('tun\\.in/'+RADIOS[i][1]+'$').test(txt(l)))return RADIOS[i][0];return ''}
@@ -32,6 +34,7 @@ function padrao(c){
   c.noticias=Object.assign({manuais:[]},c.noticias||{v:2});
   /* Até a 1.6 havia uma fonte só. */
   var nt=c.noticias;if(!nt.fontes)nt.fontes=nt.rss?[{id:1,r:nt.rss,nome:nt.rssNome||'',link:nt.rssLink||''}]:[];delete nt.rss;delete nt.rssNome;delete nt.rssLink;
+  nt.fontes.forEach(function(f){var v=FORA[f.r];if(v){f.r='outro';f.nome=v[0];f.link=v[1]}});
   c.nuvem=Object.assign({on:false,link:'',cada:10,modo:'juntos',seg:10,qr:0},c.nuvem||{});
   c.musica=Object.assign({on:false,fonte:'radio',radio:'',mp3:[],som:'mudo'},c.musica||{});
   /* Até a 1.3 havia um link só por serviço. */
@@ -91,6 +94,7 @@ function qrTexto(q){
   var d=txt(q.dado);if(!d)return '';
   if(q.tipo==='Instagram'){if(/instagram\.com/i.test(d))return link(d);return 'https://www.instagram.com/'+d.replace(/^@/,'').replace(/\s/g,'')+'/'}
   if(q.tipo==='WhatsApp'){if(/wa\.me|whatsapp\.com/i.test(d))return link(d);var n=d.replace(/\D/g,'').replace(/^0+/,'');if(n.length<8)return '';return 'https://wa.me/'+(n.length<=11?'55'+n:n)}
+  if(q.tipo==='Wi-Fi'){var e=function(s){return String(s).replace(/([\\;,:"])/g,'\\$1')},p=String(q.senha||'');return p&&p.length<8?'':'WIFI:T:'+(p?'WPA':'nopass')+';S:'+e(d)+';'+(p?'P:'+e(p)+';':'')+';'}
   if(q.tipo==='Pix')return d.replace(/[\r\n]+/g,'');
   if(q.tipo==='Outro')return d;
   return link(d);

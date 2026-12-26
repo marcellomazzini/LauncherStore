@@ -445,7 +445,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     /** Quais fontes prontas abrem nesta TV: o painel só oferece as que respondem com notícias. */
     private fun testaFontes(): JSONObject {
         val ok = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
-        listOf("g1", "canaltech", "infomoney", "forbes", "ge", "leodias", "ultimas", "economia", "esportes")
+        listOf("uol", "forbes", "infomoney", "valor", "jovempan", "metropoles", "leodias", "techtudo", "canaltech", "super", "dgabc")
             .map { f -> Thread { ok[f] = online.testa(rssUrls(f, "")) }.apply { start() } }.forEach { it.join() }
         return JSONObject(ok as Map<*, *>)
     }
@@ -454,6 +454,14 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         return when (r) {
             "outro" -> link.trim().let { if (it.isEmpty()) emptyList() else listOf(if (it.startsWith("http")) it else "https://$it") }
             "" -> emptyList()
+            "uol" -> listOf("https://www.uol.com.br/vueland/api/?loadComponent=XmlFeedRss")
+            "valor" -> listOf("https://www.valor.com.br/brasil/rss", "https://pox.globo.com/rss/valor/")
+            "jovempan" -> listOf("http://jovempan.uol.com.br/feed", "https://jovempan.com.br/feed")
+            "metropoles" -> listOf("https://www.metropoles.com/feed")
+            "techtudo" -> listOf("https://www.techtudo.com.br/rss/techtudo", "https://pox.globo.com/rss/techtudo/")
+            "super" -> listOf("https://super.abril.com.br/feed/")
+            "dgabc" -> listOf("https://www.dgabc.com.br/rss")
+            // Saíram da lista na 1.19; ficam para configurações antigas, até o painel gravar de novo.
             "g1" -> listOf("https://g1.globo.com/rss/g1/", "https://pox.globo.com/rss/g1/")
             "ge" -> listOf("https://pox.globo.com/rss/ge/", "https://ge.globo.com/rss/ge/")
             "canaltech" -> listOf("https://feeds2.feedburner.com/canaltechbr", "https://feeds.feedburner.com/canaltechbr")

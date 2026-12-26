@@ -178,7 +178,7 @@ const nomeTipo=x=>x.post?'Post do Instagram':({foto:'Foto',video:'Vídeo',youtub
 const climaTx=()=>!txt(C.cidade)?'Falta escrever a cidade':CLI&&CLI.erro?esc(CLI.erro):CLI&&CLI.graus!==undefined?esc(CLI.cidade)+', '+CLI.graus+'° agora':'Consultando…';
 const dolarTx=x=>{if(!DO)return 'Consultando…';if(DO.erro)return esc(DO.erro);const o=x.dt||'ambos',v=(n,y)=>y?n+' R$ '+y.v.toFixed(2).replace('.',','):'';return [o!=='tur'?v('Comercial',DO.com):'',o!=='com'?v('Turismo',DO.tur):''].filter(Boolean).join(' · ')||'Indisponível agora'};
 const decodeURI1=u=>{try{return decodeURI(u)}catch(e){return u}};
-const RSSL=[['','Escolha a fonte'],['g1','G1: geral'],['canaltech','Canaltech: tecnologia'],['infomoney','InfoMoney: economia'],['forbes','Forbes: negócios'],['ge','ge: esportes'],['leodias','Portal Leo Dias: famosos'],['ultimas','Agência Brasil: últimas'],['economia','Agência Brasil: economia'],['esportes','Agência Brasil: esportes'],['outro','Outra fonte (colar link)']];
+const RSSL=[['','Escolha a fonte'],['uol','UOL: geral'],['forbes','Forbes Brasil: negócios'],['infomoney','InfoMoney: economia'],['valor','Valor Econômico: Brasil'],['jovempan','Jovem Pan: geral'],['metropoles','Metrópoles: geral'],['leodias','Portal Leo Dias: famosos'],['techtudo','TechTudo: tecnologia'],['canaltech','Canaltech: tecnologia'],['super','Superinteressante: curiosidades'],['dgabc','Diário do Grande ABC: região'],['outro','Outra fonte (colar link)']];
 /* Só entram na lista as fontes que abriram e trouxeram notícias nesta TV. */
 let TF=null,tfV=false;
 const tfSt=()=>{if(tfV)return 'Verificando quais fontes funcionam nesta TV…';if(!TF)return '';const l=RSSL.filter(o=>TF[o[0]]===false).map(o=>o[1]);
@@ -239,7 +239,7 @@ async function addAlt(x,k){
 }
 /* QR code direto no item: os cadastrados, os tipos que ainda faltam cadastrar e um link só dele. */
 let qrAb=0;
-const QTI=['Site','WhatsApp','Pix','Cardápio','Catálogo','Avaliação no Google','Instagram'];
+const QTI=['Wi-Fi','Site','WhatsApp','Pix','Cardápio','Catálogo','Avaliação no Google','Instagram'];
 function qrCartao(x,cam){
   const w=C.itens.qr.on&&!x.post,bons=C.qrs.filter(qrBom),q=x.qr>0?achar(C.qrs,x.qr):null,falta=QTI.filter(t=>!bons.some(b=>b.tipo===t)),i=q?C.qrs.indexOf(q):-1,
     v=q&&!qrBom(q)?'n:'+q.tipo:x.qr===-1&&!w?0:x.qr||0;
@@ -248,7 +248,7 @@ function qrCartao(x,cam){
     (bons.length?'<optgroup label="Seus QR Codes">'+bons.map(b=>op(b.id,txt(b.t)+(txt(b.t)===b.tipo?'':' ('+b.tipo+')'),v)).join('')+'</optgroup>':'')+
     (falta.length?'<optgroup label="Criar um novo">'+falta.map(t=>op('n:'+t,t,v)).join('')+'</optgroup>':'')+'<optgroup label="Só neste item">'+op(-2,'Um link diferente',v)+'</optgroup></select></label>'+(w&&!v?'<div class="d">Automático usa o QR Code escolhido na aba Widgets.</div>':'');
   if(x.qr===-2)h+=cx('Link',x.qrL,cam+'.qrL','https://','inputmode="url" autocapitalize="off"')+cx('Título embaixo do QR Code',x.qrT,cam+'.qrT','Saiba mais');
-  else if(q&&(!qrBom(q)||qrAb===x.id)&&!q.img){const f=QT[q.tipo]||QT.Outro;h+=cx(f[0],q.dado,'qrs.'+i+'.dado',f[1],'autocapitalize="off"')+'<div class="d">Fica salvo em Widgets, QR Code, e pode ser usado em outros itens.</div>'}
+  else if(q&&(!qrBom(q)||qrAb===x.id)&&!q.img){h+=qrCampos(q,i)+'<div class="d">Fica salvo em Widgets, QR Code, e pode ser usado em outros itens.</div>'}
   return h;
 }
 function cartao(x,i,n,k){
@@ -500,7 +500,9 @@ function pag2(){
 function cardPosts(){const tem=PO&&PO.chave,on=C.posts.on;
   return '<div class="c'+(tem||on?'':' cz')+'"><div class="li" style="justify-content:space-between"><h2>Modo Instagram<br><span class="d" style="font-weight:500">'+(on?tem?'No lugar do seu conteúdo':'Ligado, falta a conta':'Mostrar somente o feed no lugar do seu conteúdo')+'</span></h2>'+bt(on?'Ligado':'Ligar','p.so:'+(on?0:1),on?'on':'','aria-pressed="'+on+'" style="width:110px;flex:none"'+(tem||on?'':' disabled'))+'</div>'+(tem?on?'<div class="d">Os posts novos entram sozinhos no lugar do seu conteúdo. Eles ocupam a tela toda, sem widgets. Com a TV na vertical, as laterais do post podem ser cortadas para preencher. As lives, a programação e a música continuam funcionando.</div>'+confPosts()+transicao('trans',C.trans):'<div class="d">Para misturar só alguns posts com as suas fotos, use + Posts do Instagram, no começo desta página.</div>':semChave('Esta opção libera depois de cadastrar a conta do Instagram.'))+'</div>'}
 /* ---------- 3. notícias e QR ---------- */
-const QT={Instagram:['Nome do perfil','seunegocio'],Site:['Endereço do site','https://'],WhatsApp:['Número com DDD','(13) 90000-0000'],Pix:['Pix copia e cola','Cole o código gerado no seu banco'],'Cardápio':['Link do cardápio','https://'],'Catálogo':['Link do catálogo','https://'],'Avaliação no Google':['Link de avaliação','https://'],Outro:['Link ou texto','https://']};
+/* Campos de um QR Code. O de Wi-Fi tem nome da rede e senha. */
+const qrCampos=(q,i)=>{const f=QT[q.tipo]||QT.Outro;return cx(f[0],q.dado,'qrs.'+i+'.dado',f[1],'autocapitalize="off" autocorrect="off" spellcheck="false"')+(q.tipo==='Wi-Fi'?cx('Senha do Wi-Fi',q.senha,'qrs.'+i+'.senha','Em branco = rede sem senha','autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"')+'<div class="d">Escreva igual ao roteador, com maiúsculas e minúsculas. A senha tem 8 letras ou mais.</div><div class="av">Use a rede de visitantes, separada da rede da TV. Quem lê o QR Code descobre a senha e, na mesma rede da TV, consegue abrir este painel.</div>':'')};
+const QT={'Wi-Fi':['Nome da rede (SSID)','Ex.: Loja Visitantes'],Instagram:['Nome do perfil','seunegocio'],Site:['Endereço do site','https://'],WhatsApp:['Número com DDD','(13) 90000-0000'],Pix:['Pix copia e cola','Cole o código gerado no seu banco'],'Cardápio':['Link do cardápio','https://'],'Catálogo':['Link do catálogo','https://'],'Avaliação no Google':['Link de avaliação','https://'],Outro:['Link ou texto','https://']};
 /* Todas as notícias em um lugar só, na aba Conteúdo. Cada uma diz onde aparece. */
 let notAb=false;
 const ONDE=[['w','Widget'],['t','Conteúdo'],['2','Os dois']];
@@ -513,7 +515,7 @@ function pagNot(){
   h+='<h2 style="margin-top:18px" id="rsss">Notícias de sites (RSS)</h2>'+n.fontes.map((f,i)=>f.r==='manual'?
       (nR&&n.manuais.length?'<div class="e"><div class="li"><b style="flex:1;font-size:15px">Aqui entra uma notícia sua</b>'+mv('rf',i,n.fontes.length)+(nM>1?bi(X,'rf.tira:'+i,'Remover linha '+(i+1)):'')+'</div></div>':''):
       '<div class="e"><select class="f" style="margin:0" data-rf="'+i+'" aria-label="Fonte de RSS '+(i+1)+'">'+RSSL.filter(o=>!o[0]||o[0]==='outro'||o[0]===f.r||(TF&&TF[o[0]])).map(o=>op(o[0],o[1],f.r)).join('')+'</select>'+(f.r==='outro'?cx('Nome da fonte',f.nome,'noticias.fontes.'+i+'.nome','Aparece embaixo do título')+cx('Link do RSS',f.link,'noticias.fontes.'+i+'.link','https://','inputmode="url" autocapitalize="off"'):'')+'<div data-rfs="'+i+'" role="status">'+fSt(f)+'</div>'+ondeN(f,'rf.on:'+i)+'<div class="li" style="margin-top:8px">'+mv('rf',i,n.fontes.length)+'<span style="flex:1"></span>'+bi(X,'rf.tira:'+i,'Remover fonte '+(i+1))+'</div></div>').join('')+
-    '<div class="g">'+bt('+ Fonte de RSS','rf.add','',nR<10?'':'disabled')+'</div><div class="d" id="tfs" role="status">'+tfSt()+'</div>'+
+    '<div class="g">'+bt('+ Fonte de RSS','rf.add','',nR<10?'':'disabled')+'</div><div class="d" id="tfs" role="status">'+tfSt()+'</div><div class="d">Dica: para achar outros sites, busque feeds populares no '+lk('https://feeder.co/discover/brazil','Feeder.co')+' ou no '+lk('https://www.inoreader.com/pt/rss-feed-finder','Inoreader')+'. Copie o link do RSS, toque em + Fonte de RSS, escolha Outra fonte e cole.</div>'+
     (nR>1||(nR&&n.manuais.length)?'<div class="d">A TV mostra uma de cada, nesta ordem.'+(nR&&n.manuais.length?' Para as suas aparecerem mais vezes, <button type="button" class="lk" data-a="rf.man"'+(n.fontes.length<20?'':' disabled')+'>coloque em mais um lugar</button>.':'')+'</div>':'')+
     (n.fontes.some(f=>f.r&&!/^(manual|ultimas|economia|esportes)$/.test(f.r))?'<div class="d">Confira se a fonte permite usar as notícias no seu negócio.</div>':'')+
     (nR?'<label>A mesma notícia pode voltar depois de<select class="f" data-nn="noticias.volta">'+[[.5,'30 minutos'],[1,'1 hora'],[6,'6 horas'],[12,'12 horas'],[24,'24 horas'],[0,'Nunca']].map(o=>op(o[0],o[1],n.volta)).join('')+'</select></label><div class="d">As novas passam primeiro. Se todas já passaram há pouco, a TV segue com as fotos e os vídeos.</div>':'');
@@ -526,8 +528,8 @@ function pag3(){
   let h='<div class="c">'+topoItem('noticias')+'<div class="d">'+(wq.length||wm?'Aqui: '+esc(wq.concat(wm?[wm+(wm===1?' notícia sua':' notícias suas')]:[]).join(', ')):'Nenhuma notícia marcada para o widget')+'</div>'+contaCx('w')+bt('Escolher as notícias','ir.not')+
     '<label>Trocar de notícia a cada<select class="f" data-nn="noticias.cada">'+[[10,'10 segundos'],[30,'30 segundos'],[60,'1 minuto'],[180,'3 minutos'],[300,'5 minutos']].map(o=>op(o[0],o[1],C.noticias.cada)).join('')+'</select></label>'+lugares('noticias')+'</div>';
   h+='<div class="c">'+topoItem('qr')+'<div class="d">Preencha e ligue: o QR code é criado e já aparece. Em cada foto ou vídeo da aba Conteúdo dá para trocar ou esconder.</div>';
-  C.qrs.forEach((q,i)=>{const f=QT[q.tipo]||QT.Outro,s=q.img?'<img alt="" style="width:100%;display:block" src="'+esc(q.img)+'">':qrTexto(q)?qrSvg(qrTexto(q)):'';
-    h+='<div class="e"><div class="li"><select class="f" data-qt="'+i+'" aria-label="Tipo de QR code">'+Object.keys(QT).map(k=>op(k,k,q.tipo)).join('')+'</select>'+bi(X,'q.tira:'+i,'Remover QR code')+'</div>'+cx('Título na TV',q.t,'qrs.'+i+'.t','Em branco = oculto')+(q.img?'':cx(f[0],q.dado,'qrs.'+i+'.dado',f[1],'autocapitalize="off"'))+
+  C.qrs.forEach((q,i)=>{const s=q.img?'<img alt="" style="width:100%;display:block" src="'+esc(q.img)+'">':qrTexto(q)?qrSvg(qrTexto(q)):'';
+    h+='<div class="e"><div class="li"><select class="f" data-qt="'+i+'" aria-label="Tipo de QR code">'+Object.keys(QT).map(k=>op(k,k,q.tipo)).join('')+'</select>'+bi(X,'q.tira:'+i,'Remover QR code')+'</div>'+cx('Título na TV',q.t,'qrs.'+i+'.t','Em branco = oculto')+(q.img?'':qrCampos(q,i))+
      '<div class="li"><div data-qs="'+i+'" style="width:72px;flex:none">'+s+'</div><div class="g" style="flex:1">'+bt(q.img?'Remover imagem':'Enviar pronto','q.img:'+i,'','style="min-height:44px"')+'</div></div></div>'});
   {const b=C.qrs.filter(qrBom);h+=bt('+ QR code','q.add')+(b.length>1?'<label>Qual aparece<select class="f" data-nn="qrPad">'+op(0,'Todos, um de cada vez',C.qrPad)+b.map(q=>op(q.id,'Sempre '+q.t,C.qrPad)).join('')+'</select></label>':'')+'<div class="d">Aparece sobre fotos e vídeos enviados. No YouTube não pode, e as páginas de notícia, clima e dólar têm layout próprio.</div>'}
   h+=lugares('qr')+'</div>';
@@ -972,7 +974,7 @@ const AC={
   'i.liga':n=>{liga(n);pag2();pag3();dolarSt()},'i.pos':v=>{const p=v.split('.');poe(p[0],p[1]);pag2();pag3()},
   'n.add':()=>{C.noticias.manuais.push({id:novoId(),t:'',img:'',onde:'2'});pag3()},'n.tira':i=>{C.noticias.manuais.splice(i,1);pag3();pag1()},'n.sobe':i=>{troca(C.noticias.manuais,i,-1);pag3()},'n.desce':i=>{troca(C.noticias.manuais,i,1);pag3()},
   'n.img':i=>{const m=C.noticias.manuais[i];if(m.img){m.img='';pag3();return}umaImg(1920,'image/jpeg','not',u=>{m.img=u});return 2},
-  'q.add':()=>{const t=Object.keys(QT).find(k=>!C.qrs.some(q=>q.tipo===k))||'Outro';C.qrs.push({id:novoId(),tipo:t,t:t==='Outro'?'':t,dado:t==='Instagram'?C.insta:''});pag3()},'q.pad':v=>{C.qrPad=+v;pag3()},'q.tira':i=>{C.qrs.splice(i,1);pag3();pag1()},
+  'q.add':()=>{const t=['Instagram',...QTI,'Outro'].find(k=>!C.qrs.some(q=>q.tipo===k))||'Outro';C.qrs.push({id:novoId(),tipo:t,t:t==='Outro'?'':t,dado:t==='Instagram'?C.insta:''});pag3()},'q.pad':v=>{C.qrPad=+v;pag3()},'q.tira':i=>{C.qrs.splice(i,1);pag3();pag1()},
   'q.img':i=>{const q=C.qrs[i];if(q.img){q.img='';pag3();return}umaImg(800,'image/png','qr',u=>{q.img=u});return 2},
   'a.off':i=>{const a=C.apps[i];if(a.off)delete a.off;else a.off=true;pag4()},'a.todos':v=>{C.apps.forEach(a=>{if(+v)a.off=true;else delete a.off});pag4()},'a.add':()=>{(C.apps=C.apps||[]).push({id:novoId(),pkg:'',nome:'',ic:'original'});pag4()},'a.tira':i=>{C.apps.splice(i,1);pag4()},'a.sobe':i=>{troca(C.apps,i,-1);pag4()},'a.desce':i=>{troca(C.apps,i,1);pag4()},
   'a.bib':i=>{bib=bib===C.apps[i].id?0:C.apps[i].id;pag4();return 2},'a.ic':v=>{const k=v.indexOf('.');C.apps[+v.slice(0,k)].ic=v.slice(k+1);bib=0;pag4()},'a.env':i=>{umaImg(800,'image/png','app',u=>{C.apps[i].ic='enviado';C.apps[i].img=u;bib=0});return 2},

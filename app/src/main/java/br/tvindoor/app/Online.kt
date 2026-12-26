@@ -274,7 +274,7 @@ class Online(private val ctx: Context) {
     }
 
     /** Foto pequena demais para uma TV, pelo tamanho escrito no endereço. */
-    private fun pequena(u: String) = listOf(Regex("[?&](?:fit|resize|w|width)=(\\d+)", RegexOption.IGNORE_CASE), Regex("-(\\d{2,3})x\\d{2,3}\\.(?:jpe?g|png|webp)", RegexOption.IGNORE_CASE))
+    private fun pequena(u: String) = listOf(Regex("[?&](?:fit|resize|w|width|h|height|altura|largura)=(\\d+)", RegexOption.IGNORE_CASE), Regex("-(\\d{2,3})x\\d{2,3}\\.(?:jpe?g|png|webp)", RegexOption.IGNORE_CASE))
         .any { r -> (r.find(u)?.groupValues?.get(1)?.toIntOrNull() ?: 9999) < 700 }
 
     /** Nem todo RSS traz a foto da matéria em tamanho bom: nesses casos, usa a capa da própria página. */
