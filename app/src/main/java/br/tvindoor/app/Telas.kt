@@ -230,7 +230,7 @@ class Telas(ctx: Context, private val tvs: Tvs, private val acesso: Acesso, priv
             if (q != null) on++
             a.put(JSONObject().put("id", id).put("ip", x.optString("ip")).put("nome", q?.optString("nome")?.ifEmpty { null } ?: x.optString("nome")).put("esta", esta)
                 .put("on", if (esta) true else if (s == null) JSONObject.NULL else q != null).put("orient", q?.optString("orient") ?: x.optString("orient", "h")).put("faz", q?.optString("faz") ?: "")
-                .put("vivo", q?.optBoolean("vivo") ?: false).put("v", q?.optString("v") ?: "").put("visto", vistoEm[id]?.let { (System.currentTimeMillis() - it) / 1000 } ?: -1))
+                .put("segue", if (q == null || q.isNull("segue")) JSONObject.NULL else q.optString("segue")).put("vivo", q?.optBoolean("vivo") ?: false).put("v", q?.optString("v") ?: "").put("visto", vistoEm[id]?.let { (System.currentTimeMillis() - it) / 1000 } ?: -1))
         }
         val sei = l.all { it.optString("id") == eu() || sit.containsKey(it.optString("id")) }
         return JSONObject().put("telas", a).put("total", l.size).put("online", on).put("offline", if (sei) l.size - on else JSONObject.NULL)
