@@ -536,54 +536,46 @@ let notAb=false;
 const ONDE=[['w','Widget'],['t','Conteúdo'],['2','Os dois']];
 const ondeN=(o,a)=>'<div class="d">Onde aparece</div>'+seg(3,ONDE,o.onde||'2',a);
 function resNot(){const r=fontesOk(C).length,m=manuaisOk(C).length;return r||m?[r?r+(r===1?' fonte de RSS':' fontes de RSS'):'',m?m+(m===1?' notícia sua':' notícias suas'):''].filter(Boolean).join(' e '):'Nenhuma notícia ainda'}
-/* O que cada fonte mostra, e o que fazer quando a notícia vem sem foto boa. */
-function galFonte(f){const j=C.noticias.gal.findIndex(g=>g.id===+f.falta);if(j<0)return '';const g=C.noticias.gal[j],a=glA===g.id&&glF===f.id,n=g.fotos.length;
-  return (n||a?'':'<div class="av">Esta galeria está vazia. Sem fotos nela, a notícia aparece só com texto.</div>')+bt(a?'Fechar a galeria':n?'Ver as fotos da galeria ('+n+')':'Adicionar fotos à galeria','gl.aqui:'+f.id,n||a?'':'p','aria-expanded="'+a+'"')+(a?'<div class="e on">'+umaGal(g,j)+'</div>':'')}
-function confFonte(f,i){if(!f.r)return '';const p='noticias.fontes.'+i+'.',b=f.r==='busca',G=C.noticias.gal;
-  return (b?cx('Mostrar notícias sobre',f.q,p+'q','Ex.: lançamentos nos streamings')+'<div class="d">Separe os assuntos com vírgula. Entram as notícias dos últimos 7 dias.</div>':'')+
-    '<label>Notícia sem foto, ou com foto ruim<select class="f" data-ff="'+i+'">'+op('','Mostrar só o texto',f.falta||'')+G.map(g=>op(g.id,'Usar a galeria '+(txt(g.nome)||'sem nome')+(g.fotos.length?'':' (vazia)'),f.falta)).join('')+op('nova','+ Criar uma galeria',f.falta)+op('pula','Pular esta notícia',f.falta)+'</select></label>'+galFonte(f)+
-    (b&&!f.falta?'<div class="d">O Google não manda fotos. Escolha uma galeria para as notícias não ficarem só com texto.</div>':'')+
-    '<details'+(txt(f.so)||txt(f.nao)?' open':'')+'><summary style="font-weight:600;padding:8px 0;cursor:pointer">Filtrar por palavras</summary>'+(b?'':cx('Mostrar só com estas palavras',f.so,p+'so','Em branco = todas'))+cx('Nunca mostrar com estas palavras',f.nao,p+'nao','Ex.: morte, morrer, morreu, assassinato, assassino')+'<div class="d">Separe com vírgula. O filtro olha o título da notícia.</div></details>'}
-/* Galerias de fotos para as notícias. */
-let glA=0,glF=0,PX=null,pxQ='',pxL=[],pxP=0,pxM=false,pxE='',pxV=false,pxB={};
-function cardGal(){const G=C.noticias.gal;
-  return '<h2 style="margin-top:22px" id="gals">Galerias para notícias sem foto</h2><div class="d">Quando a notícia vem sem foto, ou com foto pequena, a TV usa uma destas, com o aviso “Imagem ilustrativa” bem pequeno na lateral.</div>'+
-    G.map((g,i)=>{const a=glA===g.id&&!glF;return '<div class="e'+(a?' on':'')+'"><div class="li"><b style="flex:1;font-size:16px;min-width:0">'+esc(txt(g.nome)||'Galeria sem nome')+'<small style="display:block;font-weight:500;font-size:14px">'+(g.fotos.length?g.fotos.length+(g.fotos.length===1?' foto':' fotos'):'Nenhuma foto ainda')+'</small></b>'+bt(a?'Fechar':'Abrir','gl.ab:'+g.id,'','style="width:88px;min-height:44px;flex:none"')+'</div>'+(a?umaGal(g,i):'')+'</div>'}).join('')+
-    bt('+ Criar galeria','gl.add','',G.length<20?'':'disabled')}
-function umaGal(g,i){const p='noticias.gal.'+i+'.';
-  return cx('Nome da galeria',g.nome,p+'nome','Ex.: Cinema')+cx('Usar também quando o título tiver (opcional)',g.pal,p+'pal','Ex.: filme, cinema, estreia')+
-    (g.fotos.length?'<div class="gf">'+g.fotos.map((f,j)=>'<div><span style="background-image:url(\''+esc(f.u)+'\')"></span>'+bi(X,'gl.tf:'+i+'.'+j,'Remover foto '+(j+1))+'</div>').join('')+'</div>':'')+
-    bt('+ Enviar minhas fotos','gl.env:'+i,g.fotos.length?'':'p',g.fotos.length<40?'':'disabled')+
-    '<h2 style="margin-top:18px;font-size:17px">Procurar fotos no Pexels</h2>'+
-    (!PX?'<div class="d">Consultando…</div>':!PX.chave?semChave('Falta cadastrar a chave do Pexels, um banco de fotos gratuito.'):
-      '<label>O que procurar<input class="f" id="pxQ" value="'+esc(pxQ||txt(g.nome))+'" placeholder="Ex.: cinema" enterkeyhint="search"></label>'+bt(pxV?'Procurando…':'Procurar','px.busca','',pxV?'disabled':'')+'<div class="er" role="alert">'+esc(pxE)+'</div>'+
-      (pxL.length?'<div class="d">Toque nas fotos que quer usar.</div><div class="gf">'+pxL.map((f,j)=>{const t=g.fotos.some(z=>z.px===f.id);return '<button type="button" data-a="px.pega:'+i+'.'+j+'" aria-pressed="'+t+'" aria-label="Foto de '+esc(f.autor)+'"'+(pxB[f.id]?' disabled':'')+'><span style="background-image:url(\''+esc(f.mini)+'\')"></span><small>'+(pxB[f.id]?'Baixando…':t?'✓ Escolhida':esc(f.autor))+'</small></button>'}).join('')+'</div>'+(pxM?bt('Ver mais','px.mais'):'')+'<div class="d">Fotos fornecidas pelo '+lk('https://www.pexels.com','Pexels')+'. O nome do fotógrafo aparece junto do aviso.</div>':''))+
-    '<div style="margin-top:14px">'+bt('Remover esta galeria','gl.tira:'+i,'r')+'</div>'}
-const veFotos=async()=>{try{PX=await pj('/api/fotos')}catch(e){PX={chave:false}}pagNot()};
-async function pxBusca(mais){const e=$('#pxQ');pxQ=e?txt(e.value):pxQ;if(!mais){pxL=[];pxP=0}pxV=true;pxE='';pagNot();
-  try{const r=await api('/api/fotos?q='+encodeURIComponent(pxQ)+'&p='+(pxP+1),{cache:'no-store'}),j=await r.json();if(!r.ok)pxE=j.error;else{pxP++;pxL=pxL.concat(j.fotos.filter(f=>!pxL.some(z=>z.id===f.id)));pxM=j.mais;if(!pxL.length)pxE='Nenhuma foto para “'+pxQ+'”. Tente uma palavra mais simples.'}}catch(x){pxE='Sem conexão com a TV.'}
+/* Cada fonte em um cartão: o que buscar, as fotos de reserva dela e, em Mais opções, o resto. */
+let moA={},pxF=0,PX=null,pxQ='',pxL=[],pxP=0,pxM=false,pxE='',pxV=false,pxB={};
+document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('[data-mo]'))moA[e.target.dataset.mo]=e.target.open},true);
+const assunto1=f=>f.r==='busca'?txt(f.q).split(/[,;\n]/)[0].trim():'';
+function fotosFonte(f,i){const n=f.fotos.length,a=pxF===f.id;
+  return '<h2 class="sp">Fotos para notícia sem imagem'+(n?' ('+n+')':'')+'</h2><div class="d">'+(n?'Entram só quando a notícia vem sem foto ou com foto ruim, com o aviso “Imagem ilustrativa”.':f.r==='busca'?'O Google não manda fotos. Escolha algumas, ou a notícia aparece só com texto.':'Opcional. Sem elas, a notícia sem foto aparece só com texto.')+'</div>'+
+    (n?'<div class="gf">'+f.fotos.map((z,j)=>'<div><span style="background-image:url(\''+esc(z.u)+'\')"></span>'+bi(X,'ff.tira:'+i+'.'+j,'Remover foto '+(j+1))+'</div>').join('')+'</div>':'')+
+    '<div class="g g2">'+bt('+ Minhas fotos','ff.env:'+i,'',n<40?'':'disabled')+bt(a?'Fechar busca':'Procurar fotos','ff.px:'+i,a?'on':'','aria-expanded="'+a+'"')+'</div>'+(a?buscaPx(f,i):'')}
+function buscaPx(f,i){
+  if(!PX)return '<div class="d">Consultando…</div>';if(!PX.chave)return semChave('Falta cadastrar a chave do Pexels, um banco de fotos gratuito.');
+  return '<div class="li" style="margin-top:10px"><input class="f" id="pxQ" style="margin:0;flex:1;min-width:0" value="'+esc(pxQ)+'" placeholder="Ex.: cinema" enterkeyhint="search" aria-label="O que procurar">'+bt(pxV?'…':'Buscar','px.busca:'+i,'','style="width:96px;flex:none"'+(pxV?' disabled':''))+'</div><div class="er" role="alert">'+esc(pxE)+'</div>'+
+    (pxL.length?'<div class="d">Toque nas fotos que quer usar.</div><div class="gf">'+pxL.map((z,j)=>{const t=f.fotos.some(q=>q.px===z.id);return '<button type="button" data-a="px.pega:'+i+'.'+j+'" aria-pressed="'+t+'" aria-label="Foto de '+esc(z.autor)+'"'+(pxB[z.id]?' disabled':'')+'><span style="background-image:url(\''+esc(z.mini)+'\')"></span><small>'+(pxB[z.id]?'Baixando…':t?'✓ Escolhida':esc(z.autor))+'</small></button>'}).join('')+'</div>'+(pxM?bt('Ver mais','px.mais:'+i):'')+'<div class="d">Fotos fornecidas pelo '+lk('https://www.pexels.com','Pexels')+'. O nome do fotógrafo aparece junto do aviso.</div>':'')}
+async function pxAbre(f){if(!PX)try{PX=await pj('/api/fotos')}catch(e){PX={chave:false}}pagNot();if(PX.chave&&pxF===f.id&&pxQ&&!pxL.length)pxBusca()}
+async function pxBusca(mais){const e=$('#pxQ');if(e)pxQ=txt(e.value);if(!mais){pxL=[];pxP=0}pxV=true;pxE='';pagNot();
+  try{const r=await api('/api/fotos?q='+encodeURIComponent(pxQ)+'&p='+(pxP+1),{cache:'no-store'}),j=await r.json();if(!r.ok)pxE=j.error;else{pxP++;pxL=pxL.concat(j.fotos.filter(z=>!pxL.some(q=>q.id===z.id)));pxM=j.mais;if(!pxL.length)pxE='Nenhuma foto para “'+pxQ+'”. Tente uma palavra mais simples.'}}catch(x){pxE='Sem conexão com a TV.'}
   pxV=false;pagNot()}
+function maisFonte(f,i){const p='noticias.fontes.'+i+'.',b=f.r==='busca';
+  return '<details data-mo="'+f.id+'"'+(moA[f.id]?' open':'')+'><summary style="font-weight:600;padding:12px 0 8px;cursor:pointer">Mais opções'+(txt(f.nao)||txt(f.so)||f.pula||(f.onde&&f.onde!=='2')?' (em uso)':'')+'</summary>'+
+    cx('Nunca mostrar com estas palavras',f.nao,p+'nao','Ex.: morte, morrer, morreu, assassinato, assassino')+(b?'':cx('Mostrar só com estas palavras',f.so,p+'so','Em branco = todas'))+'<div class="d">Separe com vírgula. Vale para o título da notícia.</div>'+
+    (f.fotos.length?'':ck(f.pula,'ff.pula:'+i,'Pular notícia sem foto',''))+ondeN(f,'rf.on:'+i)+'</details>'}
 function cardBloq(){const b=C.noticias.bloq;
   return '<h2 style="margin-top:22px">Bloquear notícias pesadas</h2>'+ck(b.on,'bl.on','Bloquear em todas as fontes','Notícias com estas palavras no título não aparecem')+(b.on?cx('Palavras bloqueadas',b.l,'noticias.bloq.l','Separe com vírgula')+bt('Voltar à lista pronta','bl.pad','','style="min-height:44px"')+'<div class="d">Ajuda muito, mas não garante: uma notícia pesada pode usar outra palavra.</div>':'')}
 /* A fonte só busca. Para aparecer, precisa de um item Notícia no conteúdo ou do widget ligado. */
 const notNoCont=()=>[].concat(C.galeria,...C.prog.map(p=>p.itens),C.tema==='dividida'?C.div.q.lado.itens.concat(C.div.q.rod.itens):[]).some(x=>x.t==='noticia'&&x.vis!==false);
 const notNoWid=()=>C.itens.noticias.on||(C.tema==='dividida'&&['lado','rod'].some(k=>quadros(C)[k]&&C.div.q[k].tipo==='noticias'));
 function faltaNot(f){if(f.r!==undefined&&!fontesOk(C).includes(f))return '';if(f.r===undefined&&!txt(f.t))return '';const a=noLugar(f,'t')&&!notNoCont(),b=noLugar(f,'w')&&!notNoWid();if(!a&&!b)return '';
-  const nada=(a||!noLugar(f,'t'))&&(b||!noLugar(f,'w'));
-  return '<div class="av">'+(nada?'<b>Ainda não aparece na TV.</b> ':'')+(a&&b?'Falta colocar a notícia no conteúdo ou ligar o widget.':a?'Falta colocar a notícia no conteúdo.':'O widget de notícias está desligado.')+'</div>'+
-    (a?bt('Colocar no conteúdo','nt.poe',nada?'p':'','style="min-height:44px"'):'')+(b?bt('Ligar o widget','nt.wid',nada&&!a?'p':'','style="min-height:44px"'):'')}
+  if((!a&&noLugar(f,'t'))||(!b&&noLugar(f,'w')))return ''; /* já aparece em um dos lugares */
+  return '<div class="av"><b>Ainda não aparece na TV.</b></div>'+bt('Mostrar na TV',a?'nt.poe':'nt.wid','p')}
 function pagNot(){
   const n=C.noticias,nR=n.fontes.filter(f=>f.r!=='manual').length,nM=n.fontes.length-nR,mv=mover;
   let h='<div class="c" id="cnot">'+tit('Notícias',resNot())+bt(notAb?'Fechar':'Escolher as notícias','nt.ab',notAb?'on':'','aria-expanded="'+notAb+'"');
   if(!notAb){$('#s1n').innerHTML=h+'</div>';return}
   h+='<h2 style="margin-top:18px" id="rsss">Notícias de sites (RSS)</h2>'+n.fontes.map((f,i)=>f.r==='manual'?
       (nR&&n.manuais.length?'<div class="e"><div class="li"><b style="flex:1;font-size:15px">Aqui entra uma notícia sua</b>'+mv('rf',i,n.fontes.length)+(nM>1?bi(X,'rf.tira:'+i,'Remover linha '+(i+1)):'')+'</div></div>':''):
-      '<div class="e"><select class="f" style="margin:0" data-rf="'+i+'" aria-label="Fonte de RSS '+(i+1)+'">'+RSSL.filter(o=>!o[0]||o[0]==='outro'||o[0]==='busca'||o[0]===f.r||(TF&&TF[o[0]])).map(o=>op(o[0],o[1],f.r)).join('')+'</select>'+(f.r==='outro'?cx('Nome da fonte',f.nome,'noticias.fontes.'+i+'.nome','Aparece embaixo do título')+cx('Link do RSS',f.link,'noticias.fontes.'+i+'.link','https://','inputmode="url" autocapitalize="off"'):'')+confFonte(f,i)+'<div data-rfs="'+i+'" role="status">'+fSt(f)+'</div>'+ondeN(f,'rf.on:'+i)+faltaNot(f)+'<div class="li" style="margin-top:8px">'+mv('rf',i,n.fontes.length)+'<span style="flex:1"></span>'+bi(X,'rf.tira:'+i,'Remover fonte '+(i+1))+'</div></div>').join('')+
+      '<div class="e"><select class="f" style="margin:0" data-rf="'+i+'" aria-label="Fonte de RSS '+(i+1)+'">'+RSSL.filter(o=>!o[0]||o[0]==='outro'||o[0]==='busca'||o[0]===f.r||(TF&&TF[o[0]])).map(o=>op(o[0],o[1],f.r)).join('')+'</select>'+(f.r==='outro'?cx('Nome da fonte',f.nome,'noticias.fontes.'+i+'.nome','Aparece embaixo do título')+cx('Link do RSS',f.link,'noticias.fontes.'+i+'.link','https://','inputmode="url" autocapitalize="off"'):'')+(f.r==='busca'?cx('Assuntos',f.q,'noticias.fontes.'+i+'.q','Ex.: lançamentos nos streamings')+'<div class="d">Separe com vírgula. Entram as notícias dos últimos 7 dias.</div>':'')+'<div data-rfs="'+i+'" role="status">'+fSt(f)+'</div>'+faltaNot(f)+(f.r?fotosFonte(f,i)+maisFonte(f,i):'')+'<div class="li" style="margin-top:8px">'+mv('rf',i,n.fontes.length)+'<span style="flex:1"></span>'+bi(X,'rf.tira:'+i,'Remover fonte '+(i+1))+'</div></div>').join('')+
     '<div class="g">'+bt('+ Fonte de RSS','rf.add','',nR<10?'':'disabled')+'</div><div class="d" id="tfs" role="status">'+tfSt()+'</div><div class="d">Dica: para achar outros sites, busque feeds populares no '+lk('https://feeder.co/discover/brazil','Feeder.co')+' ou no '+lk('https://www.inoreader.com/pt/rss-feed-finder','Inoreader')+'. Copie o link do RSS, toque em + Fonte de RSS, escolha Outra fonte e cole.</div>'+
     (nR>1||(nR&&n.manuais.length)?'<div class="d">A TV mostra uma de cada, nesta ordem.'+(nR&&n.manuais.length?' Para as suas aparecerem mais vezes, <button type="button" class="lk" data-a="rf.man"'+(n.fontes.length<20?'':' disabled')+'>coloque em mais um lugar</button>.':'')+'</div>':'')+
     (n.fontes.some(f=>f.r&&!/^(manual|ultimas|economia|esportes)$/.test(f.r))?'<div class="d">Confira se a fonte permite usar as notícias no seu negócio.</div>':'')+
     (nR?'<label>A mesma notícia pode voltar depois de<select class="f" data-nn="noticias.volta">'+[[.5,'30 minutos'],[1,'1 hora'],[6,'6 horas'],[12,'12 horas'],[24,'24 horas'],[0,'Nunca']].map(o=>op(o[0],o[1],n.volta)).join('')+'</select></label><div class="d">As novas passam primeiro. Se todas já passaram há pouco, a TV segue com as fotos e os vídeos.</div>':'');
-  h+=cardGal()+cardBloq();
+  h+=cardBloq();
   h+='<h2 style="margin-top:22px" id="mans">Minhas notícias</h2>'+n.manuais.map((m,i)=>'<div class="e"><input class="f" style="margin:0" data-p="noticias.manuais.'+i+'.t" value="'+esc(m.t)+'" placeholder="Título da notícia" aria-label="Título da notícia"><div class="li">'+(m.img?'<span class="m" style="background-image:url(\''+esc(m.img)+'\')"></span>':'')+bt(m.img?'Remover imagem':'Enviar imagem','n.img:'+i,'','style="min-height:44px"')+mv('n',i,n.manuais.length)+bi(X,'n.tira:'+i,'Remover notícia')+'</div>'+cx('Link da notícia completa (opcional)',m.l||'','noticias.manuais.'+i+'.l','Para o QR Code. https://','inputmode="url" autocapitalize="off"')+ondeN(m,'n.on:'+i)+faltaNot(m)+'</div>').join('')+bt('+ Escrever uma notícia','n.add')+'<div class="d">As suas continuam passando em rodízio.</div>';
   $('#s1n').innerHTML=h+'</div>';
 }
@@ -709,7 +701,7 @@ async function tlVe(){clearTimeout(tlT);const v=()=>!document.hidden&&($('#a6').
 const vistoTx=s=>s<0?'':s<90?'Vista agora há pouco':s<5400?'Vista há '+Math.round(s/60)+' min':s<172800?'Vista há '+Math.round(s/3600)+' h':'Vista há '+Math.round(s/86400)+' dias';
 const FAZ={home:'Na tela inicial',show:'Passando a propaganda',vivo:'Ao vivo',app:'Com outro app aberto'};
 let ptT=0;
-const PARTES=[['galeria','Conteúdo e tema','Fotos, vídeos, horários programados e telas divididas'],['itens','Widgets, logotipo e cores','Com as posições e o dólar'],['qrs','QR codes','Todos'],['noticias','Notícias','Fontes, galerias e notícias suas'],['nuvem','Pasta na nuvem','Link e chave'],['ag','Logotipo e imagem da agência','Da tela inicial'],['auto','Ao vivo, Instagram e chaves','Contas e ajustes das lives']];
+const PARTES=[['galeria','Conteúdo e tema','Fotos, vídeos, horários programados e telas divididas'],['itens','Widgets, logotipo e cores','Com as posições e o dólar'],['qrs','QR codes','Todos'],['noticias','Notícias','Fontes, fotos e notícias suas'],['nuvem','Pasta na nuvem','Link e chave'],['ag','Logotipo e imagem da agência','Da tela inicial'],['auto','Ao vivo, Instagram e chaves','Contas e ajustes das lives']];
 /* Uma lista só. Cada tela tem Abrir painel e Opções: nome, conteúdo (próprio ou igual a esta), copiar e remover. Na desta TV ficam o PIN e o Telegram. */
 let cpT='',cpTodas=false;
 const segueEsta=id=>SG.seguidores.find(z=>z.id===id);
@@ -1137,17 +1129,17 @@ const AC={
   'g.dt':v=>{const p=String(v).split(':');C.galeria[+p[0]].dt=p[1];pag1();return 1},'d.dt':v=>{const p=v.split(':'),q=dq(p[0]);q[0][q[1]].dt=p[1];refaz(q[2]);return 1},
   'g.qrn':i=>{const x=C.galeria[i];x.qrN=!x.qrN;pag1();return 1},
   'd.qrn':v=>{const q=dq(v),x=q[0][q[1]];x.qrN=!x.qrN;refaz(q[2]);return 1},
-  'gl.add':()=>{const g={id:novoId(),nome:'',pal:'',fotos:[]};C.noticias.gal.push(g);glA=g.id;glF=0;pxL=[];pxQ='';pxE='';pagNot();if(!PX)veFotos()},'gl.aqui':id=>{const f=C.noticias.fontes.find(z=>z.id===+id),a=glA===+f.falta&&glF===f.id;glA=a?0:+f.falta;glF=a?0:f.id;pxL=[];pxQ='';pxE='';pagNot();if(!PX)veFotos();return 2},'gl.ab':id=>{glA=glA===+id&&!glF?0:+id;glF=0;pxL=[];pxQ='';pxE='';pagNot();if(!PX)veFotos();return 2},
-  'gl.tira':i=>{if(!confirm('Remover esta galeria e as fotos dela?'))return 2;const g=C.noticias.gal[i];C.noticias.gal.splice(i,1);C.noticias.fontes.forEach(f=>{if(+f.falta===g.id)f.falta=''});pag3();pag1()},'gl.tf':v=>{const [i,j]=String(v).split('.');C.noticias.gal[+i].fotos.splice(+j,1);pag3();pag1()},
-  'gl.env':i=>{const g=C.noticias.gal[i];escolhe('image/*',true,async l=>{for(let k=0;k<l.length&&g.fotos.length<40;k++){const t='Enviando foto '+(k+1)+' de '+l.length+'…';barra(t,.1);const r=await reduz(l[k],1920,'image/jpeg',.86);g.fotos.push({u:await sobe(r.b,'gal','jpg',t),c:''});mudou();pagNot()}pag1()});return 2},
+  'ff.env':i=>{const f=C.noticias.fontes[i];escolhe('image/*',true,async l=>{for(let k=0;k<l.length&&f.fotos.length<40;k++){const t='Enviando foto '+(k+1)+' de '+l.length+'…';barra(t,.1);const r=await reduz(l[k],1920,'image/jpeg',.86);f.fotos.push({u:await sobe(r.b,'gal','jpg',t),c:''});mudou();pagNot()}pag1()});return 2},
+  'ff.tira':v=>{const [i,j]=String(v).split('.');C.noticias.fontes[+i].fotos.splice(+j,1);pag3();pag1()},'ff.pula':i=>{const f=C.noticias.fontes[i];f.pula=!f.pula;pag3();pag1()},
+  'ff.px':i=>{const f=C.noticias.fontes[i];if(pxF===f.id){pxF=0;pagNot();return 2}pxF=f.id;pxQ=assunto1(f);pxL=[];pxE='';pagNot();pxAbre(f);return 2},
   'px.chave':()=>{const k=txt($('#k-pexels').value);if(!k){$('#pxk').textContent='Cole a chave primeiro.';return 2}$('#pxk').textContent='Conferindo…';envia('/api/fotos/chave',{chave:k}).then(async r=>{if(!r.ok){$('#pxk').textContent=(await r.json()).error;return}ed={};PX={chave:true};document.activeElement.blur();pag4();pagNot()}).catch(()=>{});return 2},
   'px.busca':()=>{pxBusca();return 2},'px.mais':()=>{pxBusca(true);return 2},
-  'px.pega':v=>{const [i,j]=String(v).split('.'),g=C.noticias.gal[+i],f=pxL[+j],k=g.fotos.findIndex(z=>z.px===f.id);if(k>=0){g.fotos.splice(k,1);pag3();pag1();return}if(g.fotos.length>=40){alert('Cada galeria aceita até 40 fotos.');return 2}
+  'px.pega':v=>{const [i,j]=String(v).split('.'),g=C.noticias.fontes[+i],f=pxL[+j],k=g.fotos.findIndex(z=>z.px===f.id);if(k>=0){g.fotos.splice(k,1);pag3();pag1();return}if(g.fotos.length>=40){alert('Cada fonte aceita até 40 fotos.');return 2}
     pxB[f.id]=1;pagNot();envia('/api/fotos/pega',{url:f.url}).then(async r=>{const o=await r.json();delete pxB[f.id];if(!r.ok)pxE=o.error;else{g.fotos.push({u:o.url,c:f.autor+' / Pexels',px:f.id});mudou();pag1()}pagNot()}).catch(()=>{delete pxB[f.id];pagNot()});return 2},
   'bl.on':()=>{C.noticias.bloq.on=!C.noticias.bloq.on;pag3();pag1()},'bl.pad':()=>{C.noticias.bloq.l=PESADAS;pag3();pag1()},
   'nt.poe':()=>{const r=poeItem('noticia');pagNot();return r},'nt.wid':()=>{liga('noticias');pag2();pag3();if(!C.itens.noticias.on)alert(aviso.noticias||'Não há posição livre. Mude ou desligue outro widget.')},
   'rf.novo':()=>{noticia(1);$$('[data-rfs]').forEach(e=>{const f=C.noticias.fontes[+e.dataset.rfs];if(f){e._h='';e.innerHTML=fSt(f)}});return 2},
-  'rf.add':()=>{const l=C.noticias.fontes;let j=l.length;while(j&&l[j-1].r==='manual')j--;l.splice(j,0,{id:novoId(),r:'',nome:'',link:'',onde:'2'});pag3()},'rf.man':()=>{C.noticias.fontes.push({id:novoId(),r:'manual'});pag3();pag1()},
+  'rf.add':()=>{const l=C.noticias.fontes;let j=l.length;while(j&&l[j-1].r==='manual')j--;l.splice(j,0,{id:novoId(),r:'',nome:'',link:'',onde:'2',fotos:[]});if(!notNoCont()&&!notNoWid())poeItem('noticia');pag3();pag1()},'rf.man':()=>{C.noticias.fontes.push({id:novoId(),r:'manual'});pag3();pag1()},
   'rf.sobe':i=>{troca(C.noticias.fontes,i,-1);pag3();pag1()},'rf.desce':i=>{troca(C.noticias.fontes,i,1);pag3();pag1()},'tf.ve':()=>{testaF();return 2},'rf.tira':i=>{C.noticias.fontes.splice(i,1);pag3();pag1();noticia()},
   'ir.not':()=>{notAb=true;pagNot();vivo();if(!TF)testaF();$('[data-aba="1"]').click();const e=$('#cnot');scrollTo(0,e.getBoundingClientRect().top+scrollY-($('#cab').offsetHeight||0)-12);return 2},'nt.ab':()=>{notAb=!notAb;pagNot();vivo();if(notAb&&!TF)testaF();return 2},
   'rf.on':v=>{const p=v.split(':');C.noticias.fontes[+p[0]].onde=p[1];pag3();pag1()},'n.on':v=>{const p=v.split(':');C.noticias.manuais[+p[0]].onde=p[1];pag3();pag1()},
@@ -1228,7 +1220,6 @@ addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(d.n){grava(d.n,+t.value);sel=C.galeria[+d.n.split('.')[1]].id;pag1();estados();mudou(true)}
   else if(d.nn){grava(d.nn,+t.value);if(d.nn==='musica.cada')pagMus();mudou()}
   else if(d.t){grava(d.t,t.value);mudou(d.t==='trans')}
-  else if(d.ff!==undefined){const f=C.noticias.fontes[+d.ff];if(t.value==='nova'){const nome=f.r==='busca'?txt(f.q).split(',')[0].slice(0,40):nomeFonte(f);let g=C.noticias.gal.find(z=>!z.fotos.length&&simples(z.nome)===simples(nome));if(!g){g={id:novoId(),nome,pal:'',fotos:[]};C.noticias.gal.push(g)}f.falta=g.id;glA=g.id;glF=f.id;pxL=[];pxQ='';if(!PX)veFotos()}else{f.falta=t.value==='pula'?'pula':+t.value||'';if(glF===f.id)glA=glF=0}pag3();pag1();mudou()}
   else if(d.rf!==undefined){C.noticias.fontes[+d.rf].r=t.value;pag3();pag1();mudou();noticia()}
   else if(d.qt!==undefined){const q=C.qrs[+d.qt],a=q.tipo;q.tipo=t.value;if(!q.t||q.t===a)q.t=t.value==='Outro'?'':t.value;pag3();pag1();mudou()}
   else if(d.igq){C.posts.qtd=+t.value;mudou(true);setTimeout(()=>AC['p.agora'](),1200)}
@@ -1255,7 +1246,7 @@ async function noticia(dn){NOT=null;if(!fontesOk(C).length)return;await new Prom
 function botaoRoda(){$('#rodar').textContent=roda?'Parar':'Rodar conteúdo'}
 $('#rodar').onclick=()=>{roda=!roda;botaoRoda();previa(true)};
 async function novidade(){try{ST.v=(await(await api('/api/version')).json()).v;UP=await pj('/api/atualiza?entrou=1');if(UP.nova){$('#nova').style.display='block';$('#nova').textContent='Há uma versão nova do app ('+UP.nova+'). Veja em Ajustes, Atualização.'}}catch(e){}if(!aj)pag4()}
-function ids(){[].concat(C.galeria,C.qrs,C.noticias.manuais,C.noticias.fontes,C.noticias.gal,C.apps||[],C.div.q.lado.itens,C.div.q.rod.itens,C.prog,...C.prog.map(p=>p.itens),C.musica.listas.spotify,C.musica.listas.sc).forEach(x=>{if(x.id>ultId)ultId=x.id})}
+function ids(){[].concat(C.galeria,C.qrs,C.noticias.manuais,C.noticias.fontes,C.apps||[],C.div.q.lado.itens,C.div.q.rod.itens,C.prog,...C.prog.map(p=>p.itens),C.musica.listas.spotify,C.musica.listas.sc).forEach(x=>{if(x.id>ultId)ultId=x.id})}
 async function abre(){
   try{await estadoTv();const rc=await api('/api/config',{cache:'no-store'}),t=await rc.json();REV=rc.headers.get('X-Rev')||'';C=padrao(t);ids();
     try{PO=await pj('/api/posts');LV=await pj('/api/live')}catch(e){}

@@ -90,14 +90,15 @@ function padrao(c){
     nt.fontes.forEach(function(f){if(f.r!=='manual'&&!f.onde)f.onde=ond('rss','manual')});nt.manuais.forEach(function(m){if(!m.onde)m.onde=ond('manual','rss')})}
   delete nt.modo;delete nt.rep;if(typeof nt.volta!=='number')nt.volta=1; /* horas até a mesma notícia poder voltar; 0 = nunca */
   nt.cada=+nt.cada||60;
-  /* Galerias: fotos que entram quando a notícia vem sem foto ou com foto ruim. bloq: palavras que tiram a notícia da TV. */
-  nt.gal=(nt.gal||[]).filter(function(g){return g&&g.id});nt.gal.forEach(function(g){g.fotos=g.fotos||[]});
-  /* Galerias vazias com o mesmo nome viram uma só (na 1.22 dava para criar várias sem perceber). */
-  nt.gal=nt.gal.filter(function(g,i){if(g.fotos.length)return true;
-    var o=nt.gal.filter(function(z,j){return j!==i&&simples(z.nome)===simples(g.nome)&&(z.fotos.length||j<i)}).sort(function(a,b){return b.fotos.length-a.fotos.length})[0];
-    if(!o)return true;nt.fontes.forEach(function(f){if(+f.falta===g.id)f.falta=o.id});return false});
+  /* Fotos de reserva: ficam na própria fonte e entram quando a notícia vem sem foto ou com foto ruim. bloq: palavras que tiram a notícia da TV. */
+  if(nt.gal){ /* na 1.22 as fotos ficavam em galerias separadas: vão para a fonte que usava, e nenhuma se perde */
+    var so=nt.gal.filter(function(g){return g&&(g.fotos||[]).length}),rs=nt.fontes.filter(function(f){return f.r!=='manual'});
+    rs.forEach(function(f){var g=so.filter(function(g){return g.id===+f.falta})[0];if(f.falta==='pula')f.pula=true;if(g&&!f.fotos){f.fotos=g.fotos.slice();g.usada=1}});
+    so.forEach(function(g){if(g.usada)return;var f=rs.filter(function(f){return !(f.fotos||[]).length})[0]||rs[0];if(f)f.fotos=(f.fotos||[]).concat(g.fotos)});
+    if(rs.length||!so.length)delete nt.gal;nt.fontes.forEach(function(f){delete f.falta});
+  }
+  nt.fontes.forEach(function(f){if(f.r!=='manual'&&!f.fotos)f.fotos=[]});
   nt.bloq=Object.assign({on:false,l:PESADAS},nt.bloq||{});
-  nt.fontes.forEach(function(f){if(f.falta&&f.falta!=='pula'&&!nt.gal.some(function(g){return g.id===+f.falta}))f.falta=''});
   return c;
 }
 function ehV(c){return c.orient!=='h'}
@@ -132,21 +133,17 @@ function alterna(ls){
 /* Uma fila por linha da lista, na ordem do painel. g: o lugar (w ou t). so: uma notícia manual fixa. */
 /* Fotos que não serviram nesta TV (pequenas ou fora do ar), até a próxima leitura das notícias. */
 var RUIM={};
-/* A foto de reserva: a galeria com palavra do título; se não houver, a da fonte. A mesma notícia fica sempre com a mesma foto. */
-function reservaNot(c,f,t){
-  if(!f.falta||f.falta==='pula')return null;
-  var l=c.noticias.gal.filter(function(g){return g.fotos.length}),g=l.filter(function(g){return temPalavra(t,palavras(g.pal))})[0]||l.filter(function(g){return g.id===+f.falta})[0];
-  if(!g)return null;var h=parseInt(chaveNot(t).slice(-6),36)||0;return g.fotos[h%g.fotos.length];
-}
+/* A foto de reserva da fonte. A mesma notícia fica sempre com a mesma foto. */
+function reservaNot(f,t){var l=f.fotos||[],h=parseInt(chaveNot(t).slice(-6),36)||0;return l.length?l[h%l.length]:null}
 /* O que esta fonte põe na TV: sem as palavras barradas e com a foto resolvida. */
 function daFonte(c,f,g,rss){
   var so=f.r==='busca'?[]:palavras(f.so),nao=palavras(f.nao).concat(c.noticias.bloq.on?palavras(c.noticias.bloq.l):[]),vezes={},r=[];
   (rss||[]).forEach(function(x){if(x.img)vezes[x.img]=(vezes[x.img]||0)+1});
   (rss||[]).forEach(function(x){
     /* A TV ainda está abrindo a matéria para buscar a foto: espera, em vez de trocar pela galeria. */
-    if(x.o!==f.id||(x.pend&&f.falta)||(so.length&&!temPalavra(x.t,so))||(nao.length&&temPalavra(x.t,nao)))return;
-    var i=x.img&&vezes[x.img]<3&&!(RUIM[x.img]&&g==='t')?x.img:'',rs=reservaNot(c,f,x.t),n={k:chaveNot(x.t),k2:x.l?chaveNot(x.l.replace(/[?#].*$/,'')):'',t:x.t,img:i||(rs?rs.u:''),f:x.s||nomeFonte(f),l:x.l||''};
-    if(!i&&f.falta==='pula')return;if(f.falta==='pula')n.pula=1;if(rs){n.rs=rs;if(!i)n.il=1}r.push(n)});
+    if(x.o!==f.id||(x.pend&&(f.pula||(f.fotos||[]).length))||(so.length&&!temPalavra(x.t,so))||(nao.length&&temPalavra(x.t,nao)))return;
+    var i=x.img&&vezes[x.img]<3&&!(RUIM[x.img]&&g==='t')?x.img:'',rs=reservaNot(f,x.t),n={k:chaveNot(x.t),k2:x.l?chaveNot(x.l.replace(/[?#].*$/,'')):'',t:x.t,img:i||(rs?rs.u:''),f:x.s||nomeFonte(f),l:x.l||''};
+    if(!i&&!rs&&f.pula)return;if(f.pula&&!rs)n.pula=1;if(rs){n.rs=rs;if(!i)n.il=1}r.push(n)});
   return r;
 }
 function legendaIl(n){return 'Imagem ilustrativa'+(n.rs&&txt(n.rs.c)?': '+txt(n.rs.c):'')}
