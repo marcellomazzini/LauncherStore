@@ -211,8 +211,9 @@ async function testaF(){if(tfV)return;tfV=true;troca1('#tfs',tfSt());try{TF=awai
   const vai=()=>{const a=document.activeElement;if(a&&a.matches('#s3 input,#s3 select,#s1n input,#s1n select'))setTimeout(vai,1500);else pag3()};vai()}
 /* "Mostrou 3 de 30": a conta vem da TV. */
 let CN=null;
+const palavrasQ=f=>txt(f.q).split(/[,;\n]/).map(txt).filter(Boolean).map(x=>/ /.test(x)?'('+x+')':x).join(' OR ')+' when:7d';
 const fSt=f=>{
-  const e=NOT&&(NOT.fontes||[]).find(z=>z.id===f.id);if(!fontesOk(C).includes(f))return '';if(!NOT)return '<div class="d">Consultando…</div>';if(!e)return '';if(e.erro)return '<div class="er">'+esc(e.erro)+'</div>';
+  const e=NOT&&(NOT.fontes||[]).find(z=>z.id===f.id);if(!fontesOk(C).includes(f))return '';if(!NOT)return '<div class="d">Consultando…</div>';if(!e)return '';if(e.erro)return '<div class="er">'+esc(e.erro)+'</div>'+bt('Tentar de novo','rf.novo','','style="min-height:44px"')+(f.r==='busca'?'<div class="d">'+lk('https://news.google.com/search?q='+encodeURIComponent(palavrasQ(f))+'&hl=pt-BR&gl=BR&ceid=BR:pt-419','Ver esta busca no Google Notícias')+'. Se aparecer notícia aí e não aqui, é a TV que está sendo recusada.</div>':'');
   const c=CN&&(CN.fontes||[]).find(z=>z.id===f.id&&z.n>0),h=C.noticias.volta;if(!c)return '<div class="d">'+e.n+(e.n===1?' notícia':' notícias')+' na lista</div>';
   const per=!h?'':h<1?' nos últimos 30 minutos':h===1?' na última hora':' nas últimas '+h+' horas',fim=c.p>=c.n;
   return '<div class="d"><b>Mostrou '+c.p+' de '+c.n+'</b>'+per+'</div><div class="pg" role="img" aria-label="'+c.p+' de '+c.n+'"><i style="width:'+Math.round(c.p/c.n*100)+'%"></i></div>'+
@@ -533,16 +534,18 @@ const ONDE=[['w','Widget'],['t','Conteúdo'],['2','Os dois']];
 const ondeN=(o,a)=>'<div class="d">Onde aparece</div>'+seg(3,ONDE,o.onde||'2',a);
 function resNot(){const r=fontesOk(C).length,m=manuaisOk(C).length;return r||m?[r?r+(r===1?' fonte de RSS':' fontes de RSS'):'',m?m+(m===1?' notícia sua':' notícias suas'):''].filter(Boolean).join(' e '):'Nenhuma notícia ainda'}
 /* O que cada fonte mostra, e o que fazer quando a notícia vem sem foto boa. */
+function galFonte(f){const j=C.noticias.gal.findIndex(g=>g.id===+f.falta);if(j<0)return '';const g=C.noticias.gal[j],a=glA===g.id&&glF===f.id,n=g.fotos.length;
+  return (n||a?'':'<div class="av">Esta galeria está vazia. Sem fotos nela, a notícia aparece só com texto.</div>')+bt(a?'Fechar a galeria':n?'Ver as fotos da galeria ('+n+')':'Adicionar fotos à galeria','gl.aqui:'+f.id,n||a?'':'p','aria-expanded="'+a+'"')+(a?'<div class="e on">'+umaGal(g,j)+'</div>':'')}
 function confFonte(f,i){if(!f.r)return '';const p='noticias.fontes.'+i+'.',b=f.r==='busca',G=C.noticias.gal;
   return (b?cx('Mostrar notícias sobre',f.q,p+'q','Ex.: lançamentos nos streamings')+'<div class="d">Separe os assuntos com vírgula. Entram as notícias dos últimos 7 dias.</div>':'')+
-    '<label>Notícia sem foto, ou com foto ruim<select class="f" data-ff="'+i+'">'+op('','Mostrar só o texto',f.falta||'')+G.map(g=>op(g.id,'Usar a galeria '+(txt(g.nome)||'sem nome')+(g.fotos.length?'':' (vazia)'),f.falta)).join('')+op('nova','+ Criar uma galeria',f.falta)+op('pula','Pular esta notícia',f.falta)+'</select></label>'+
+    '<label>Notícia sem foto, ou com foto ruim<select class="f" data-ff="'+i+'">'+op('','Mostrar só o texto',f.falta||'')+G.map(g=>op(g.id,'Usar a galeria '+(txt(g.nome)||'sem nome')+(g.fotos.length?'':' (vazia)'),f.falta)).join('')+op('nova','+ Criar uma galeria',f.falta)+op('pula','Pular esta notícia',f.falta)+'</select></label>'+galFonte(f)+
     (b&&!f.falta?'<div class="d">O Google não manda fotos. Escolha uma galeria para as notícias não ficarem só com texto.</div>':'')+
     '<details'+(txt(f.so)||txt(f.nao)?' open':'')+'><summary style="font-weight:600;padding:8px 0;cursor:pointer">Filtrar por palavras</summary>'+(b?'':cx('Mostrar só com estas palavras',f.so,p+'so','Em branco = todas'))+cx('Nunca mostrar com estas palavras',f.nao,p+'nao','Ex.: morte, morrer, morreu, assassinato, assassino')+'<div class="d">Separe com vírgula. O filtro olha o título da notícia.</div></details>'}
 /* Galerias de fotos para as notícias. */
-let glA=0,PX=null,pxQ='',pxL=[],pxP=0,pxM=false,pxE='',pxV=false,pxB={};
+let glA=0,glF=0,PX=null,pxQ='',pxL=[],pxP=0,pxM=false,pxE='',pxV=false,pxB={};
 function cardGal(){const G=C.noticias.gal;
   return '<h2 style="margin-top:22px" id="gals">Galerias para notícias sem foto</h2><div class="d">Quando a notícia vem sem foto, ou com foto pequena, a TV usa uma destas, com o aviso “Imagem ilustrativa” bem pequeno na lateral.</div>'+
-    G.map((g,i)=>{const a=glA===g.id;return '<div class="e'+(a?' on':'')+'"><div class="li"><b style="flex:1;font-size:16px;min-width:0">'+esc(txt(g.nome)||'Galeria sem nome')+'<small style="display:block;font-weight:500;font-size:14px">'+(g.fotos.length?g.fotos.length+(g.fotos.length===1?' foto':' fotos'):'Nenhuma foto ainda')+'</small></b>'+bt(a?'Fechar':'Abrir','gl.ab:'+g.id,'','style="width:88px;min-height:44px;flex:none"')+'</div>'+(a?umaGal(g,i):'')+'</div>'}).join('')+
+    G.map((g,i)=>{const a=glA===g.id&&!glF;return '<div class="e'+(a?' on':'')+'"><div class="li"><b style="flex:1;font-size:16px;min-width:0">'+esc(txt(g.nome)||'Galeria sem nome')+'<small style="display:block;font-weight:500;font-size:14px">'+(g.fotos.length?g.fotos.length+(g.fotos.length===1?' foto':' fotos'):'Nenhuma foto ainda')+'</small></b>'+bt(a?'Fechar':'Abrir','gl.ab:'+g.id,'','style="width:88px;min-height:44px;flex:none"')+'</div>'+(a?umaGal(g,i):'')+'</div>'}).join('')+
     bt('+ Criar galeria','gl.add','',G.length<20?'':'disabled')}
 function umaGal(g,i){const p='noticias.gal.'+i+'.';
   return cx('Nome da galeria',g.nome,p+'nome','Ex.: Cinema')+cx('Usar também quando o título tiver (opcional)',g.pal,p+'pal','Ex.: filme, cinema, estreia')+
@@ -1124,7 +1127,7 @@ const AC={
   'g.dt':v=>{const p=String(v).split(':');C.galeria[+p[0]].dt=p[1];pag1();return 1},'d.dt':v=>{const p=v.split(':'),q=dq(p[0]);q[0][q[1]].dt=p[1];refaz(q[2]);return 1},
   'g.qrn':i=>{const x=C.galeria[i];x.qrN=!x.qrN;pag1();return 1},
   'd.qrn':v=>{const q=dq(v),x=q[0][q[1]];x.qrN=!x.qrN;refaz(q[2]);return 1},
-  'gl.add':()=>{const g={id:novoId(),nome:'',pal:'',fotos:[]};C.noticias.gal.push(g);glA=g.id;pxL=[];pxQ='';pxE='';pagNot();if(!PX)veFotos()},'gl.ab':id=>{glA=glA===+id?0:+id;pxL=[];pxQ='';pxE='';pagNot();if(!PX)veFotos();return 2},
+  'gl.add':()=>{const g={id:novoId(),nome:'',pal:'',fotos:[]};C.noticias.gal.push(g);glA=g.id;glF=0;pxL=[];pxQ='';pxE='';pagNot();if(!PX)veFotos()},'gl.aqui':id=>{const f=C.noticias.fontes.find(z=>z.id===+id),a=glA===+f.falta&&glF===f.id;glA=a?0:+f.falta;glF=a?0:f.id;pxL=[];pxQ='';pxE='';pagNot();if(!PX)veFotos();return 2},'gl.ab':id=>{glA=glA===+id&&!glF?0:+id;glF=0;pxL=[];pxQ='';pxE='';pagNot();if(!PX)veFotos();return 2},
   'gl.tira':i=>{if(!confirm('Remover esta galeria e as fotos dela?'))return 2;const g=C.noticias.gal[i];C.noticias.gal.splice(i,1);C.noticias.fontes.forEach(f=>{if(+f.falta===g.id)f.falta=''});pag3();pag1()},'gl.tf':v=>{const [i,j]=String(v).split('.');C.noticias.gal[+i].fotos.splice(+j,1);pag3();pag1()},
   'gl.env':i=>{const g=C.noticias.gal[i];escolhe('image/*',true,async l=>{for(let k=0;k<l.length&&g.fotos.length<40;k++){const t='Enviando foto '+(k+1)+' de '+l.length+'…';barra(t,.1);const r=await reduz(l[k],1920,'image/jpeg',.86);g.fotos.push({u:await sobe(r.b,'gal','jpg',t),c:''});mudou();pagNot()}pag1()});return 2},
   'px.chave':()=>{const k=txt($('#k-pexels').value);if(!k){$('#pxk').textContent='Cole a chave primeiro.';return 2}$('#pxk').textContent='Conferindo…';envia('/api/fotos/chave',{chave:k}).then(async r=>{if(!r.ok){$('#pxk').textContent=(await r.json()).error;return}ed={};PX={chave:true};document.activeElement.blur();pag4();pagNot()}).catch(()=>{});return 2},
@@ -1132,6 +1135,7 @@ const AC={
   'px.pega':v=>{const [i,j]=String(v).split('.'),g=C.noticias.gal[+i],f=pxL[+j],k=g.fotos.findIndex(z=>z.px===f.id);if(k>=0){g.fotos.splice(k,1);pag3();pag1();return}if(g.fotos.length>=40){alert('Cada galeria aceita até 40 fotos.');return 2}
     pxB[f.id]=1;pagNot();envia('/api/fotos/pega',{url:f.url}).then(async r=>{const o=await r.json();delete pxB[f.id];if(!r.ok)pxE=o.error;else{g.fotos.push({u:o.url,c:f.autor+' / Pexels',px:f.id});mudou();pag1()}pagNot()}).catch(()=>{delete pxB[f.id];pagNot()});return 2},
   'bl.on':()=>{C.noticias.bloq.on=!C.noticias.bloq.on;pag3();pag1()},'bl.pad':()=>{C.noticias.bloq.l=PESADAS;pag3();pag1()},
+  'rf.novo':()=>{noticia(1);$$('[data-rfs]').forEach(e=>{const f=C.noticias.fontes[+e.dataset.rfs];if(f){e._h='';e.innerHTML=fSt(f)}});return 2},
   'rf.add':()=>{const l=C.noticias.fontes;let j=l.length;while(j&&l[j-1].r==='manual')j--;l.splice(j,0,{id:novoId(),r:'',nome:'',link:'',onde:'2'});pag3()},'rf.man':()=>{C.noticias.fontes.push({id:novoId(),r:'manual'});pag3();pag1()},
   'rf.sobe':i=>{troca(C.noticias.fontes,i,-1);pag3();pag1()},'rf.desce':i=>{troca(C.noticias.fontes,i,1);pag3();pag1()},'tf.ve':()=>{testaF();return 2},'rf.tira':i=>{C.noticias.fontes.splice(i,1);pag3();pag1();noticia()},
   'ir.not':()=>{notAb=true;pagNot();vivo();if(!TF)testaF();$('[data-aba="1"]').click();const e=$('#cnot');scrollTo(0,e.getBoundingClientRect().top+scrollY-($('#cab').offsetHeight||0)-12);return 2},'nt.ab':()=>{notAb=!notAb;pagNot();vivo();if(notAb&&!TF)testaF();return 2},
@@ -1213,7 +1217,7 @@ addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(d.n){grava(d.n,+t.value);sel=C.galeria[+d.n.split('.')[1]].id;pag1();estados();mudou(true)}
   else if(d.nn){grava(d.nn,+t.value);if(d.nn==='musica.cada')pagMus();mudou()}
   else if(d.t){grava(d.t,t.value);mudou(d.t==='trans')}
-  else if(d.ff!==undefined){const f=C.noticias.fontes[+d.ff];if(t.value==='nova'){const g={id:novoId(),nome:f.r==='busca'?txt(f.q).split(',')[0].slice(0,40):nomeFonte(f),pal:'',fotos:[]};C.noticias.gal.push(g);f.falta=g.id;glA=g.id;pxL=[];pxQ='';if(!PX)veFotos()}else f.falta=t.value==='pula'?'pula':+t.value||'';pag3();pag1();mudou()}
+  else if(d.ff!==undefined){const f=C.noticias.fontes[+d.ff];if(t.value==='nova'){const nome=f.r==='busca'?txt(f.q).split(',')[0].slice(0,40):nomeFonte(f);let g=C.noticias.gal.find(z=>!z.fotos.length&&simples(z.nome)===simples(nome));if(!g){g={id:novoId(),nome,pal:'',fotos:[]};C.noticias.gal.push(g)}f.falta=g.id;glA=g.id;glF=f.id;pxL=[];pxQ='';if(!PX)veFotos()}else{f.falta=t.value==='pula'?'pula':+t.value||'';if(glF===f.id)glA=glF=0}pag3();pag1();mudou()}
   else if(d.rf!==undefined){C.noticias.fontes[+d.rf].r=t.value;pag3();pag1();mudou();noticia()}
   else if(d.qt!==undefined){const q=C.qrs[+d.qt],a=q.tipo;q.tipo=t.value;if(!q.t||q.t===a)q.t=t.value==='Outro'?'':t.value;pag3();pag1();mudou()}
   else if(d.igq){C.posts.qtd=+t.value;mudou(true);setTimeout(()=>AC['p.agora'](),1200)}
@@ -1236,7 +1240,7 @@ async function examina(){
   examinando=false;if(mudei){if(!digita()){pag1();pagProg()}mudou()}}
 async function espaco(){try{ESP=await(await api('/api/espaco')).json();if(!document.activeElement.matches('#s1 input,#s2b input'))pag1();if(aj==='atual')manutJa()}catch(e){}}
 async function climaSt(){if(!txt(C.cidade))return;try{CLI=await(await api('/api/clima',{cache:'no-store'})).json();estados();previa(true);if(!digita()){pag1();pagProg()}}catch(e){}}
-async function noticia(){NOT=null;if(!fontesOk(C).length)return;await new Promise(r=>setTimeout(r,1200));try{NOT=await(await api('/api/noticias',{cache:'no-store'})).json();$$('[data-rfs]').forEach(e=>{const f=C.noticias.fontes[+e.dataset.rfs];if(f)e.innerHTML=fSt(f)});vivo();if(!digita()){pag1();pagProg()}}catch(e){}}
+async function noticia(dn){NOT=null;if(!fontesOk(C).length)return;await new Promise(r=>setTimeout(r,dn?50:1200));try{NOT=await(await api('/api/noticias'+(dn?'?denovo=1':''),{cache:'no-store'})).json();$$('[data-rfs]').forEach(e=>{const f=C.noticias.fontes[+e.dataset.rfs];if(f)e.innerHTML=fSt(f)});vivo();if(!digita()){pag1();pagProg()}}catch(e){}}
 function botaoRoda(){$('#rodar').textContent=roda?'Parar':'Rodar conteúdo'}
 $('#rodar').onclick=()=>{roda=!roda;botaoRoda();previa(true)};
 async function novidade(){try{ST.v=(await(await api('/api/version')).json()).v;UP=await pj('/api/atualiza?entrou=1');if(UP.nova){$('#nova').style.display='block';$('#nova').textContent='Há uma versão nova do app ('+UP.nova+'). Veja em Ajustes, Atualização.'}}catch(e){}if(!aj)pag4()}

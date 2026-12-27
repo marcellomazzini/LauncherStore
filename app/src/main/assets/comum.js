@@ -92,6 +92,10 @@ function padrao(c){
   nt.cada=+nt.cada||60;
   /* Galerias: fotos que entram quando a notícia vem sem foto ou com foto ruim. bloq: palavras que tiram a notícia da TV. */
   nt.gal=(nt.gal||[]).filter(function(g){return g&&g.id});nt.gal.forEach(function(g){g.fotos=g.fotos||[]});
+  /* Galerias vazias com o mesmo nome viram uma só (na 1.22 dava para criar várias sem perceber). */
+  nt.gal=nt.gal.filter(function(g,i){if(g.fotos.length)return true;
+    var o=nt.gal.filter(function(z,j){return j!==i&&simples(z.nome)===simples(g.nome)&&(z.fotos.length||j<i)}).sort(function(a,b){return b.fotos.length-a.fotos.length})[0];
+    if(!o)return true;nt.fontes.forEach(function(f){if(+f.falta===g.id)f.falta=o.id});return false});
   nt.bloq=Object.assign({on:false,l:PESADAS},nt.bloq||{});
   nt.fontes.forEach(function(f){if(f.falta&&f.falta!=='pula'&&!nt.gal.some(function(g){return g.id===+f.falta}))f.falta=''});
   return c;

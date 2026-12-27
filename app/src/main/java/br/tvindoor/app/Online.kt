@@ -206,6 +206,20 @@ class Online(private val ctx: Context) {
         testes[key] = ok to now + if (ok) 6 * 3600_000L else 5 * 60_000L
         return ok
     }
+    /** Diz por que a fonte não abriu, em vez de um erro só para tudo. */
+    private fun motivo(e: Exception, u: String): String {
+        val g = u.startsWith("https://news.google.com/"); val cod = Regex("^HTTP (\\d+)").find(e.message ?: "")?.groupValues?.get(1)
+        return when {
+            cod != null && g && cod in listOf("403", "429", "503") -> "O Google recusou a busca desta TV (código $cod). Ele limita acessos automáticos. Espere um pouco e tente de novo."
+            cod != null -> (if (g) "O Google" else "O site") + " respondeu com erro (código $cod)."
+            e is java.net.UnknownHostException -> "A TV está sem internet ou não achou o endereço."
+            e is javax.net.ssl.SSLException -> "A conexão segura falhou. Confira a data e a hora da TV."
+            e is java.net.SocketTimeoutException -> (if (g) "O Google" else "O site") + " demorou demais para responder."
+            e is org.xmlpull.v1.XmlPullParserException -> (if (g) "O Google" else "O site") + " não mandou uma lista de notícias, e sim outra página."
+            else -> "Não foi possível ler a fonte (" + e.javaClass.simpleName + (e.message?.let { ": " + it.take(80) } ?: "") + ")."
+        }
+    }
+    fun denovo() { rssEspera.clear() }
     private fun rssDe(urls: List<String>, key: String): JSONObject {
         val now = System.currentTimeMillis()
         val cache = read(rssArq(key))
@@ -223,7 +237,7 @@ class Online(private val ctx: Context) {
                 rssArq(key).writeText(o.toString())
                 if (itens.length() > 10) Thread { maisFotos(key, JSONObject(o.toString())) }.apply { isDaemon = true; start() }
                 return o
-            } catch (e: Exception) { }
+            } catch (e: Exception) { err = motivo(e, u) }
         }
         rssEspera[key] = now + 2 * 60_000
         return if (same) cache else JSONObject().put("itens", JSONArray()).put("erro", err)

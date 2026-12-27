@@ -295,7 +295,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/fotos/chave" && session.method == Method.POST -> resultado(fotos.salvaChave(body(session).optString("chave")))
                 uri == "/api/fotos/pega" && session.method == Method.POST -> fotos.pega(body(session).optString("url")).let { if (it.has("error")) resultado(it.getString("error")) else json(it.toString()) }
                 uri == "/api/noticias/teste" -> json(testaFontes().toString())
-                uri == "/api/noticias" -> json(noticias().toString())
+                uri == "/api/noticias" -> { if (session.parms["denovo"] == "1") online.denovo(); json(noticias().toString()) }
                 uri == "/api/espaco" -> json(JSONObject().put("livre", midia.livre()).put("total", midia.total()).toString())
                 uri == "/api/guardar" && session.method == Method.GET -> json(midia.estado().toString())
                 uri == "/api/guardar" -> resultado(midia.escolhe(body(session).optString("local")))
@@ -529,7 +529,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         for ((i, f) in todas.withIndex()) {
             val r = lidas[i] ?: continue; val l = r.optJSONArray("itens") ?: JSONArray()
             for (k in 0 until minOf(100, l.length())) itens.put(JSONObject(l.getJSONObject(k).toString()).put("o", f.opt("id")))
-            estado.put(JSONObject().put("id", f.opt("id")).put("n", l.length()).put("erro", if (l.length() == 0) r.optString("erro", "Nenhuma notícia nesse link") else ""))
+            estado.put(JSONObject().put("id", f.opt("id")).put("n", l.length()).put("erro", if (l.length() == 0) r.optString("erro", if (f.optString("r") == "busca") "Nenhuma notícia com esses assuntos nos últimos 7 dias." else "Nenhuma notícia nesse link") else ""))
         }
         return JSONObject().put("itens", itens).put("fontes", estado)
     }
