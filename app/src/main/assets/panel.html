@@ -537,7 +537,7 @@ const ONDE=[['w','Widget'],['t','Conteúdo'],['2','Os dois']];
 const ondeN=(o,a)=>'<div class="d">Onde aparece</div>'+seg(3,ONDE,o.onde||'2',a);
 function resNot(){const r=fontesOk(C).length,m=manuaisOk(C).length;return r||m?[r?r+(r===1?' fonte de RSS':' fontes de RSS'):'',m?m+(m===1?' notícia sua':' notícias suas'):''].filter(Boolean).join(' e '):'Nenhuma notícia ainda'}
 /* Cada fonte em um cartão: o que buscar, as fotos de reserva dela e, em Mais opções, o resto. */
-let moA={},pxF=0,PX=null,pxQ='',pxL=[],pxP=0,pxM=false,pxE='',pxV=false,pxB={};
+let moA={},pxF=0,pxQ='',pxL=[],pxP=0,pxM=false,pxE='',pxV=false,pxB={};
 document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('[data-mo]'))moA[e.target.dataset.mo]=e.target.open},true);
 const assunto1=f=>f.r==='busca'?txt(f.q).split(/[,;\n]/)[0].trim():'';
 function fotosFonte(f,i){const n=f.fotos.length,a=pxF===f.id;
@@ -545,12 +545,10 @@ function fotosFonte(f,i){const n=f.fotos.length,a=pxF===f.id;
     (n?'<div class="gf">'+f.fotos.map((z,j)=>'<div><span style="background-image:url(\''+esc(z.u)+'\')"></span>'+bi(X,'ff.tira:'+i+'.'+j,'Remover foto '+(j+1))+'</div>').join('')+'</div>':'')+
     '<div class="g g2">'+bt('+ Minhas fotos','ff.env:'+i,'',n<40?'':'disabled')+bt(a?'Fechar busca':'Procurar fotos','ff.px:'+i,a?'on':'','aria-expanded="'+a+'"')+'</div>'+(a?buscaPx(f,i):'')}
 function buscaPx(f,i){
-  if(!PX)return '<div class="d">Consultando…</div>';if(!PX.chave)return semChave('Falta cadastrar a chave do Pexels, um banco de fotos gratuito.');
   return '<div class="li" style="margin-top:10px"><input class="f" id="pxQ" style="margin:0;flex:1;min-width:0" value="'+esc(pxQ)+'" placeholder="Ex.: cinema" enterkeyhint="search" aria-label="O que procurar">'+bt(pxV?'…':'Buscar','px.busca:'+i,'','style="width:96px;flex:none"'+(pxV?' disabled':''))+'</div><div class="er" role="alert">'+esc(pxE)+'</div>'+
-    (pxL.length?'<div class="d">Toque nas fotos que quer usar.</div><div class="gf">'+pxL.map((z,j)=>{const t=f.fotos.some(q=>q.px===z.id);return '<button type="button" data-a="px.pega:'+i+'.'+j+'" aria-pressed="'+t+'" aria-label="Foto de '+esc(z.autor)+'"'+(pxB[z.id]?' disabled':'')+'><span style="background-image:url(\''+esc(z.mini)+'\')"></span><small>'+(pxB[z.id]?'Baixando…':t?'✓ Escolhida':esc(z.autor))+'</small></button>'}).join('')+'</div>'+(pxM?bt('Ver mais','px.mais:'+i):'')+'<div class="d">Fotos fornecidas pelo '+lk('https://www.pexels.com','Pexels')+'. O nome do fotógrafo aparece junto do aviso.</div>':'')}
-async function pxAbre(f){if(!PX)try{PX=await pj('/api/fotos')}catch(e){PX={chave:false}}pagNot();if(PX.chave&&pxF===f.id&&pxQ&&!pxL.length)pxBusca()}
+    (pxL.length?'<div class="d">Toque nas fotos que quer usar.</div><div class="gf">'+pxL.map((z,j)=>{const t=f.fotos.some(q=>q.px===z.id);return '<button type="button" data-a="px.pega:'+i+'.'+j+'" aria-pressed="'+t+'" aria-label="Foto de '+esc(z.autor)+'"'+(pxB[z.id]?' disabled':'')+'><span style="background-image:url(\''+esc(z.mini)+'\')"></span><small>'+(pxB[z.id]?'Baixando…':t?'✓ Escolhida':esc(z.autor))+'</small></button>'}).join('')+'</div>'+(pxM?bt('Ver mais','px.mais:'+i):'')+'<div class="d">Fotos livres da '+lk('https://commons.wikimedia.org','Wikimedia')+', liberadas para negócios. O autor aparece junto do aviso.</div>':'')}
 async function pxBusca(mais){const e=$('#pxQ');if(e)pxQ=txt(e.value);if(!mais){pxL=[];pxP=0}pxV=true;pxE='';pagNot();
-  try{const r=await api('/api/fotos?q='+encodeURIComponent(pxQ)+'&p='+(pxP+1),{cache:'no-store'}),j=await r.json();if(!r.ok)pxE=j.error;else{pxP++;pxL=pxL.concat(j.fotos.filter(z=>!pxL.some(q=>q.id===z.id)));pxM=j.mais;if(!pxL.length)pxE='Nenhuma foto para “'+pxQ+'”. Tente uma palavra mais simples.'}}catch(x){pxE='Sem conexão com a TV.'}
+  try{const r=await api('/api/fotos?q='+encodeURIComponent(pxQ)+'&p='+(pxP+1),{cache:'no-store'}),j=await r.json();if(!r.ok)pxE=j.error;else{pxP++;pxL=pxL.concat(j.fotos.filter(z=>!pxL.some(q=>q.id===z.id)));pxM=j.mais;if(!pxL.length)pxE='Nenhuma foto para “'+pxQ+'”. Tente uma palavra mais simples ou em inglês, ou envie as suas.'}}catch(x){pxE='Sem conexão com a TV.'}
   pxV=false;pagNot()}
 function maisFonte(f,i){const p='noticias.fontes.'+i+'.',b=f.r==='busca';
   return '<details data-mo="'+f.id+'"'+(moA[f.id]?' open':'')+'><summary style="font-weight:600;padding:12px 0 8px;cursor:pointer">Mais opções'+(txt(f.nao)||txt(f.so)||f.pula||(f.onde&&f.onde!=='2')?' (em uso)':'')+'</summary>'+
@@ -606,7 +604,7 @@ function resumo(k){
   if(k==='tema')return nomeTema()+', '+POSI[C.orient].toLowerCase();
   if(k==='inicio')return C.inicio==='home'?'Começa sozinha em '+C.espera+' segundos':'Abre direto na Tela de Mídia';
   if(k==='armaz')return [GD?(GD.falta?'Pendrive ou cartão fora da TV':(GD.locais.find(l=>l.id===GD.emUso)||{nome:'Pasta interna do app'}).nome):'Onde guardar os arquivos',!C.nuvem.on?'pasta na nuvem desligada':NV&&NV.fase==='erro'?'pasta na nuvem precisa de atenção':'pasta na nuvem ligada','cópia de segurança'].join(', ');
-  if(k==='chaves'){const l=[];if(NV&&NV.chave)l.push('Google');if(PO&&PO.chave)l.push('Instagram');if(PX&&PX.chave)l.push('Pexels');if(PI&&PI.tg)l.push('Telegram');return l.length?'Cadastrados: '+l.join(', '):'Google, Instagram, Pexels e Telegram'}
+  if(k==='chaves'){const l=[];if(NV&&NV.chave)l.push('Google');if(PO&&PO.chave)l.push('Instagram');if(PI&&PI.tg)l.push('Telegram');return l.length?'Cadastrados: '+l.join(', '):'Google, Instagram e Telegram'}
   if(k==='manut')return AG&&AG.via==='agencia'&&AG.tvs.length?AG.tvs.length+(AG.tvs.length===1?' TV na lista':' TVs na lista'):'Plano do cliente, Tailscale e marca da agência';
   if(ST.fire&&C.ligar!==false&&precisaAdb())return 'Abrir ao ligar a TV: falta liberar pelo computador';
   return (UP&&UP.nova?'Versão '+UP.nova+' disponível':'Versão '+(ST.v||''))+', player de vídeo e abrir ao ligar';
@@ -789,9 +787,6 @@ function avisos(){
 }
 let vz9=0;
 setInterval(()=>{if(!carregado||document.hidden)return;sgVe();if(vz9++%5===0)plVe()},6000);
-const cardPx=()=>'<div class="c">'+tit('Pexels','Para as fotos das notícias')+(PX&&PX.chave?'<div class="li"><span style="flex:1;font-size:15px;font-weight:600;color:#187a35">Chave salva nesta TV</span>'+bt('Trocar','k.troca:pexels','','style="width:92px;min-height:44px"')+bi(X,'k.tira:pexels','Remover')+'</div>':'')+
-  (!(PX&&PX.chave)||ed.pexels?'<label>Chave da API do Pexels<input class="f" id="k-pexels" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole aqui"></label><div class="er" role="alert" id="pxk"></div>'+bt('Salvar','px.chave','p'):'')+
-  '<details><summary style="font-weight:600;padding:8px 0;cursor:pointer">Como criar a chave</summary><ol><li>Entre em '+lk('https://www.pexels.com/pt-br/api/','pexels.com/api')+' e crie uma conta gratuita.</li><li>Toque em Sua chave API e preencha o pedido, dizendo que é para mostrar fotos em TVs.</li><li>Copie a chave e cole aqui.</li></ol></details></div>';
 const PG={
   tema(){return pgTema()+cardCores()},
   inicio(){const ap=C.apps||[],n=LIB;
@@ -826,7 +821,7 @@ const PG={
     h+='<div class="c">'+tit('Instagram','Para os posts do feed')+(po.chave?salvo('insta',po.conta?'Conta ligada: @'+esc(po.conta):'Código salvo nesta TV'):'')+(ab('insta',po.chave)?campo('insta','Código de acesso (token)'):'')+(po.fase==='erro'?'<div class="er">'+esc(po.msg)+'</div>':'')+
       ((po.contas||[]).length>1?'<label>Conta que aparece na TV<select class="f" data-igc="1">'+po.contas.map(u=>op(u,'@'+u,C.posts.conta||po.contas[0])).join('')+'</select></label>':'')+
       como('Como criar o código',['A conta do Instagram precisa ser profissional (empresa ou criador).','No computador, entre em '+lk('https://developers.facebook.com/apps','developers.facebook.com')+' e crie um app com o caso de uso “Gerenciar mensagens e conteúdo no Instagram”, ligado ao seu portfólio empresarial.','Na configuração da API com login unificado, em Gerar tokens de acesso, toque em Adicionar conta e convide o seu Instagram como testador.','No Instagram, pelo computador: Configurações, Permissões de sites, Apps e sites, Convites para testador. Aceite.','Volte ao Meta, toque em Gerar token, entre na conta e copie. Ele aparece uma vez só. Se der para escolher a validade, use a maior.'],'O código começa com EAA. Se o seu app é antigo e gera um que começa com IG, ele também serve, e a TV renova sozinha. <b>Não use o Explorador da Graph API:</b> o código dele vence em 1 ou 2 horas. O código dá acesso à sua conta: cole só aqui, nunca em conversas.')+'</div>';
-    return h+cardPx()+cardTg()+'<div class="d" style="padding:0 4px 16px">As chaves ficam guardadas só na TV. Elas não entram na cópia de segurança.</div>'},
+    return h+cardTg()+'<div class="d" style="padding:0 4px 16px">As chaves ficam guardadas só na TV. Elas não entram na cópia de segurança.</div>'},
   agencia(){const a=AG;if(!a)return '<div class="c"><div class="d">Verificando…</div></div>';
     const guia='<details'+(a.ip?'':' open')+'><summary style="font-weight:600;padding:8px 0;cursor:pointer">Como preparar uma TV</summary><ol><li>Na TV, instale o '+lk('https://tailscale.com/download','Tailscale')+' pela loja de apps e entre com a conta da agência. A loja da Amazon não tem mais: na Fire TV, siga “Instalar na Fire TV”, abaixo.</li><li>No celular ou computador da agência, instale o '+lk('https://tailscale.com/download','Tailscale')+' com a mesma conta.</li><li>Volte aqui: o endereço da TV aparece nesta página.</li><li>Abra esse endereço no navegador da agência, de qualquer lugar.</li></ol><div class="d">Para a TV não sair da rede, desative no '+lk('https://login.tailscale.com/admin/machines','site do Tailscale')+' a expiração da chave dela (Disable key expiry). O plano grátis do Tailscale não vale para uso comercial.</div></details>'+tsFire();
     if(a.via!=='agencia'&&ST.sdk<26&&!a.ip)return '<div class="c">'+tit('Acesso Remoto (Tailscale)','O mesmo painel, de qualquer lugar')+'<div class="av"><b>Esta TV não aceita o Tailscale.</b> Ela tem um Android antigo, e ele pede Android 8 ou mais novo (Fire OS 7 ou 8).</div><div class="d">Para acessar de longe, use como ponte outro aparelho sempre ligado neste Wi-Fi: '+lk('https://tailscale.com/docs/features/subnet-routers','veja como fazer')+'. Por essa ponte, o plano do cliente e a lista de TVs não aparecem.</div></div>';
@@ -952,7 +947,7 @@ async function procura(){TVS=null;pagTelas();try{TVS=await pj('/api/tvs')}catch(
 async function abreAj(k){aj=k;ed={};ig=null;pag4();previa();scrollTo(0,0);
   if(k==='manut'){limpa2();agN=null;agVe()}
   if(k==='atual')espaco()
-  if(k==='chaves'){tgA=false;tgE=tgOk='';Promise.all([pj('/api/pin'),pj('/api/fotos'),pj('/api/nuvem')]).then(l=>{PI=l[0];PX=l[1];NV=l[2];if(aj===k&&!digita())pag4()}).catch(()=>{})}
+  if(k==='chaves'){tgA=false;tgE=tgOk='';Promise.all([pj('/api/pin'),pj('/api/nuvem')]).then(l=>{PI=l[0];NV=l[1];if(aj===k&&!digita())pag4()}).catch(()=>{})}
   if(k==='armaz'){gdE='';gdVe()}
   if(k==='atual')try{UP=await pj('/api/atualiza');if(aj===k)pag4()}catch(e){}
   vivo()}
@@ -1100,7 +1095,7 @@ const AC={
   'ir.drive':()=>{$('[data-aba="1"]').click();setTimeout(()=>{const e=$('#cdrive');if(e)scrollTo(0,e.getBoundingClientRect().top+scrollY-($('#cab').offsetHeight||0)-12)},200);return 2},
   'ir.nuvem':()=>{$('[data-aba="4"]').click();abreAj('armaz');setTimeout(()=>{const e=$('[data-a="c.on"]');if(e)scrollTo(0,e.getBoundingClientRect().top+scrollY-($('#cab').offsetHeight||0)-24)},500);return 2},
   'ir.chaves':()=>{$('[data-aba="4"]').click();abreAj('chaves');return 2},
-  'k.troca':k=>{ed[k]=!ed[k];pag4();return 2},'k.tira':k=>{if(k==='pexels'){if(confirm('Remover a chave do Pexels? As fotos já escolhidas continuam.'))envia('/api/fotos/chave',{chave:''}).then(()=>{PX={chave:false};pag4();pagNot()}).catch(()=>{});return 2}if(confirm('Remover esta chave da TV? As funções que dependem dela param.'))guardaChave(k,'').catch(()=>{});return 2},
+  'k.troca':k=>{ed[k]=!ed[k];pag4();return 2},'k.tira':k=>{if(confirm('Remover esta chave da TV? As funções que dependem dela param.'))guardaChave(k,'').catch(()=>{});return 2},
   'k.salva':k=>{const v=txt($('#k-'+k).value);if(v)guardaChave(k,v).catch(()=>{});return 2},
   'pg.on':i=>{C.prog[i].on=!C.prog[i].on;pgPag()},'pg.abre':i=>{pgA=pgA===C.prog[i].id?0:C.prog[i].id;ig=yt=null;pgPag();previa(true);return 2},
   'pg.modo':v=>{const p=v.split(':');C.prog[+p[0]].modo=p[1];pagProg()},'pg.hora':v=>{const p=v.split(':'),x=C.prog[+p[0]];if(p[1]==='1'){x.de=x.de||'11:00';x.ate=x.ate||'15:00'}else x.de=x.ate='';pagProg()},
@@ -1131,11 +1126,10 @@ const AC={
   'd.qrn':v=>{const q=dq(v),x=q[0][q[1]];x.qrN=!x.qrN;refaz(q[2]);return 1},
   'ff.env':i=>{const f=C.noticias.fontes[i];escolhe('image/*',true,async l=>{for(let k=0;k<l.length&&f.fotos.length<40;k++){const t='Enviando foto '+(k+1)+' de '+l.length+'…';barra(t,.1);const r=await reduz(l[k],1920,'image/jpeg',.86);f.fotos.push({u:await sobe(r.b,'gal','jpg',t),c:''});mudou();pagNot()}pag1()});return 2},
   'ff.tira':v=>{const [i,j]=String(v).split('.');C.noticias.fontes[+i].fotos.splice(+j,1);pag3();pag1()},'ff.pula':i=>{const f=C.noticias.fontes[i];f.pula=!f.pula;pag3();pag1()},
-  'ff.px':i=>{const f=C.noticias.fontes[i];if(pxF===f.id){pxF=0;pagNot();return 2}pxF=f.id;pxQ=assunto1(f);pxL=[];pxE='';pagNot();pxAbre(f);return 2},
-  'px.chave':()=>{const k=txt($('#k-pexels').value);if(!k){$('#pxk').textContent='Cole a chave primeiro.';return 2}$('#pxk').textContent='Conferindo…';envia('/api/fotos/chave',{chave:k}).then(async r=>{if(!r.ok){$('#pxk').textContent=(await r.json()).error;return}ed={};PX={chave:true};document.activeElement.blur();pag4();pagNot()}).catch(()=>{});return 2},
+  'ff.px':i=>{const f=C.noticias.fontes[i];if(pxF===f.id){pxF=0;pagNot();return 2}pxF=f.id;pxQ=assunto1(f);pxL=[];pxE='';if(pxQ)pxBusca();else pagNot();return 2},
   'px.busca':()=>{pxBusca();return 2},'px.mais':()=>{pxBusca(true);return 2},
   'px.pega':v=>{const [i,j]=String(v).split('.'),g=C.noticias.fontes[+i],f=pxL[+j],k=g.fotos.findIndex(z=>z.px===f.id);if(k>=0){g.fotos.splice(k,1);pag3();pag1();return}if(g.fotos.length>=40){alert('Cada fonte aceita até 40 fotos.');return 2}
-    pxB[f.id]=1;pagNot();envia('/api/fotos/pega',{url:f.url}).then(async r=>{const o=await r.json();delete pxB[f.id];if(!r.ok)pxE=o.error;else{g.fotos.push({u:o.url,c:f.autor+' / Pexels',px:f.id});mudou();pag1()}pagNot()}).catch(()=>{delete pxB[f.id];pagNot()});return 2},
+    pxB[f.id]=1;pagNot();envia('/api/fotos/pega',{id:f.id}).then(async r=>{const o=await r.json();delete pxB[f.id];if(!r.ok)pxE=o.error;else{g.fotos.push({u:o.url,c:o.cred||'',px:f.id});mudou();pag1()}pagNot()}).catch(()=>{delete pxB[f.id];pagNot()});return 2},
   'bl.on':()=>{C.noticias.bloq.on=!C.noticias.bloq.on;pag3();pag1()},'bl.pad':()=>{C.noticias.bloq.l=PESADAS;pag3();pag1()},
   'nt.poe':()=>{const r=poeItem('noticia');pagNot();return r},'nt.wid':()=>{liga('noticias');pag2();pag3();if(!C.itens.noticias.on)alert(aviso.noticias||'Não há posição livre. Mude ou desligue outro widget.')},
   'rf.novo':()=>{noticia(1);$$('[data-rfs]').forEach(e=>{const f=C.noticias.fontes[+e.dataset.rfs];if(f){e._h='';e.innerHTML=fSt(f)}});return 2},

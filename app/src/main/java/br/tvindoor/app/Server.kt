@@ -28,7 +28,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     }
     private val agencia = Agencia(ctx, tvs)
     private val presenca = Presenca()
-    private val fotos = Fotos(ctx, midia)
+    private val fotos = Fotos(midia)
     private val acesso = Acesso(ctx) { cfg().optString("tvNome") }
     private val telas = Telas(ctx, tvs, acesso, { agencia.id }, { cfg().optString("tvNome") }, { cfg().optString("orient", "h") })
     private val plano = Plano(ctx)
@@ -290,10 +290,8 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     if (som.isEmpty()) notFound()
                     else newFixedLengthResponse(Response.Status.TEMPORARY_REDIRECT, "text/plain", "").apply { addHeader("Location", som); addHeader("Cache-Control", "no-store") }
                 }
-                uri == "/api/fotos" && session.method == Method.GET -> { val q = session.parms["q"]
-                    (if (q == null) fotos.estado() else fotos.busca(q, session.parms["p"]?.toIntOrNull() ?: 1)).let { if (it.has("error")) resultado(it.getString("error")) else json(it.toString()) } }
-                uri == "/api/fotos/chave" && session.method == Method.POST -> resultado(fotos.salvaChave(body(session).optString("chave")))
-                uri == "/api/fotos/pega" && session.method == Method.POST -> fotos.pega(body(session).optString("url")).let { if (it.has("error")) resultado(it.getString("error")) else json(it.toString()) }
+                uri == "/api/fotos" && session.method == Method.GET -> fotos.busca(session.parms["q"] ?: "", session.parms["p"]?.toIntOrNull() ?: 1).let { if (it.has("error")) resultado(it.getString("error")) else json(it.toString()) }
+                uri == "/api/fotos/pega" && session.method == Method.POST -> fotos.pega(body(session).optString("id")).let { if (it.has("error")) resultado(it.getString("error")) else json(it.toString()) }
                 uri == "/api/noticias/teste" -> json(testaFontes().toString())
                 uri == "/api/noticias" -> { if (session.parms["denovo"] == "1") online.denovo(); json(noticias().toString()) }
                 uri == "/api/espaco" -> json(JSONObject().put("livre", midia.livre()).put("total", midia.total()).toString())
