@@ -9,6 +9,11 @@ var SEIS=[
   ['Spotify','spotify','com.spotify.tv.android',['com.spotify.tv.android','com.spotify.music'],/^spotify/],
   ['Arquivos','arquivos','@arquivos',['com.google.android.documentsui','com.android.documentsui','com.droidlogic.FileBrower','com.softwinner.TvdFileManager','com.lonelycatgames.Xplore','com.alphainventor.filemanager','com.cxinventor.file.explorer'],/arquivos|^files$|filemanager|fileexplorer|filebrowser|explorador/],
   ['Google Drive','google-drive','com.google.android.apps.docs',['com.google.android.apps.docs'],/^(google)?drive$/]];
+/* Palavras separadas por vírgula. Acha a palavra inteira, sem ligar para acento, maiúscula ou plural com s. */
+function solto(s){s=String(s||'').toLowerCase();if(s.normalize)s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');return ' '+s.replace(/[^a-z0-9]+/g,' ').trim()+' '}
+function palavras(s){return String(s||'').split(/[,;\n]/).map(function(p){return solto(p).trim()}).filter(Boolean)}
+function temPalavra(t,l){t=solto(t);return l.some(function(p){return t.indexOf(' '+p+' ')>=0||t.indexOf(' '+p+'s ')>=0})}
+var PESADAS='morte, morre, morreu, morto, morta, falece, faleceu, assassinato, assassinado, assassinada, homicídio, feminicídio, estupro, abuso sexual, tiroteio, baleado, baleada, esfaqueado, esfaqueada, acidente, tragédia, suicídio, corpo encontrado, sequestro';
 function simples(s){s=String(s||'').toLowerCase();if(s.normalize)s=s.normalize('NFD');return s.replace(/[^a-z0-9]/g,'')}
 function achaApp(p,apps){var i,j;for(i=0;i<p[3].length;i++)for(j=0;j<apps.length;j++)if(apps[j].pkg===p[3][i])return p[3][i];for(j=0;j<apps.length;j++)if(p[4].test(simples(apps[j].name)))return apps[j].pkg;return ''}
 function appsPadrao(apps){return SEIS.map(function(p,i){return {id:i+1,pkg:achaApp(p,apps)||p[2],nome:p[0],ic:p[1]}})}
@@ -85,6 +90,10 @@ function padrao(c){
     nt.fontes.forEach(function(f){if(f.r!=='manual'&&!f.onde)f.onde=ond('rss','manual')});nt.manuais.forEach(function(m){if(!m.onde)m.onde=ond('manual','rss')})}
   delete nt.modo;delete nt.rep;if(typeof nt.volta!=='number')nt.volta=1; /* horas até a mesma notícia poder voltar; 0 = nunca */
   nt.cada=+nt.cada||60;
+  /* Galerias: fotos que entram quando a notícia vem sem foto ou com foto ruim. bloq: palavras que tiram a notícia da TV. */
+  nt.gal=(nt.gal||[]).filter(function(g){return g&&g.id});nt.gal.forEach(function(g){g.fotos=g.fotos||[]});
+  nt.bloq=Object.assign({on:false,l:PESADAS},nt.bloq||{});
+  nt.fontes.forEach(function(f){if(f.falta&&f.falta!=='pula'&&!nt.gal.some(function(g){return g.id===+f.falta}))f.falta=''});
   return c;
 }
 function ehV(c){return c.orient!=='h'}
@@ -107,8 +116,8 @@ function qrBom(q){return !!(q&&txt(q.t)&&(q.img||qrTexto(q)))}
 function qrSvg(t){
   try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];var q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:1,margin:0,scalable:true})}catch(e){return ''}
 }
-function fontesOk(c){return c.noticias.fontes.filter(function(f){return f.r&&f.r!=='manual'&&(f.r!=='outro'||txt(f.link))})}
-function nomeFonte(f){return f.r==='outro'?(txt(f.nome)||txt(f.link).replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,'')||'Notícias'):(FONTES[f.r]||'')}
+function fontesOk(c){return c.noticias.fontes.filter(function(f){return f.r&&f.r!=='manual'&&(f.r!=='outro'||txt(f.link))&&(f.r!=='busca'||palavras(f.q).length)})}
+function nomeFonte(f){return f.r==='busca'?'Google Notícias':f.r==='outro'?(txt(f.nome)||txt(f.link).replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,'')||'Notícias'):(FONTES[f.r]||'')}
 /* Esta notícia ou fonte aparece ali? g: w = widget, t = conteúdo. */
 function noLugar(o,g){return !o.onde||o.onde==='2'||o.onde===g}
 /* Uma de cada lugar por vez: fonte 1, fonte 2, uma manual, fonte 1… A lista mais curta recomeça. */
@@ -117,10 +126,29 @@ function alterna(ls){
   for(i=0;i<m;i++)ls.forEach(function(l){r.push(l[i%l.length])});return r;
 }
 /* Uma fila por linha da lista, na ordem do painel. g: o lugar (w ou t). so: uma notícia manual fixa. */
+/* Fotos que não serviram nesta TV (pequenas ou fora do ar), até a próxima leitura das notícias. */
+var RUIM={};
+/* A foto de reserva: a galeria com palavra do título; se não houver, a da fonte. A mesma notícia fica sempre com a mesma foto. */
+function reservaNot(c,f,t){
+  if(!f.falta||f.falta==='pula')return null;
+  var l=c.noticias.gal.filter(function(g){return g.fotos.length}),g=l.filter(function(g){return temPalavra(t,palavras(g.pal))})[0]||l.filter(function(g){return g.id===+f.falta})[0];
+  if(!g)return null;var h=parseInt(chaveNot(t).slice(-6),36)||0;return g.fotos[h%g.fotos.length];
+}
+/* O que esta fonte põe na TV: sem as palavras barradas e com a foto resolvida. */
+function daFonte(c,f,g,rss){
+  var so=f.r==='busca'?[]:palavras(f.so),nao=palavras(f.nao).concat(c.noticias.bloq.on?palavras(c.noticias.bloq.l):[]),vezes={},r=[];
+  (rss||[]).forEach(function(x){if(x.img)vezes[x.img]=(vezes[x.img]||0)+1});
+  (rss||[]).forEach(function(x){
+    if(x.o!==f.id||(so.length&&!temPalavra(x.t,so))||(nao.length&&temPalavra(x.t,nao)))return;
+    var i=x.img&&vezes[x.img]<3&&!(RUIM[x.img]&&g==='t')?x.img:'',rs=reservaNot(c,f,x.t),n={k:chaveNot(x.t),k2:x.l?chaveNot(x.l.replace(/[?#].*$/,'')):'',t:x.t,img:i||(rs?rs.u:''),f:x.s||nomeFonte(f),l:x.l||''};
+    if(!i&&f.falta==='pula')return;if(f.falta==='pula')n.pula=1;if(rs){n.rs=rs;if(!i)n.il=1}r.push(n)});
+  return r;
+}
+function legendaIl(n){return 'Imagem ilustrativa'+(n.rs&&txt(n.rs.c)?': '+txt(n.rs.c):'')}
 function filasNot(c,g,rss,so){
   var man=manuaisOk(c).filter(function(m){return so?m.id===so:noLugar(m,g)}).map(function(m){return {k:'m'+m.id,t:m.t,img:m.img,f:'',l:link(m.l)}});
   if(so)return man.length?[{id:'man',man:true,l:man}]:[];
-  return c.noticias.fontes.map(function(f){return f.r==='manual'?{id:String(f.id),man:true,l:man}:{id:String(f.id),l:noLugar(f,g)?(rss||[]).filter(function(r){return r.o===f.id}).map(function(r){return {k:chaveNot(r.t),k2:r.l?chaveNot(r.l.replace(/[?#].*$/,'')):'',t:r.t,img:r.img,f:nomeFonte(f),l:r.l||''}}):[]}}).filter(function(f){return f.l.length});
+  return c.noticias.fontes.map(function(f){return f.r==='manual'?{id:String(f.id),man:true,l:man}:{id:String(f.id),l:noLugar(f,g)?daFonte(c,f,g,rss):[]}}).filter(function(f){return f.l.length});
 }
 /* Marca curta do título ou do link: a mesma notícia em outra fonte, ou com o título corrigido, conta como já vista. */
 function chaveNot(s){var h=5381,g=52711,i,c;s=simples(s);for(i=0;i<s.length;i++){c=s.charCodeAt(i);h=(h*33^c)>>>0;g=(g*31+c)>>>0}return h.toString(36)+g.toString(36)}

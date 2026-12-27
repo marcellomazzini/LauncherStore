@@ -28,6 +28,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     }
     private val agencia = Agencia(ctx, tvs)
     private val presenca = Presenca()
+    private val fotos = Fotos(ctx, midia)
     private val acesso = Acesso(ctx) { cfg().optString("tvNome") }
     private val telas = Telas(ctx, tvs, acesso, { agencia.id }, { cfg().optString("tvNome") }, { cfg().optString("orient", "h") })
     private val plano = Plano(ctx)
@@ -289,6 +290,10 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     if (som.isEmpty()) notFound()
                     else newFixedLengthResponse(Response.Status.TEMPORARY_REDIRECT, "text/plain", "").apply { addHeader("Location", som); addHeader("Cache-Control", "no-store") }
                 }
+                uri == "/api/fotos" && session.method == Method.GET -> { val q = session.parms["q"]
+                    (if (q == null) fotos.estado() else fotos.busca(q, session.parms["p"]?.toIntOrNull() ?: 1)).let { if (it.has("error")) resultado(it.getString("error")) else json(it.toString()) } }
+                uri == "/api/fotos/chave" && session.method == Method.POST -> resultado(fotos.salvaChave(body(session).optString("chave")))
+                uri == "/api/fotos/pega" && session.method == Method.POST -> fotos.pega(body(session).optString("url")).let { if (it.has("error")) resultado(it.getString("error")) else json(it.toString()) }
                 uri == "/api/noticias/teste" -> json(testaFontes().toString())
                 uri == "/api/noticias" -> json(noticias().toString())
                 uri == "/api/espaco" -> json(JSONObject().put("livre", midia.livre()).put("total", midia.total()).toString())
@@ -519,7 +524,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         val todas = (0 until fontes.length()).map { fontes.getJSONObject(it) }.filter { it.optString("r") != "manual" }.take(10)
         val lidas = java.util.concurrent.ConcurrentHashMap<Int, JSONObject>()
         todas.mapIndexed { i, f -> Thread {
-            try { rssUrls(f.optString("r"), f.optString("link")).let { if (it.isNotEmpty()) lidas[i] = online.rss(it) } } catch (e: Exception) { }
+            try { rssUrls(f.optString("r"), if (f.optString("r") == "busca") assunto(f) else f.optString("link")).let { if (it.isNotEmpty()) lidas[i] = online.rss(it) } } catch (e: Exception) { }
         }.apply { start() } }.forEach { it.join() }
         for ((i, f) in todas.withIndex()) {
             val r = lidas[i] ?: continue; val l = r.optJSONArray("itens") ?: JSONArray()
@@ -536,10 +541,18 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
             .map { f -> Thread { ok[f] = online.testa(rssUrls(f, "")) }.apply { start() } }.forEach { it.join() }
         return JSONObject(ok as Map<*, *>)
     }
+    /** Busca do Google Notícias: qualquer um dos assuntos, sem as palavras barradas, só dos últimos 7 dias. */
+    private fun assunto(f: JSONObject): String {
+        fun l(k: String) = f.optString(k).split(',', ';', '\n').map { it.replace(Regex("[\"()]"), " ").replace(Regex("\\s+"), " ").trim().trimStart('-') }.filter { it.isNotEmpty() }.take(15)
+        val sim = l("q"); if (sim.isEmpty()) return ""
+        val q = (if (sim.size == 1) sim[0] else sim.joinToString(" OR ") { if (it.contains(' ')) "($it)" else it }) + l("nao").joinToString("") { if (it.contains(' ')) " -\"$it\"" else " -$it" } + " when:7d"
+        return "https://news.google.com/rss/search?q=" + java.net.URLEncoder.encode(q, "UTF-8") + "&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+    }
     private fun rssUrls(r: String, link: String): List<String> {
         val eb = "https://agenciabrasil.ebc.com.br"
         return when (r) {
             "outro" -> link.trim().let { if (it.isEmpty()) emptyList() else listOf(if (it.startsWith("http")) it else "https://$it") }
+            "busca" -> if (link.isEmpty()) emptyList() else listOf(link)
             "" -> emptyList()
             "metropoles" -> listOf("https://www.metropoles.com/feed")
             "dgabc" -> listOf("https://www.dgabc.com.br/rss")

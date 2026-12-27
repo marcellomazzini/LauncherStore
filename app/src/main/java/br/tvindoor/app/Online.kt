@@ -283,9 +283,14 @@ class Online(private val ctx: Context) {
         .any { r -> (r.find(u)?.groupValues?.get(1)?.toIntOrNull() ?: 9999) < 700 }
 
     /** Nem todo RSS traz a foto da matéria em tamanho bom: nesses casos, usa a capa da própria página. */
+    /** O Diário do Grande ABC manda a miniatura no RSS; a mesma foto, em tamanho bom, fica em outro endereço. */
+    private val dgabc = Regex("^https?://(?:www\\.)?dgabc\\.com\\.br/Imagens/.*?/(\\d{10,}\\.(?:jpe?g|png|webp))(?:\\?.*)?$", RegexOption.IGNORE_CASE)
+    private fun maior(u: String) = dgabc.find(u)?.let { "https://www.dgabc.com.br/img/" + it.groupValues[1] } ?: u
+
     private fun fotos(itens: JSONArray, de: Int = 0) {
+        for (i in de until minOf(de + 10, itens.length())) itens.getJSONObject(i).let { it.put("img", maior(it.optString("img"))) }
         val l = (de until minOf(de + 10, itens.length())).map { itens.getJSONObject(it) }
-            .filter { it.optString("l").isNotEmpty() && (it.optString("img").isEmpty() || it.optBoolean("fraca") || pequena(it.optString("img"))) }
+            .filter { it.optString("l").isNotEmpty() && !it.optString("l").startsWith("https://news.google.com/") && (it.optString("img").isEmpty() || it.optBoolean("fraca") || pequena(it.optString("img"))) }
         val achou = java.util.concurrent.ConcurrentHashMap<JSONObject, String>()
         val t = l.map { x -> val link = x.getString("l"); Thread {
             try { capa(link).let { if (it.isNotEmpty()) achou[x] = it } } catch (e: Exception) { }
@@ -314,14 +319,14 @@ class Online(private val ctx: Context) {
         try { p.setFeature(Xml.FEATURE_RELAXED, true) } catch (e: Exception) { }
         try { p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false) } catch (e: Exception) { }
         p.setInput(ByteArrayInputStream(body), null)
-        var dentro = false; var titulo = ""; var img = ""; var html = ""; var tag = ""; var lk = ""; var fraca = false
+        var dentro = false; var titulo = ""; var img = ""; var html = ""; var tag = ""; var lk = ""; var fraca = false; var de = ""
         try {
             while (out.length() < 100) {
                 when (p.next()) {
                     XmlPullParser.END_DOCUMENT -> return out
                     XmlPullParser.START_TAG -> {
                         val n = p.name.lowercase()
-                        if (n == "item" || n == "entry") { dentro = true; titulo = ""; img = ""; html = ""; lk = ""; fraca = false }
+                        if (n == "item" || n == "entry") { dentro = true; titulo = ""; img = ""; html = ""; lk = ""; fraca = false; de = "" }
                         else if (dentro) {
                             tag = n
                             val u = p.getAttributeValue(null, "url") ?: p.getAttributeValue(null, "href") ?: ""
@@ -336,6 +341,7 @@ class Online(private val ctx: Context) {
                         val x = p.text ?: ""
                         when (tag) {
                             "title" -> titulo += x
+                            "source" -> de += x
                             "link" -> if (x.isNotBlank()) lk = x.trim()
                             "imagem-destaque", "image", "imagem", "url" -> if (x.trim().startsWith("http")) img = x.trim()
                             // O corpo da matéria (content:encoded) fica de fora: traz miniaturas de outras notícias.
@@ -347,10 +353,12 @@ class Online(private val ctx: Context) {
                         if (n == "item" || n == "entry") {
                             dentro = false
                             if (img.isEmpty()) { fraca = true; img = fotoDo(html).ifEmpty { fotoDo(html.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")) } }
-                            val t = texto(titulo)
+                            // Google Notícias: o título termina com o nome do site, que vai para a linha da fonte.
+                            de = if (lk.startsWith("https://news.google.com/")) texto(de) else ""
+                            val t = texto(titulo).let { if (de.isNotEmpty()) it.removeSuffix(" - $de") else it }
                             if (img.isNotEmpty()) img = try { URL(URL(base), img.replace("&amp;", "&")).toString() } catch (e: Exception) { "" }
                             lk = try { URL(URL(base), lk.replace("&amp;", "&")).toString().takeIf { lk.isNotEmpty() } ?: "" } catch (e: Exception) { "" }
-                            if (t.isNotEmpty()) out.put(JSONObject().put("t", t).put("img", img).put("l", lk).put("fraca", fraca))
+                            if (t.isNotEmpty()) out.put(JSONObject().put("t", t).put("img", img).put("l", lk).put("fraca", fraca).apply { if (de.isNotEmpty()) put("s", de) })
                         }
                         tag = ""
                     }

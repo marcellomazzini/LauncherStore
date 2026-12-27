@@ -47,6 +47,9 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Ao vivo:** live do YouTube pelo link, em uma TV ou em todas do mesmo Wi-Fi, com volta automática. Por padrão entra com som e a música pausa.
 - **Instagram:** escolha posts para misturar com as suas fotos ou ligue o Modo Instagram, que mostra só o feed (de 5 a 100 posts), atualizado sozinho.
 - **Dólar** comercial e turismo, em Widgets.
+- **Notícias por assunto:** busca no Google Notícias por palavras-chave, com palavras barradas. O Google libera essa busca para uso pessoal, não comercial: confira os termos antes de usar em um negócio.
+- **Galerias para notícias sem foto:** quando a notícia vem sem foto, ou com foto pequena, a TV usa uma foto da galeria escolhida (enviada por você ou procurada no Pexels, com chave própria), com o aviso “Imagem ilustrativa” na lateral. Cada fonte também pode mostrar só o texto ou pular a notícia.
+- **Filtro de palavras:** por fonte (só com, nunca com) e uma lista de palavras pesadas para todas.
 - **Telas:** menu que cadastra as TVs do Wi-Fi pela foto do QR Code, com nome e PIN de cada uma. Mostra o total, quantas estão online e quantas offline, e abre o painel de cada TV com um toque. A lista fica guardada nas próprias TVs, sem servidor.
 - **PIN:** 4 números protegem o painel e os ajustes da TV. O celular que digita uma vez fica lembrado. Esqueci o PIN manda um novo pelo Telegram (bot próprio, passo a passo no menu Telas) ou, sem Telegram, mostra na tela da TV para quem está com o controle remoto.
 - **Tempo total da apresentação** na tela inicial da TV.
