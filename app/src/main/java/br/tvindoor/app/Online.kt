@@ -30,6 +30,11 @@ class Online(private val ctx: Context) {
 
     private class Resp(val code: Int, val body: ByteArray, val expires: Long)
 
+    /** Alguns sites redirecionam com acento sem codificar, o que quebra o pedido seguinte. */
+    private fun limpo(l: String) = buildString {
+        val b = l.toByteArray(if (l.all { it.code < 256 }) Charsets.ISO_8859_1 else Charsets.UTF_8)
+        for (x in b) { val v = x.toInt() and 255; if (v in 33..126) append(v.toChar()) else append("%%%02X".format(v)) }
+    }
     private fun get(url: String, max: Int = 4_000_000): Resp {
         var u = URL(url)
         for (i in 0..5) {
@@ -40,7 +45,7 @@ class Online(private val ctx: Context) {
             try {
                 val code = c.responseCode
                 if (code in 300..399 && code != 304) {
-                    u = URL(u, c.getHeaderField("Location") ?: throw Exception("redirecionamento"))
+                    u = URL(u, limpo(c.getHeaderField("Location") ?: throw Exception("redirecionamento")))
                     continue
                 }
                 if (code !in 200..299) throw Exception("HTTP $code")

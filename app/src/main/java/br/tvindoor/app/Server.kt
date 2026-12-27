@@ -546,13 +546,15 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         fun l(k: String) = f.optString(k).split(',', ';', '\n').map { it.replace(Regex("[\"()]"), " ").replace(Regex("\\s+"), " ").trim().trimStart('-') }.filter { it.isNotEmpty() }.take(15)
         val sim = l("q"); if (sim.isEmpty()) return ""
         val q = (if (sim.size == 1) sim[0] else sim.joinToString(" OR ") { if (it.contains(' ')) "($it)" else it }) + l("nao").joinToString("") { if (it.contains(' ')) " -\"$it\"" else " -$it" } + " when:7d"
-        return "https://news.google.com/rss/search?q=" + java.net.URLEncoder.encode(q, "UTF-8") + "&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+        // Com acento, a busca falhou em TV de verdade; sem acento, funcionou. Vai primeiro sem, e com acento só se não vier nada.
+        val sem = java.text.Normalizer.normalize(q, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+        return listOf(sem, java.text.Normalizer.normalize(q, java.text.Normalizer.Form.NFC)).distinct().joinToString("\n") { "https://news.google.com/rss/search?q=" + java.net.URLEncoder.encode(it, "UTF-8") + "&hl=pt-BR&gl=BR&ceid=BR:pt-419" }
     }
     private fun rssUrls(r: String, link: String): List<String> {
         val eb = "https://agenciabrasil.ebc.com.br"
         return when (r) {
             "outro" -> link.trim().let { if (it.isEmpty()) emptyList() else listOf(if (it.startsWith("http")) it else "https://$it") }
-            "busca" -> if (link.isEmpty()) emptyList() else listOf(link)
+            "busca" -> link.split('\n').filter { it.isNotEmpty() }
             "" -> emptyList()
             "metropoles" -> listOf("https://www.metropoles.com/feed")
             "dgabc" -> listOf("https://www.dgabc.com.br/rss")
