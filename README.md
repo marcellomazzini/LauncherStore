@@ -47,7 +47,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Ao vivo:** live do YouTube pelo link, em uma TV ou em todas do mesmo Wi-Fi, com volta automática. Por padrão entra com som e a música pausa.
 - **Instagram:** escolha posts para misturar com as suas fotos ou ligue o Modo Instagram, que mostra só o feed (de 5 a 100 posts), atualizado sozinho.
 - **Dólar** comercial e turismo, em Widgets.
-- **Notícias por assunto:** busca no Google Notícias por palavras-chave, com palavras barradas. O Google libera essa busca para uso pessoal, não comercial: confira os termos antes de usar em um negócio.
+- **Notícias por assunto:** busca no Google Notícias por palavras-chave, com palavras barradas, só de jornais escolhidos e só com o assunto no título. O Google libera essa busca para uso pessoal, não comercial: confira os termos antes de usar em um negócio.
 - **Fotos para notícia sem imagem:** cada fonte tem as suas, enviadas por você ou procuradas na Wikimedia, sem chave. Entram só quando a notícia vem sem foto ou com foto pequena, com o aviso “Imagem ilustrativa” na lateral.
 - **Filtro de palavras:** por fonte (só com, nunca com) e uma lista de palavras pesadas para todas.
 - **Telas:** menu que cadastra as TVs do Wi-Fi pela foto do QR Code, com nome e PIN de cada uma. Mostra o total, quantas estão online e quantas offline, e abre o painel de cada TV com um toque. A lista fica guardada nas próprias TVs, sem servidor.

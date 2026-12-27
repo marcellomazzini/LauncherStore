@@ -194,12 +194,19 @@ class Online(private val ctx: Context) {
     }
 
     // ------------------------------------------------------------- notícias
-    fun rss(urls: List<String>): JSONObject {
+    /** titulo: cada assunto em palavras; quando vem, só ficam as notícias com algum assunto inteiro no título. */
+    fun rss(urls: List<String>, titulo: List<List<String>> = emptyList()): JSONObject {
         if (urls.isEmpty()) return JSONObject().put("itens", JSONArray())
-        val key = urls.joinToString("|")
+        val key = urls.joinToString("|") + if (titulo.isEmpty()) "" else "|t:" + titulo.joinToString(";") { it.joinToString(" ") }
         // Cada fonte espera só por ela mesma: uma lenta não segura as outras.
         val nova = Any()
-        return synchronized(rssVez.putIfAbsent(key, nova) ?: nova) { rssDe(urls, key) }
+        return synchronized(rssVez.putIfAbsent(key, nova) ?: nova) { rssDe(urls, key, titulo) }
+    }
+    private fun noTitulo(l: JSONArray, titulo: List<List<String>>): JSONArray {
+        if (titulo.isEmpty()) return l
+        val o = JSONArray()
+        for (i in 0 until l.length()) { val t = " " + simples(l.getJSONObject(i).optString("t")) + " "; if (titulo.any { a -> a.all { t.contains(" $it ") || t.contains(" ${it}s ") } }) o.put(l.getJSONObject(i)) }
+        return o
     }
 
     private val testes = java.util.concurrent.ConcurrentHashMap<String, Pair<Boolean, Long>>()
@@ -225,7 +232,7 @@ class Online(private val ctx: Context) {
         }
     }
     fun denovo() { rssEspera.clear() }
-    private fun rssDe(urls: List<String>, key: String): JSONObject {
+    private fun rssDe(urls: List<String>, key: String, titulo: List<List<String>>): JSONObject {
         val now = System.currentTimeMillis()
         val cache = read(rssArq(key))
         val same = cache.optString("fonte") == key
@@ -234,7 +241,7 @@ class Online(private val ctx: Context) {
         var err = "Não foi possível ler o RSS"
         for (u in urls) {
             try {
-                val itens = parse(get(u).body, u)
+                val itens = noTitulo(parse(get(u).body, u), titulo)
                 fotos(itens)
                 if (itens.length() == 0) { err = "Nenhuma notícia nesse link"; continue }
                 for (i in 10 until itens.length()) itens.getJSONObject(i).let { if (it.optString("img").isEmpty() && it.optString("l").isNotEmpty() && !it.optString("l").startsWith("https://news.google.com/")) it.put("pend", true) }
@@ -339,14 +346,14 @@ class Online(private val ctx: Context) {
         try { p.setFeature(Xml.FEATURE_RELAXED, true) } catch (e: Exception) { }
         try { p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false) } catch (e: Exception) { }
         p.setInput(ByteArrayInputStream(body), null)
-        var dentro = false; var titulo = ""; var img = ""; var html = ""; var tag = ""; var lk = ""; var fraca = false; var de = ""
+        var dentro = false; var titulo = ""; var img = ""; var html = ""; var tag = ""; var lk = ""; var fraca = false; var de = ""; var data = ""
         try {
             while (out.length() < 100) {
                 when (p.next()) {
                     XmlPullParser.END_DOCUMENT -> return out
                     XmlPullParser.START_TAG -> {
                         val n = p.name.lowercase()
-                        if (n == "item" || n == "entry") { dentro = true; titulo = ""; img = ""; html = ""; lk = ""; fraca = false; de = "" }
+                        if (n == "item" || n == "entry") { dentro = true; titulo = ""; img = ""; html = ""; lk = ""; fraca = false; de = ""; data = "" }
                         else if (dentro) {
                             tag = n
                             val u = p.getAttributeValue(null, "url") ?: p.getAttributeValue(null, "href") ?: ""
@@ -362,6 +369,7 @@ class Online(private val ctx: Context) {
                         when (tag) {
                             "title" -> titulo += x
                             "source" -> de += x
+                            "pubdate" -> data += x
                             "link" -> if (x.isNotBlank()) lk = x.trim()
                             "imagem-destaque", "image", "imagem", "url" -> if (x.trim().startsWith("http")) img = x.trim()
                             // O corpo da matéria (content:encoded) fica de fora: traz miniaturas de outras notícias.
@@ -378,7 +386,9 @@ class Online(private val ctx: Context) {
                             val t = texto(titulo).let { if (de.isNotEmpty()) it.removeSuffix(" - $de") else it }
                             if (img.isNotEmpty()) img = try { URL(URL(base), img.replace("&amp;", "&")).toString() } catch (e: Exception) { "" }
                             lk = try { URL(URL(base), lk.replace("&amp;", "&")).toString().takeIf { lk.isNotEmpty() } ?: "" } catch (e: Exception) { "" }
-                            if (t.isNotEmpty()) out.put(JSONObject().put("t", t).put("img", img).put("l", lk).put("fraca", fraca).apply { if (de.isNotEmpty()) put("s", de) })
+                            // O Google às vezes manda notícia de anos atrás no meio das da semana.
+                            val velha = de.isNotEmpty() && try { System.currentTimeMillis() - (SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US).parse(data.trim())?.time ?: Long.MAX_VALUE) > 8 * 86_400_000L } catch (e: Exception) { false }
+                            if (t.isNotEmpty() && !velha) out.put(JSONObject().put("t", t).put("img", img).put("l", lk).put("fraca", fraca).apply { if (de.isNotEmpty()) put("s", de) })
                         }
                         tag = ""
                     }
@@ -386,5 +396,11 @@ class Online(private val ctx: Context) {
             }
         } catch (e: Exception) { if (out.length() == 0) throw e }
         return out
+    }
+
+    companion object {
+        fun semAcento(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+        /** Sem acento, em minúsculas e só com letras e números. */
+        fun simples(s: String): String = semAcento(s).lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
     }
 }

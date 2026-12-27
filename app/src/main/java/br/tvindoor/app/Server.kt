@@ -522,12 +522,15 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         val todas = (0 until fontes.length()).map { fontes.getJSONObject(it) }.filter { it.optString("r") != "manual" }.take(10)
         val lidas = java.util.concurrent.ConcurrentHashMap<Int, JSONObject>()
         todas.mapIndexed { i, f -> Thread {
-            try { rssUrls(f.optString("r"), if (f.optString("r") == "busca") assunto(f) else f.optString("link")).let { if (it.isNotEmpty()) lidas[i] = online.rss(it) } } catch (e: Exception) { }
+            try { rssUrls(f.optString("r"), if (f.optString("r") == "busca") assunto(f) else f.optString("link")).let { if (it.isNotEmpty()) lidas[i] = online.rss(it, assuntosTit(f)) } } catch (e: Exception) { }
         }.apply { start() } }.forEach { it.join() }
         for ((i, f) in todas.withIndex()) {
             val r = lidas[i] ?: continue; val l = r.optJSONArray("itens") ?: JSONArray()
             for (k in 0 until minOf(100, l.length())) itens.put(JSONObject(l.getJSONObject(k).toString()).put("o", f.opt("id")))
-            estado.put(JSONObject().put("id", f.opt("id")).put("n", l.length()).put("erro", if (l.length() == 0) r.optString("erro", if (f.optString("r") == "busca") "Nenhuma notícia com esses assuntos nos últimos 7 dias." else "Nenhuma notícia nesse link") else ""))
+            val b = f.optString("r") == "busca"; val nada = "Nenhuma notícia nesse link"
+            var erro = if (l.length() == 0) r.optString("erro", nada) else ""
+            if (b && erro == nada) erro = "Nenhuma notícia nos últimos 7 dias. " + (if (soTitulo(f)) "Confira os acentos ou desligue “Só com o assunto no título”." else "Tente outros assuntos.")
+            estado.put(JSONObject().put("id", f.opt("id")).put("n", l.length()).put("erro", erro).apply { if (b) put("ver", assunto(f).substringBefore('\n').replace("/rss/search", "/search")) })
         }
         return JSONObject().put("itens", itens).put("fontes", estado)
     }
@@ -539,14 +542,30 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
             .map { f -> Thread { ok[f] = online.testa(rssUrls(f, "")) }.apply { start() } }.forEach { it.join() }
         return JSONObject(ok as Map<*, *>)
     }
-    /** Busca do Google Notícias: qualquer um dos assuntos, sem as palavras barradas, só dos últimos 7 dias. */
+    private fun lista(f: JSONObject, k: String) = f.optString(k).split(',', ';', '\n').map { java.text.Normalizer.normalize(it, java.text.Normalizer.Form.NFC).replace(Regex("[\"“”()]"), " ").replace(Regex("\\s+"), " ").trim().trimStart('-') }.filter { it.isNotEmpty() }.take(15)
+    private val miudas = setOf("a", "o", "e", "as", "os", "de", "da", "do", "das", "dos", "em", "na", "no", "nas", "nos", "um", "uma", "para", "com", "por")
+    private fun soTitulo(f: JSONObject) = f.optBoolean("tit", true)
+    /** Os assuntos em palavras, para conferir no título. */
+    private fun assuntosTit(f: JSONObject): List<List<String>> = if (f.optString("r") != "busca" || !soTitulo(f)) emptyList() else
+        lista(f, "q").map { a -> Online.simples(a).split(' ').filter { it.isNotEmpty() }.let { p -> p.filter { it !in miudas }.ifEmpty { p } } }.filter { it.isNotEmpty() }
+    /** No título, o Google só acha com o acento certo. Estas são as que mais se escreve sem. */
+    private val acentos = mapOf("maua" to "mauá", "sao" to "são", "andre" to "andré", "ribeirao" to "ribeirão", "guaruja" to "guarujá", "cubatao" to "cubatão", "peruibe" to "peruíbe", "itanhaem" to "itanhaém", "jundiai" to "jundiaí", "suzano" to "suzano",
+        "taubate" to "taubaté", "maceio" to "maceió", "belem" to "belém", "brasilia" to "brasília", "goiania" to "goiânia", "florianopolis" to "florianópolis", "saude" to "saúde", "politica" to "política", "policia" to "polícia", "musica" to "música", "transito" to "trânsito", "educacao" to "educação")
+    /**
+     * Busca do Google Notícias dos últimos 7 dias, sem as palavras barradas e, se pedido, só nos jornais escolhidos.
+     * Primeiro com o assunto no título, com acento. Se não vier nada, a busca comum sem acento (que já funcionou quando a outra falhou), e a TV confere o título.
+     */
     private fun assunto(f: JSONObject): String {
-        fun l(k: String) = f.optString(k).split(',', ';', '\n').map { it.replace(Regex("[\"()]"), " ").replace(Regex("\\s+"), " ").trim().trimStart('-') }.filter { it.isNotEmpty() }.take(15)
-        val sim = l("q"); if (sim.isEmpty()) return ""
-        val q = (if (sim.size == 1) sim[0] else sim.joinToString(" OR ") { if (it.contains(' ')) "($it)" else it }) + l("nao").joinToString("") { if (it.contains(' ')) " -\"$it\"" else " -$it" } + " when:7d"
-        // Com acento, a busca falhou em TV de verdade; sem acento, funcionou. Vai primeiro sem, e com acento só se não vier nada.
-        val sem = java.text.Normalizer.normalize(q, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
-        return listOf(sem, java.text.Normalizer.normalize(q, java.text.Normalizer.Form.NFC)).distinct().joinToString("\n") { "https://news.google.com/rss/search?q=" + java.net.URLEncoder.encode(it, "UTF-8") + "&hl=pt-BR&gl=BR&ceid=BR:pt-419" }
+        val sim = lista(f, "q"); if (sim.isEmpty()) return ""
+        val nao = lista(f, "nao").joinToString("") { if (it.contains(' ')) " -\"$it\"" else " -$it" }
+        val sites = lista(f, "sites").map { it.lowercase().replace(Regex("^(https?://)?(www\\.)?"), "").substringBefore('/').trim() }.filter { it.contains('.') && !it.contains(' ') }.distinct()
+        // Sem jornais escolhidos, saem os sites de vagas e anúncios, que enchem a busca por cidade.
+        val onde = if (sites.isEmpty()) listOf("indeed.com", "glassdoor.com.br", "curriculum.com.br", "olx.com.br", "facebook.com", "instagram.com").joinToString("") { " -site:$it" }
+            else if (sites.size == 1) " site:${sites[0]}" else sites.joinToString(" OR ", " (", ")") { "site:$it" }
+        fun ou(l: List<String>) = if (l.size == 1) l[0] else l.joinToString(" OR ", "(", ")") { if (it.contains(' ')) "($it)" else it }
+        val fim = "$onde$nao when:7d"; val comum = ou(sim) + fim
+        val titulo = if (!soTitulo(f)) null else ou(sim.map { a -> a.split(' ').filter { it.lowercase() !in miudas }.ifEmpty { a.split(' ') }.joinToString(" ") { p -> "intitle:" + (acentos[p.lowercase()] ?: p) } }) + fim
+        return listOfNotNull(titulo, Online.semAcento(comum), comum).distinct().joinToString("\n") { "https://news.google.com/rss/search?q=" + java.net.URLEncoder.encode(it, "UTF-8") + "&hl=pt-BR&gl=BR&ceid=BR:pt-419" }
     }
     private fun rssUrls(r: String, link: String): List<String> {
         val eb = "https://agenciabrasil.ebc.com.br"
