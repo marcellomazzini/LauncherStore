@@ -13,7 +13,7 @@ var SEIS=[
 function solto(s){s=String(s||'').toLowerCase();if(s.normalize)s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');return ' '+s.replace(/[^a-z0-9]+/g,' ').trim()+' '}
 function palavras(s){return String(s||'').split(/[,;\n]/).map(function(p){return solto(p).trim()}).filter(Boolean)}
 function temPalavra(t,l){t=solto(t);return l.some(function(p){return t.indexOf(' '+p+' ')>=0||t.indexOf(' '+p+'s ')>=0})}
-var PESADAS='morte, morre, morreu, morto, morta, falece, faleceu, assassinato, assassinado, assassinada, homicídio, feminicídio, estupro, abuso sexual, tiroteio, baleado, baleada, esfaqueado, esfaqueada, acidente, tragédia, suicídio, corpo encontrado, sequestro';
+var PESADAS='morte, morrer, morre, morreu, morto, morta, falece, faleceu, assassinato, assassino, assassina, assassinado, assassinada, homicídio, feminicídio, estupro, abuso sexual, tiroteio, baleado, baleada, esfaqueado, esfaqueada, acidente, tragédia, suicídio, corpo encontrado, sequestro';
 function simples(s){s=String(s||'').toLowerCase();if(s.normalize)s=s.normalize('NFD');return s.replace(/[^a-z0-9]/g,'')}
 function achaApp(p,apps){var i,j;for(i=0;i<p[3].length;i++)for(j=0;j<apps.length;j++)if(apps[j].pkg===p[3][i])return p[3][i];for(j=0;j<apps.length;j++)if(p[4].test(simples(apps[j].name)))return apps[j].pkg;return ''}
 function appsPadrao(apps){return SEIS.map(function(p,i){return {id:i+1,pkg:achaApp(p,apps)||p[2],nome:p[0],ic:p[1]}})}
@@ -139,7 +139,8 @@ function daFonte(c,f,g,rss){
   var so=f.r==='busca'?[]:palavras(f.so),nao=palavras(f.nao).concat(c.noticias.bloq.on?palavras(c.noticias.bloq.l):[]),vezes={},r=[];
   (rss||[]).forEach(function(x){if(x.img)vezes[x.img]=(vezes[x.img]||0)+1});
   (rss||[]).forEach(function(x){
-    if(x.o!==f.id||(so.length&&!temPalavra(x.t,so))||(nao.length&&temPalavra(x.t,nao)))return;
+    /* A TV ainda está abrindo a matéria para buscar a foto: espera, em vez de trocar pela galeria. */
+    if(x.o!==f.id||(x.pend&&f.falta)||(so.length&&!temPalavra(x.t,so))||(nao.length&&temPalavra(x.t,nao)))return;
     var i=x.img&&vezes[x.img]<3&&!(RUIM[x.img]&&g==='t')?x.img:'',rs=reservaNot(c,f,x.t),n={k:chaveNot(x.t),k2:x.l?chaveNot(x.l.replace(/[?#].*$/,'')):'',t:x.t,img:i||(rs?rs.u:''),f:x.s||nomeFonte(f),l:x.l||''};
     if(!i&&f.falta==='pula')return;if(f.falta==='pula')n.pula=1;if(rs){n.rs=rs;if(!i)n.il=1}r.push(n)});
   return r;

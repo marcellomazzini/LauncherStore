@@ -218,6 +218,7 @@ class Online(private val ctx: Context) {
                 val itens = parse(get(u).body, u)
                 fotos(itens)
                 if (itens.length() == 0) { err = "Nenhuma notícia nesse link"; continue }
+                for (i in 10 until itens.length()) itens.getJSONObject(i).let { if (it.optString("img").isEmpty() && it.optString("l").isNotEmpty() && !it.optString("l").startsWith("https://news.google.com/")) it.put("pend", true) }
                 val o = JSONObject().put("fonte", key).put("ate", now + 15 * 60_000).put("itens", itens)
                 rssArq(key).writeText(o.toString())
                 if (itens.length() > 10) Thread { maisFotos(key, JSONObject(o.toString())) }.apply { isDaemon = true; start() }
@@ -298,7 +299,7 @@ class Online(private val ctx: Context) {
         val fim = System.currentTimeMillis() + 9000
         for (x in t) x.join(maxOf(1, fim - System.currentTimeMillis()))
         for (x in l) achou[x]?.let { x.put("img", it) }
-        for (i in de until minOf(de + 10, itens.length())) itens.getJSONObject(i).remove("fraca")
+        for (i in de until minOf(de + 10, itens.length())) itens.getJSONObject(i).let { it.remove("fraca"); it.remove("pend") }
     }
 
     @Suppress("DEPRECATION")
