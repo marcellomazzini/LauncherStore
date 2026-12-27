@@ -52,6 +52,11 @@ object Exame {
         } finally { e.release() }
     }
 
+    fun dura(f: File): Double {
+        if (!f.exists()) return 0.0
+        return try { val r = MediaMetadataRetriever(); try { r.setDataSource(f.path); (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) / 1000.0 } finally { r.release() } } catch (e: Throwable) { 0.0 }
+    }
+
     private fun foto(f: File, midia: Midia): String? {
         val r = MediaMetadataRetriever()
         try {

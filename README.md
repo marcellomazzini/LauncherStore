@@ -47,7 +47,10 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Ao vivo:** live do YouTube pelo link, em uma TV ou em todas do mesmo Wi-Fi, com volta automática. Por padrão entra com som e a música pausa.
 - **Instagram:** escolha posts para misturar com as suas fotos ou ligue o Modo Instagram, que mostra só o feed (de 5 a 100 posts), atualizado sozinho.
 - **Dólar** comercial e turismo, em Widgets.
-- **TV principal:** em Ajustes, Atualização, ligue as outras TVs do Wi-Fi a esta. Elas acompanham conteúdo, widgets, notícias, horários e campanhas sozinhas, inclusive a que estava desligada. Nome, posição, apps e música continuam de cada TV. Também dá para copiar uma vez só.
+- **Telas:** menu que cadastra as TVs do Wi-Fi pela foto do QR Code, com nome e PIN de cada uma. Mostra o total, quantas estão online e quantas offline, e abre o painel de cada TV com um toque. A lista fica guardada nas próprias TVs, sem servidor.
+- **PIN:** 4 números protegem o painel e os ajustes da TV. O celular que digita uma vez fica lembrado. Esqueci o PIN manda um novo pelo Telegram (bot próprio, passo a passo no menu Telas) ou, sem Telegram, mostra na tela da TV para quem está com o controle remoto.
+- **Tempo total da apresentação** na tela inicial da TV.
+- **TV principal:** no menu Telas, ligue as outras TVs do Wi-Fi a esta. Elas acompanham conteúdo, widgets, notícias, horários e campanhas sozinhas, inclusive a que estava desligada. Nome, posição, apps e música continuam de cada TV. Também dá para copiar uma vez só.
 - **Versão horizontal e vertical:** cada foto, vídeo ou YouTube pode ter as duas, e cada TV mostra a sua. Sem a versão certa, a imagem aparece inteira, com a cor da marca em volta. O painel avisa a que falta quando há TV nas duas posições.
 - **Widgets nas telas divididas:** cada um aparece uma vez só, em um dos quatro cantos da TV, e diminui se não couber no quadro. O QR Code escolhido em uma foto fica no quadro principal; banner e rodapé não têm QR Code próprio.
 - **App da TV com propaganda em volta:** no tema de telas divididas, em Conteúdo, o quadro principal pode ser um app instalado, como TV ao vivo ou YouTube. Ele abre em tela cheia e o banner e o rodapé ficam por cima. Só na horizontal. Precisa da permissão de cobrir a tela; na Fire TV ela é liberada uma vez, por ADB:
@@ -121,7 +124,7 @@ Uma barra com os botões aparece por 3 segundos. No YouTube as teclas funcionam,
 - A tela se ajusta sozinha a HD, Full HD e 4K. Em TVs que rodam o Android em 4K, as fotos são enviadas em até 3840 pixels.
 - Telas divididas: o painel mostra a medida ideal de cada quadro. Vídeos em vários quadros ao mesmo tempo podem travar em TVs simples; nesse caso, use fotos no banner e no rodapé.
 - Vídeos: prefira MP4 (H.264) em até 1080p. Outros formatos dependem da TV; o que não tocar é pulado.
-- YouTube: TV horizontal aceita só vídeos normais; vertical, só Shorts. O YouTube não permite nada por cima do player, então os widgets somem até o vídeo acabar. YouTube, posts do Instagram e lives ocupam sempre a TV toda, mesmo no tema de telas divididas. Título, logo ou anúncios do YouTube podem aparecer. Para tela limpa, envie o arquivo do vídeo.
+- YouTube: TV horizontal aceita só vídeos normais; vertical, só Shorts. O YouTube não permite nada por cima do player, então os widgets somem até o vídeo acabar. YouTube e lives ocupam sempre a TV toda, mesmo no tema de telas divididas. Título, logo ou anúncios do YouTube podem aparecer. Para tela limpa, envie o arquivo do vídeo.
 
 ## Gerar o APK
 Cada envio para o ramo `main` gera o APK no GitHub Actions e atualiza a página Releases.

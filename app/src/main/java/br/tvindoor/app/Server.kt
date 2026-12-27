@@ -28,6 +28,8 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     }
     private val agencia = Agencia(ctx, tvs)
     private val presenca = Presenca()
+    private val acesso = Acesso(ctx) { cfg().optString("tvNome") }
+    private val telas = Telas(ctx, tvs, acesso, { agencia.id }, { cfg().optString("tvNome") }, { cfg().optString("orient", "h") })
     private val plano = Plano(ctx)
     private val segue: Segue = Segue(ctx, midia, tvs, { agencia.id }, { cfg() }, { rev() }, { t -> synchronized(this) { grava(t) } },
         { JSONObject().put("plano", plano.bruto()).put("acesso", agencia.acesso()).put("google", nuvem.chave()).put("insta", posts.chave()) },
@@ -49,7 +51,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
             .scheduleWithFixedDelay({ try { nuvem.tique() } catch (e: Throwable) { } }, 20, 60, java.util.concurrent.TimeUnit.SECONDS)
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
-            .scheduleWithFixedDelay({ try { posts.tique(); live.tique() } catch (e: Throwable) { }; try { agencia.tique() } catch (e: Throwable) { } }, 15, 60, java.util.concurrent.TimeUnit.SECONDS)
+            .scheduleWithFixedDelay({ try { posts.tique(); live.tique() } catch (e: Throwable) { }; try { agencia.tique() } catch (e: Throwable) { }; try { telas.tique() } catch (e: Throwable) { } }, 15, 60, java.util.concurrent.TimeUnit.SECONDS)
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
             .scheduleWithFixedDelay({ try { segue.tique() } catch (e: Throwable) { } }, 8, 15, java.util.concurrent.TimeUnit.SECONDS)
     }
@@ -68,6 +70,75 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     private fun daTv(s: IHTTPSession) = (s.remoteIpAddress ?: "").removePrefix("::ffff:") in setOf("127.0.0.1", "::1", "0:0:0:0:0:0:0:1")
     private fun via(s: IHTTPSession) = if (Agencia.ehTs(s.remoteIpAddress)) "agencia" else "wifi"
     private fun barrado(s: IHTTPSession) = agencia.acesso() == "agencia" && !daTv(s) && via(s) != "agencia" && s.uri != "/api/quem" && !s.uri.startsWith("/fonts/") && !segue.chaveOk(s.headers["x-segue"])
+
+    /** Com PIN, só entra quem já digitou, as telas cadastradas, a agência (Tailscale) e a própria TV. */
+    private fun liberado(s: IHTTPSession) = !acesso.tem() || daTv(s) || via(s) == "agencia" || acesso.ok(s) || segue.chaveOk(s.headers["x-segue"])
+    private val ABERTO = setOf("/", "/panel", "/qrcode.js", "/comum.js", "/api/quem", "/api/pin")
+    private fun semPin(s: IHTTPSession) = !liberado(s) && s.uri !in ABERTO && !s.uri.startsWith("/fonts/")
+    private fun pedePin() = newFixedLengthResponse(Response.Status.UNAUTHORIZED, "application/json; charset=utf-8", "{\"error\":\"pin\"}").apply { closeConnection(true) }
+    private fun lembra(r: Response, fica: Boolean) = r.apply { addHeader("Set-Cookie", "tvi=" + acesso.entrega("cel") + "; Path=/; HttpOnly; SameSite=Lax" + if (fica) "; Max-Age=" + Acesso.DIAS * 86400 else "") }
+    private fun mudaNome(n: String) = synchronized(this) { if (cfg().optString("tvNome") != n) grava(cfg().put("tvNome", n).toString()) }
+    private fun soEsta() = JSONObject().put("nome", cfg().optString("tvNome")).put("orient", cfg().optString("orient", "h")).put("faz", faz()).put("vivo", live.atual().isNotEmpty()).put("v", appVersion())
+    private fun faz() = if (!telaViva() && agora.length() == 0) "" else if (agora.optString("app").isNotEmpty() || agora.optBoolean("fora")) "app" else agora.optString("tela")
+
+    private fun pin(s: IHTTPSession): Response {
+        if (s.method == Method.GET) { val ok = liberado(s)
+            return json(JSONObject().put("pin", acesso.tem()).put("ok", ok).put("tg", acesso.temTg()).put("nome", cfg().optString("tvNome")).apply { if (ok) put("cel", acesso.celulares()) }.toString()) }
+        val b = body(s)
+        when (b.optString("acao")) {
+            "entra" -> { if (acesso.tem()) acesso.confere(b.optString("pin"))?.let { return resultado(it) }
+                if (b.optBoolean("tela")) { b.optString("nome").trim().let { if (it.isNotEmpty()) mudaNome(it.take(40)) }; return json(JSONObject().put("ok", true).put("chave", acesso.entrega("tv")).toString()) }
+                return lembra(OK(), b.optBoolean("lembra", true)) }
+            "esqueci" -> return acesso.lembra(daTv(s)).let { if (it.has("error")) resultado(it.getString("error")) else json(it.toString()) }
+        }
+        if (!liberado(s)) return pedePin()
+        when (b.optString("acao")) {
+            // Primeiro cadastro: só enquanto a tela não tem PIN.
+            "cadastra" -> { if (acesso.tem()) return resultado("Esta tela já tem PIN.")
+                val n = b.optString("nome").trim().take(40); if (n.isEmpty()) return resultado("Escreva o nome da tela.")
+                acesso.muda(b.optString("pin"))?.let { return resultado(it) }; mudaNome(n)
+                if (b.optBoolean("tela")) return json(JSONObject().put("ok", true).put("chave", acesso.entrega("tv")).toString())
+                telas.entraEu(); return lembra(OK(), true) }
+            "muda" -> { acesso.muda(b.optString("pin"))?.let { return resultado(it) }; return lembra(OK(), true) }
+            "tira" -> { acesso.tira(); return OK() }
+            "celulares" -> { acesso.esqueceCelulares(); return lembra(OK(), true) }
+            "telegram" -> { if (b.optBoolean("seFaltar") && acesso.temTg()) return OK(); acesso.salvaTg(b.optJSONObject("tg") ?: b)
+                return if (b.has("seFaltar")) OK() else resultado(acesso.manda("Teste do TV Indoor: o lembrete do PIN está funcionando.")) }
+            "semTelegram" -> { acesso.tiraTg(); return OK() }
+        }
+        return notFound()
+    }
+
+    private fun telas(s: IHTTPSession): Response {
+        if (s.method == Method.GET) {
+            if (s.parms["bruta"] == "1") return if (acesso.ok(s) && !s.headers["x-tela"].isNullOrEmpty()) json(telas.bruta().toString()) else pedePin()
+            s.parms["olha"]?.let { e -> return telas.olha(e).let { if (it.has("error")) resultado(it.getString("error")) else json(it.toString()) } }
+            return json(telas.estado(soEsta()).toString())
+        }
+        val b = body(s); val deTela = !s.headers["x-tela"].isNullOrEmpty() && acesso.ok(s)
+        return when (b.optString("acao")) {
+            "poe" -> resultado(telas.poe(b) { mudaNome(it) })
+            "edita" -> resultado(telas.edita(b.optString("id"), b.optString("nome")) { mudaNome(it) })
+            "tira" -> { telas.tira(b.optString("id")); OK() }
+            "abre" -> json(telas.abre(b.optString("id")).toString())
+            "lista" -> if (deTela) { telas.recebe(b.getJSONObject("lista")); OK() } else pedePin()
+            "nome" -> if (deTela) { mudaNome(b.optString("nome").trim().take(40)); OK() } else pedePin()
+            "passe" -> if (deTela) json(JSONObject().put("passe", telas.passe()).toString()) else pedePin()
+            else -> notFound()
+        }
+    }
+
+    /** Segundos de cada vídeo, para o tempo total na tela inicial. O do YouTube vem da página dele; 0 = não deu para saber. */
+    private val dura = java.util.concurrent.ConcurrentHashMap<String, Double>()
+    private fun duracoes(l: JSONArray): JSONObject {
+        val o = JSONObject()
+        for (i in 0 until minOf(l.length(), 300)) {
+            val u = l.optString(i)
+            val d = dura[u] ?: (if (u.startsWith("yt:")) try { online.duraYt(u.substring(3)) } catch (e: Throwable) { 0.0 } else Exame.dura(midia.acha(u.substringAfterLast('/')))).also { if (it > 0) dura[u] = it }
+            o.put(u, d)
+        }
+        return o
+    }
 
     private fun aviso(s: IHTTPSession): Response = if (s.uri == "/" || s.uri == "/panel")
         newFixedLengthResponse(Response.Status.FORBIDDEN, "text/html; charset=utf-8", "<!doctype html><html lang=pt-BR><meta name=viewport content='width=device-width'><title>TV Indoor</title><body style='font:18px/1.5 system-ui,sans-serif;margin:0;padding:64px 24px;background:#111113;color:#fff;text-align:center'><h1 style='font-size:26px'>Esta TV é gerenciada pela agência</h1><p>Para mudar o que aparece aqui, fale com a sua agência.</p>")
@@ -178,6 +249,13 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 session.method == Method.POST && !mesmaOrigem(session) ->
                     newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "403").apply { closeConnection(true) }
                 barrado(session) -> aviso(session)
+                semPin(session) -> pedePin()
+                uri == "/api/pin" -> pin(session)
+                uri == "/api/telas" -> telas(session)
+                uri == "/leitor.js" -> script("leitor.js")
+                (uri == "/" || uri == "/panel") && !session.parms["passe"].isNullOrEmpty() ->
+                    newFixedLengthResponse(Response.Status.REDIRECT_SEE_OTHER, "text/plain", "").apply { addHeader("Location", "/"); addHeader("Cache-Control", "no-store") }
+                        .let { if (telas.usaPasse(session.parms["passe"] ?: "")) lembra(it, true) else it }
                 uri == "/tv" -> page("tv.html")
                 uri == "/vivo" -> page("vivo.html")
                 uri == "/" || uri == "/panel" -> {
@@ -194,6 +272,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     synchronized(this) { json(if (cfgFile.exists()) cfgFile.readText() else "{}").apply { addHeader("X-Rev", rev()) } }
                 uri == "/api/config" && session.method == Method.POST ->
                     saveConfig(session)
+                uri == "/api/duracao" && session.method == Method.POST -> json(duracoes(body(session).optJSONArray("l") ?: JSONArray()).toString())
                 uri == "/api/exame" -> {
                     val f = midia.acha((session.parms["f"] ?: "").substringAfterLast('/'))
                     if (f.exists()) json(Exame.de(f, midia, session.parms["capa"] == "1").toString()) else notFound()
@@ -217,7 +296,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/guardar" -> resultado(midia.escolhe(body(session).optString("local")))
                 uri == "/api/quem" -> json(JSONObject().put("app", "tvindoor").put("nome", cfg().optString("tvNome"))
                     .put("orient", cfg().optString("orient", "h")).put("v", appVersion()).put("id", agencia.id).put("vivo", live.atual().isNotEmpty())
-                    .put("trava", agencia.acesso() == "agencia").put("segue", segue.lider()?.optString("nome", "") ?: JSONObject.NULL)
+                    .put("pin", acesso.tem()).put("faz", faz()).put("trava", agencia.acesso() == "agencia").put("segue", segue.lider()?.optString("nome", "") ?: JSONObject.NULL)
                     .apply { if (via(session) == "agencia") put("plano", plano.estado()) }.toString())
                 uri == "/api/agencia" -> daAgencia(session)
                 uri == "/api/plano" && session.method == Method.GET -> json(plano.estado().toString())

@@ -20,6 +20,9 @@ class Tvs(private val midia: Midia, private val cfg: () -> JSONObject, private v
     @Volatile private var copiando = false
     /** Chave combinada com a TV principal ou com as que seguem esta: abre a porta mesmo com o painel fechado para o Wi-Fi. */
     @Volatile var chave: () -> String = { "" }
+    /** Código que a tela cadastrada naquele endereço aceita: entra mesmo com PIN. */
+    @Volatile var chaveTela: (String) -> String = { "" }
+    fun meuIp(): String = meus().firstOrNull()?.hostAddress ?: ""
 
     private fun meus(): List<Inet4Address> = try {
         NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
@@ -49,9 +52,10 @@ class Tvs(private val midia: Midia, private val cfg: () -> JSONObject, private v
 
     private class Recusa(m: String) : Exception(m)
 
-    private fun conecta(ip: String, metodo: String, path: String): HttpURLConnection {
+    private fun conecta(ip: String, metodo: String, path: String, codigo: String? = null): HttpURLConnection {
         val c = URL("http://$ip:$porta$path").openConnection() as HttpURLConnection
         c.connectTimeout = 4000; c.readTimeout = 60000; c.requestMethod = metodo
+        (codigo ?: chaveTela(ip)).let { if (it.isNotEmpty()) c.setRequestProperty("X-Tela", it) }
         if (path == "/api/live" || path == "/api/seguir") chave().let { if (it.isNotEmpty()) c.setRequestProperty("X-Segue", it) }
         return c
     }
@@ -61,13 +65,13 @@ class Tvs(private val midia: Midia, private val cfg: () -> JSONObject, private v
         val t = try { (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: "" } catch (e: Exception) { "" }
         if (code !in 200..299) {
             val e = try { JSONObject(t).optString("error") } catch (x: Exception) { "" }
-            throw Recusa(when (e) { "" -> "A TV respondeu com erro $code."; else -> e })
+            throw Recusa(when (e) { "" -> "A TV respondeu com erro $code."; "pin" -> "Essa TV tem PIN. Cadastre ela no menu Telas primeiro."; else -> e })
         }
         return JSONObject(t.ifEmpty { "{}" })
     }
 
-    private fun pede(ip: String, metodo: String, path: String, corpo: JSONObject?): JSONObject {
-        val c = conecta(ip, metodo, path)
+    private fun pede(ip: String, metodo: String, path: String, corpo: JSONObject?, codigo: String? = null): JSONObject {
+        val c = conecta(ip, metodo, path, codigo)
         if (corpo != null) {
             c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -77,6 +81,7 @@ class Tvs(private val midia: Midia, private val cfg: () -> JSONObject, private v
     }
 
     fun estado(): JSONObject = copia
+    fun falaTela(ip: String, metodo: String, path: String, corpo: JSONObject?, codigo: String): JSONObject = pede(ip, metodo, path, corpo, codigo)
     fun fala(ip: String, metodo: String, path: String, corpo: JSONObject?): JSONObject = pede(ip, metodo, path, corpo)
 
     /** Manda o mesmo comando para todas as TVs do Wi-Fi. Devolve quantas aceitaram. */

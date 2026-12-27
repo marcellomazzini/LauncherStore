@@ -60,6 +60,11 @@ class Online(private val ctx: Context) {
         throw Exception("muitos redirecionamentos")
     }
 
+    fun duraYt(id: String): Double {
+        if (!Regex("[A-Za-z0-9_-]{11}").matches(id)) return 0.0
+        return Regex("\"lengthSeconds\":\"(\\d{1,6})\"").find(String(get("https://www.youtube.com/watch?v=$id").body))?.groupValues?.get(1)?.toDouble() ?: 0.0
+    }
+
     private fun read(f: File): JSONObject = try { JSONObject(f.readText()) } catch (e: Exception) { JSONObject() }
 
     // ---------------------------------------------------------------- clima
