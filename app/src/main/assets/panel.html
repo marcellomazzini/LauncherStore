@@ -112,7 +112,10 @@ let C=padrao({}),APPS=[],sel=0,roda=false,LV=null,PO=null,DO=null,ST={},ESP=null
 const novoId=()=>++ultId;
 const V=()=>ehV(C);
 /* Com PIN: a TV responde 401 e o painel pede o PIN por cima, sem perder o que está na tela. */
-async function api(u,o){const r=await fetch(u,o);if(r.status===401){tranca();throw new Error('Digite o PIN desta tela.')}return r}
+async function api(u,o){let r=await fetch(u,o);
+  /* O pedido pode ter saído um instante antes de o PIN ser criado ou trocado neste mesmo celular: confere e repete. */
+  if(r.status===401){const j=await fetch('/api/pin',{cache:'no-store'}).then(x=>x.json()).catch(()=>({}));if(j.ok)r=await fetch(u,o)}
+  if(r.status===401){tranca();throw new Error('Digite o PIN desta tela.')}return r}
 const envia=(u,b)=>api(u,{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(b||{})});
 /* ---------- salvar sozinho ---------- */
 let tS=0,salvando=false,denovo=false,REV='',pend=false,briga=false,mexi=false;
