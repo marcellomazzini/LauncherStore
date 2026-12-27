@@ -44,7 +44,9 @@ function padrao(c){
   /* Até a 1.6 eram arquivos enviados pelo painel. */
   if(c.musica.fonte==='mp3')c.musica.fonte='sc';
   /* Rádio Corporativa: com um player em base, o SoundCloud vira locução entre as músicas, a cada tantos minutos. */
-  if(['radio','spotify'].indexOf(c.musica.base)<0)c.musica.base='';c.musica.cada=Math.max(1,Math.min(240,+c.musica.cada||15));
+  if(['radio','spotify'].indexOf(c.musica.base)<0)c.musica.base='';
+  /* Iniciar e pausar a Rádio Corporativa. Quem já usava continua ligado. */
+  c.musica.ativa=c.musica.ativa!==false;c.musica.cada=Math.max(1,Math.min(240,+c.musica.cada||15));
   ['spotify'].forEach(function(f,i){var l=c.musica[f];if(typeof l==='string'&&l&&!ml[f].length)ml[f].push({id:i+1,nome:'',link:l});delete c.musica[f]});
   /* O som é escolhido em cada vídeo. Ligado, a música pausa enquanto ele toca. Até a 1.10 havia uma segunda opção na aba Música. */
   c.musica.som='pausa';if(c.qrPad===undefined)c.qrPad=0;

@@ -1101,12 +1101,18 @@ function musToca(){return !PREVIA&&C.musica.on&&(LO.on||(musExt()?MU.ext&&!MU.pa
 /* Vídeo com som pausa a música. A exceção é a locução: ela fala até o fim e o vídeo espera mudo. */
 function mudo(x){return PREVIA||!x.som||LO.on}
 function comSom(){return !!(atual&&atual.som&&(atual.t==='video'||atual.t==='youtube')&&!mudo(atual))}
+/* Rádio Corporativa (locuções e músicas) pausada no painel ou no controle: nem música nem locução. "Ouvir" continua funcionando. */
+function ehRad(m){return m.fonte==='sc'&&!!m.base}
+function radOff(m){m=m||C.musica;return ehRad(m)&&m.ativa===false}
+function radAtiva(v){var a=JSON.parse(JSON.stringify(C.musica));C.musica.ativa=v;musLiga(a);acertaSom();
+  fetch('/api/musica',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify({cmd:v?'iniciar':'pausar'})}).catch(function(){})}
 /* antes: configuração anterior. Mudar a ordem, o nome ou outra opção não interrompe o que está tocando. */
 function musLiga(antes){
   if(PREVIA||FAIXA)return;
-  var m=C.musica,mf=musFonte(m),igual=antes&&antes.on&&m.on&&musFonte(antes)===mf;
+  var m=C.musica,mf=musFonte(m),igual=antes&&antes.on&&m.on&&musFonte(antes)===mf&&!radOff(antes)&&!radOff(m),ligou=antes&&antes.on&&radOff(antes)&&!radOff(m);
+  if(LO.f&&radOff(m)&&antes&&!radOff(antes)){MU.parada=true;locFim(false)}
   if(LO.f&&(!temLoc()||!scLista().some(function(x){return x.url===LO.url})))locFim(false);
-  if(!temLoc())LO.ac=0;
+  if(!temLoc()||radOff(m)||ligou)LO.ac=0;
   if(igual&&musExt()&&MU.abriu){
     var l=playlists(C);if(l.some(function(x){return x.link===MU.link})||!l.length)return;
     if(tela==='show')musPl(0);return;
@@ -1115,11 +1121,12 @@ function musLiga(antes){
     var u=musica[MU.i].url,k=-1,ls=scLista();ls.forEach(function(x,i){if(x.url===u)k=i});if(k>=0){musica=ls;MU.i=k;return}
   }
   if(igual&&mf==='radio'&&MU.el&&antes.radio===m.radio)return;
-  if(antes&&MU.abriu&&MU.ext&&A)A.musicaTecla('pause');
+  if(antes&&MU.abriu&&MU.ext&&A){A.musicaTecla('pause');if(radOff(m))setTimeout(function(){if(radOff()&&A.musicaAtiva())A.musicaTecla('para')},1500)}
   if(MU.el){MU.el.onended=MU.el.onerror=null;MU.el.pause();MU.el.removeAttribute('src');MU.el.load();MU.el=null}
   clearTimeout(MU.t);MU.erro='';MU.ext=false;MU.parada=false;MU.segura=!!VI.som;MU.abriu=false;
   if(!m.on)return;
-  if(musExt()){if(tela==='show'&&!comSom())musAbre();return}
+  if(radOff(m)){musica=[];MU.parada=true;return}
+  if(musExt()){if((tela==='show'||ligou)&&!comSom())musAbre();return}
   musica=mf==='radio'?(txt(m.radio)?[{nome:radioNome(m.radio)||'Rádio',url:ehTuneIn(m.radio)?'/api/radio?l='+encodeURIComponent(link(m.radio)):link(m.radio)}]:[]):scLista();
   if(!musica.length)return;MU.i=0;MU.falhas=0;musFaixa(0);
 }
@@ -1169,7 +1176,7 @@ function musFaixa(d){
 /* Spotify: começa uma vez, em segundo plano, na última playlist que tocou.
    Até ele responder, os vídeos já ficam mudos. */
 function musAbre(){
-  if(PREVIA||!C.musica.on||!musExt()||MU.abriu||!A||!A.musicaAbre)return;
+  if(PREVIA||!C.musica.on||radOff()||!musExt()||MU.abriu||!A||!A.musicaAbre)return;
   var l=playlists(C),u='',k=0;if(!l.length)return;
   try{u=localStorage.getItem('musLink')||''}catch(e){}
   l.forEach(function(x,i){if(x.link===u)k=i});
@@ -1187,7 +1194,7 @@ function musPl(d){
 /* O outro app não avisa que a playlist acabou: 30 s de silêncio depois de ter tocado contam como fim.
    Se nem começou (sem internet, link ruim), espera cada vez mais, para não ficar abrindo o app à toa. */
 function musVigia(){
-  if(!A||!A.musicaAtiva)return;
+  if(!A||!A.musicaAtiva||radOff())return;
   if(pausado||MU.segura||LO.on){MU.cala=0;return}
   if(comSom())return; /* o som do nosso vídeo confundiria a medição */
   var n=Date.now(),t=!!A.musicaAtiva();
@@ -1202,17 +1209,21 @@ function musVigia(){
   if(!tocou)MU.tent=(MU.tent||0)+1;musPl(1);
 }
 window.musicaCmd=function(c,r){
+  if(c==='inicia'||c==='atualiza'){carrega();return}
+  if(c==='calar'){if(LO.f)locFim(false);return}
   // A playlist acabou de ser colada no painel e ainda não chegou aqui: busca e tenta de novo.
   var alvo=/^(?:tocar|abrir):(\d+)$/.exec(c);
   if(alvo&&!r&&(!C.musica.on||!playlists(C).concat(temLoc()?scLista():[]).some(function(x){return x.id===+alvo[1]}))){carrega();setTimeout(function(){musicaCmd(c,1)},2500);return}
   if(!C.musica.on)return;
   var q=/^(?:tocar|abrir):(\d+)$/.exec(c);
   if(temLoc()){
+    if(c==='pause'){if(radOff()){if(LO.f)locFim(false);return}radAtiva(false);return}
+    if(radOff()&&c==='play'){radAtiva(true);return}
     var lk=-1;if(q)scLista().forEach(function(x,i){if(x.id===+q[1])lk=i});
     if(lk>=0){if(LO.f)locFim(false);locVai(lk);return}
+    if(radOff()){if(!q)return;radAtiva(true)}
     if(LO.f&&!q){
       if(c==='proxima')locFim(true);
-      else if(c==='pause'){MU.parada=true;MU.parou=Date.now();locFim(false);if(MU.el)MU.el.pause();acertaSom()}
       return;
     }
   }
@@ -1276,7 +1287,8 @@ function locVai(qual){
     l.forEach(function(x,j){if(x.url===LO.pu){i=j;k=LO.pk||0}})}
   var x=l[i],n=1,este;LO.url=x.url;LO.nome=x.nome;LO.id=x.id;
   function depois(){if(k+1<n)locGuarda(x.url,k+1);else locGuarda(l[(i+1)%l.length].url,0)}
-  LO.depois=depois;
+  /* Só para ouvir: não muda a vez das outras nem o tempo que falta. */
+  LO.prova=qual>=0;LO.depois=LO.prova?function(){}:depois;
   este=LO.f=fala(x.url,k,{
     pronto:function(z,j){n=z;k=j;LO.on=true;LO.erro='';acertaSom();
       LO.tinha=musExt()?MU.ext&&!MU.parada:!!(MU.el&&!MU.el.paused);
@@ -1292,7 +1304,7 @@ function locVai(qual){
 }
 /* segue: a próxima vez toca a seguinte. calada: quem chamou já vai segurar a música (live com som). */
 function locFim(segue,calada){
-  var f=LO.f,on=LO.on;if(!f)return;LO.f=null;LO.on=false;LO.ac=0;f.limpa();if(segue)LO.depois();
+  var f=LO.f,on=LO.on;if(!f)return;LO.f=null;LO.on=false;LO.ac=LO.prova?Math.max(0,Math.min(LO.ac,C.musica.cada*60000-30000)):0;f.limpa();if(segue)LO.depois();
   if(!on)return;
   if(calada||MU.parada){clearInterval(LO.v);if(!musExt()&&MU.el){MU.el.pause();MU.el.volume=1}acertaSom();return}
   /* Um vídeo com som começou durante a locução: é a vez dele, e a música volta depois. */
@@ -1339,7 +1351,7 @@ if(!PREVIA&&!FAIXA)setInterval(function(){
   /* Outro app ou vídeo tomou o som e a rádio ficou parada sem ninguém pedir: volta sozinha. */
   if(musFonte(C.musica)==='radio'&&MU.el&&MU.el.paused&&!MU.parada&&!MU.segura&&!pausado&&!LO.f&&!MU.erro){if(++MU.pz>=3){MU.pz=0;musFaixa(0)}}else MU.pz=0;
   if(musIcone!==musToca()){musIcone=musToca();if(tela==='home')desenhaHome();else if($('barra').className)barra('x')}
-  if(A&&A.musicaEstado)A.musicaEstado(JSON.stringify({tocando:musToca(),fala:LO.on,prox:temLoc()&&scLista().length&&!LO.f&&musToca()?Math.max(1,Math.ceil((C.musica.cada*60000-LO.ac)/60000)):0,nome:LO.on?LO.nome:musExt()?MU.nome||'':musica[MU.i]?musica[MU.i].nome:'',id:LO.on?LO.id:musAgora(),erro:temLoc()&&LO.erro||MU.erro}));
+  if(A&&A.musicaEstado)A.musicaEstado(JSON.stringify({tocando:musToca(),fala:LO.on,prova:LO.on&&!!LO.prova,prox:temLoc()&&!radOff()&&scLista().length&&!LO.f&&musToca()?Math.max(1,Math.ceil((C.musica.cada*60000-LO.ac)/60000)):0,nome:LO.on?LO.nome:musExt()?MU.nome||'':musica[MU.i]?musica[MU.i].nome:'',id:LO.on?LO.id:musAgora(),erro:temLoc()&&LO.erro||MU.erro}));
 },2000);
 
 /* ---------- versão nova ---------- */

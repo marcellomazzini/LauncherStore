@@ -351,9 +351,12 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/musica" -> {
                     val c = body(session).optString("cmd")
                     val abre = Regex("(tocar|abrir):\\d{1,16}").matches(c)
-                    if (!abre && c !in listOf("play", "pause", "proxima", "anterior")) return notFound()
+                    // A TV (botão de música do controle) iniciou ou pausou a Rádio Corporativa: fica gravado.
+                    if (c == "iniciar" || c == "pausar") { synchronized(this) { val o = cfg(); val m = o.optJSONObject("musica"); if (m != null) { m.put("ativa", c == "iniciar"); grava(o.toString()) } }; return OK() }
+                    if (!abre && c !in listOf("play", "pause", "proxima", "anterior", "inicia", "atualiza", "calar")) return notFound()
                     val manda = { MainActivity.inst?.js("if(window.musicaCmd)musicaCmd('$c')"); Unit }
                     val m = MainActivity.inst
+                    if (m == null && (c == "atualiza" || c == "calar")) return OK()
                     if (m == null || (abre && !m.naFrente)) {
                         // Do Android 10 em diante, um app fora da tela só abre outro com a permissão de cobrir a tela.
                         if (android.os.Build.VERSION.SDK_INT >= 29 && !Musica.podeCobrir(ctx))
