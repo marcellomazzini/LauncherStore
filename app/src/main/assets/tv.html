@@ -617,8 +617,9 @@ function efeito(nome,pai,novo,velho,baixo,fim){
   if(pai.className==='qd')cap.className='qd';
   cap.style.cssText='position:absolute;display:block;overflow:hidden;pointer-events:none;left:'+pai.offsetLeft+'px;top:'+pai.offsetTop+'px;width:'+W+'px;height:'+H+'px';
   function camada(){pai.parentNode.insertBefore(cap,pai.nextSibling)}
+  /* pretom: nome da 1.25, hoje igual ao preto. */
   if(nome==='preto'||nome==='pretom'){
-    cap.style.background='#000';camada();if(nome==='preto')somCorte();
+    cap.style.background='#000';camada();somCorte();
     if(velho&&!baixo)novo.style.visibility='hidden';
     if(velho){anda(cap,[{opacity:0},{opacity:1}],420,0,'ease-in');m=setTimeout(function(){novo.style.visibility='visible';fim();anda(cap,[{opacity:1},{opacity:0}],620,0,'ease-out')},520);t=setTimeout(acaba,1180)}
     else{anda(cap,[{opacity:1},{opacity:0}],700,120,'ease-out');t=setTimeout(acaba,860)}
