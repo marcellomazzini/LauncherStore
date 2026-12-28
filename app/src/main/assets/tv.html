@@ -590,22 +590,10 @@ function proximo(){
   toca(depoisDe(l,i),true);
 }
 /* ---------- efeitos de cinema ---------- */
-var CINE={faixas:1,diagonal:1,parallax:1,push:1,whip:1,preto:1,pretom:1},FXA=null;
+var CINE={faixas:1,diagonal:1,parallax:1,push:1,whip:1,preto:1,pretom:1};
 function semMov(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}
 /* Desfoque só no sentido do movimento. Fora dos aparelhos com pouca memória. */
 function borra(o,id){if(!APAR.fraco&&!o.querySelector('video,iframe'))o.style.filter='url(#'+id+')'}
-function somCorte(){
-  if(PREVIA||FAIXA||LO.on)return;
-  try{
-    var K=window.AudioContext||window.webkitAudioContext;if(!K)return;FXA=FXA||new K();if(FXA.resume)FXA.resume();
-    var t=FXA.currentTime+.02,n=FXA.sampleRate,b=FXA.createBuffer(1,n,n),d=b.getChannelData(0),i,s=FXA.createBufferSource(),f=FXA.createBiquadFilter(),g=FXA.createGain(),o=FXA.createOscillator(),h=FXA.createGain();
-    for(i=0;i<n;i++)d[i]=Math.random()*2-1;
-    s.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(180,t);f.frequency.exponentialRampToValueAtTime(1400,t+.4);f.frequency.exponentialRampToValueAtTime(90,t+.95);
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.4);g.gain.exponentialRampToValueAtTime(.0001,t+.95);s.connect(f);f.connect(g);g.connect(FXA.destination);s.start(t);s.stop(t+1);
-    o.type='sine';o.frequency.setValueAtTime(95,t+.4);o.frequency.exponentialRampToValueAtTime(38,t+1.1);h.gain.setValueAtTime(.0001,t+.38);h.gain.exponentialRampToValueAtTime(.4,t+.43);h.gain.exponentialRampToValueAtTime(.0001,t+1.5);
-    o.connect(h);h.connect(FXA.destination);o.start(t+.38);o.stop(t+1.55);
-  }catch(e){}
-}
 /* pai: a caixa das camadas. novo e velho: a que entra e a que sai (velho pode faltar). baixo: a nova está por baixo, como nos vídeos. fim: limpa as antigas. */
 function efeito(nome,pai,novo,velho,baixo,fim){
   if(pai._fx)pai._fx();
@@ -619,7 +607,7 @@ function efeito(nome,pai,novo,velho,baixo,fim){
   function camada(){pai.parentNode.insertBefore(cap,pai.nextSibling)}
   /* pretom: nome da 1.25, hoje igual ao preto. */
   if(nome==='preto'||nome==='pretom'){
-    cap.style.background='#000';camada();somCorte();
+    cap.style.background='#000';camada();
     if(velho&&!baixo)novo.style.visibility='hidden';
     if(velho){anda(cap,[{opacity:0},{opacity:1}],420,0,'ease-in');m=setTimeout(function(){novo.style.visibility='visible';fim();anda(cap,[{opacity:1},{opacity:0}],620,0,'ease-out')},520);t=setTimeout(acaba,1180)}
     else{anda(cap,[{opacity:1},{opacity:0}],700,120,'ease-out');t=setTimeout(acaba,860)}
