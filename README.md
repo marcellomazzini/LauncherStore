@@ -52,7 +52,7 @@ O painel não tem senha: qualquer pessoa no mesmo Wi-Fi que abrir o endereço da
 - **Filtro de palavras:** por fonte (só com, nunca com) e uma lista de palavras pesadas para todas.
 - **Telas:** menu que cadastra as TVs do Wi-Fi pela foto do QR Code, com nome e PIN de cada uma. Mostra o total, quantas estão online e quantas offline, e abre o painel de cada TV com um toque. A lista fica guardada nas próprias TVs, sem servidor.
 - **PIN:** 4 números protegem o painel e os ajustes da TV. O celular que digita uma vez fica lembrado. Esqueci o PIN manda um novo pelo Telegram (bot próprio, passo a passo em Ajustes, Contas e chaves) ou, sem Telegram, mostra na tela da TV para quem está com o controle remoto.
-- **Transições de cinema:** faixas verticais com desfoque, faixas diagonais com sombra, parallax, zoom de impacto, giro de câmera e fade para preto com som.
+- **Transições de cinema:** faixas verticais com desfoque, faixas diagonais com sombra, parallax, zoom de impacto, giro de câmera e fade para preto.
 - **Tempo total da apresentação** na tela inicial da TV.
 - **TV principal:** no menu Telas, em Opções de cada TV, escolha Igual a esta TV (ou Deixar todas iguais a esta). Elas acompanham conteúdo, widgets, notícias, horários e campanhas sozinhas, inclusive a que estava desligada. Nome, posição, apps e música continuam de cada TV. Também dá para copiar uma vez só.
 - **Versão horizontal e vertical:** cada foto, vídeo ou YouTube pode ter as duas, e cada TV mostra a sua. Sem a versão certa, a imagem aparece inteira, com a cor da marca em volta. O painel avisa a que falta quando há TV nas duas posições.

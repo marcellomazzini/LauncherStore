@@ -205,7 +205,9 @@ class Online(private val ctx: Context) {
     private fun noTitulo(l: JSONArray, titulo: List<List<String>>): JSONArray {
         if (titulo.isEmpty()) return l
         val o = JSONArray()
-        for (i in 0 until l.length()) { val t = " " + simples(l.getJSONObject(i).optString("t")) + " "; if (titulo.any { a -> a.all { t.contains(" $it ") || t.contains(" ${it}s ") } }) o.put(l.getJSONObject(i)) }
+        // O Google mistura páginas do próprio site ("Anuncie", "Gente de Mauá") com as notícias: saem as de menos de 5 palavras e as de cadastro.
+        val pagina = Regex("^ (anuncie|cadastre|guia comercial|voz do bairro|bairros de) | mini cv ")
+        for (i in 0 until l.length()) { val s = simples(l.getJSONObject(i).optString("t")); if (s.split(' ').size < 5 || pagina.containsMatchIn(" $s ")) continue; val t = " " + simples(l.getJSONObject(i).optString("t")) + " "; if (titulo.any { a -> a.all { t.contains(" $it ") || t.contains(" ${it}s ") } }) o.put(l.getJSONObject(i)) }
         return o
     }
 

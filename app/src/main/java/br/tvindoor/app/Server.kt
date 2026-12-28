@@ -558,7 +558,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     private fun assunto(f: JSONObject): String {
         val sim = lista(f, "q"); if (sim.isEmpty()) return ""
         val nao = lista(f, "nao").joinToString("") { if (it.contains(' ')) " -\"$it\"" else " -$it" }
-        val sites = lista(f, "sites").map { it.lowercase().replace(Regex("^(https?://)?(www\\.)?"), "").substringBefore('/').trim() }.filter { it.contains('.') && !it.contains(' ') }.distinct()
+        val sites = lista(f, "sites").map { it.lowercase().replace(Regex("^(https?://)?(www\\.)?"), "").substringBefore('?').substringBefore('#').trim().trimEnd('/') }.filter { it.contains('.') && !it.contains(' ') }.distinct()
         // Sem jornais escolhidos, saem os sites de vagas e anúncios, que enchem a busca por cidade.
         val onde = if (sites.isEmpty()) listOf("indeed.com", "glassdoor.com.br", "curriculum.com.br", "olx.com.br", "facebook.com", "instagram.com").joinToString("") { " -site:$it" }
             else if (sites.size == 1) " site:${sites[0]}" else sites.joinToString(" OR ", " (", ")") { "site:$it" }
