@@ -8,7 +8,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Onde ficam os arquivos. Fotos, vídeos e músicas vão para Download/Imagens, Download/Vídeos e Download/Músicas,
+ * Onde ficam os arquivos. Fotos, vídeos e músicas vão para Download/Imagens, Download/Vídeos, Download/Músicas e Download/Notícias,
  * na TV, em um pendrive ou em um cartão. Miniaturas, logotipo e ícones ficam sempre na pasta interna do app.
  */
 class Midia(private val ctx: Context) {
@@ -32,10 +32,11 @@ class Midia(private val ctx: Context) {
         private val SOM = setOf("mp3", "m4a", "aac", "ogg", "wav", "flac", "opus", "wma")
         const val TV = "tv"
         const val FOLGA = 200_000_000L
-        private fun visivel(n: String) = Regex("(foto|video|mus|nuvem|insta)-.*").matches(n) && !n.endsWith("-capa.jpg")
+        private fun visivel(n: String) = Regex("(foto|video|mus|nuvem|insta|not|gal)-.*").matches(n) && !n.endsWith("-capa.jpg")
         private fun sub(n: String): String {
             val x = n.removeSuffix(".part").substringAfterLast('.').lowercase()
-            return if (x in VIDEO) "Vídeos" else if (x in SOM) "Músicas" else "Imagens"
+            // Fotos das notícias: as escolhidas em cada fonte e as das notícias escritas no painel.
+            return if (n.startsWith("not-") || n.startsWith("gal-")) "Notícias" else if (x in VIDEO) "Vídeos" else if (x in SOM) "Músicas" else "Imagens"
         }
     }
 
@@ -124,7 +125,7 @@ class Midia(private val ctx: Context) {
 
     private fun pastas(): List<File> {
         val out = ArrayList<File>(); out.add(interna)
-        for (l in locais()) for (b in bases(l)) for (s in listOf("Imagens", "Vídeos", "Músicas")) out.add(File(b, s))
+        for (l in locais()) for (b in bases(l)) for (s in listOf("Imagens", "Vídeos", "Músicas", "Notícias")) out.add(File(b, s))
         return out
     }
 

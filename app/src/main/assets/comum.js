@@ -17,9 +17,9 @@ var PESADAS='morte, morrer, morre, morreu, morto, morta, falece, faleceu, assass
 function simples(s){s=String(s||'').toLowerCase();if(s.normalize)s=s.normalize('NFD');return s.replace(/[^a-z0-9]/g,'')}
 function achaApp(p,apps){var i,j;for(i=0;i<p[3].length;i++)for(j=0;j<apps.length;j++)if(apps[j].pkg===p[3][i])return p[3][i];for(j=0;j<apps.length;j++)if(p[4].test(simples(apps[j].name)))return apps[j].pkg;return ''}
 function appsPadrao(apps){return SEIS.map(function(p,i){return {id:i+1,pkg:achaApp(p,apps)||p[2],nome:p[0],ic:p[1]}})}
-var FONTES={forbes:'Forbes Brasil',infomoney:'InfoMoney',metropoles:'Metrópoles',leodias:'Portal Leo Dias',canaltech:'Canaltech',dgabc:'Diário do Grande ABC'};
+var FONTES={g1:'G1',uol:'UOL',forbes:'Forbes Brasil',infomoney:'InfoMoney',metropoles:'Metrópoles',leodias:'Portal Leo Dias',canaltech:'Canaltech',dgabc:'Diário do Grande ABC'};
 /* Fontes que saíram da lista: quem já usava continua com elas, como link próprio. */
-var EBC='https://agenciabrasil.ebc.com.br/rss/',FORA={g1:['G1','https://g1.globo.com/rss/g1/'],ge:['ge','https://pox.globo.com/rss/ge/'],ultimas:['Agência Brasil',EBC+'ultimasnoticias/feed.xml'],economia:['Agência Brasil',EBC+'economia/feed.xml'],esportes:['Agência Brasil',EBC+'esportes/feed.xml']};
+var EBC='https://agenciabrasil.ebc.com.br/rss/',FORA={ge:['ge','https://pox.globo.com/rss/ge/'],ultimas:['Agência Brasil',EBC+'ultimasnoticias/feed.xml'],economia:['Agência Brasil',EBC+'economia/feed.xml'],esportes:['Agência Brasil',EBC+'esportes/feed.xml']};
 /* Rádios favoritas, com o link de compartilhar do TuneIn. */
 var RADIOS=[['Classic Pan','seUu3'],['Antena 1','seAGM'],['Alpha','seldb'],['Scalla','seIod'],['Nova Brasil','selgc'],['Rock 89','seFet'],['Kiss','sekHv'],['Jovem Pan','seO42'],['Metropolitana','sekUX'],['Mix','seFER'],['Disney','sfy8p'],['Energia 97','sepNn'],['Gazeta','sekVI'],['Nativa','seO65'],['Band','sez7X'],['Transcontinental','selXA'],['Tomorrowland','sfA9L']];
 function radioNome(l){for(var i=0;i<RADIOS.length;i++)if(new RegExp('tun\\.in/'+RADIOS[i][1]+'$').test(txt(l)))return RADIOS[i][0];return ''}
