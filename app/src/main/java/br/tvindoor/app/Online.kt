@@ -42,6 +42,8 @@ class Online(private val ctx: Context) {
             val c = u.openConnection() as HttpURLConnection
             c.connectTimeout = 10000; c.readTimeout = 15000; c.instanceFollowRedirects = false
             c.setRequestProperty("User-Agent", ua)
+            // Alguns sites recusam quem não diz o que aceita receber.
+            c.setRequestProperty("Accept", "application/rss+xml, application/xml, text/xml, application/json, */*;q=0.8"); c.setRequestProperty("Accept-Language", "pt-BR,pt;q=0.9")
             try {
                 val code = c.responseCode
                 if (code in 300..399 && code != 304) {
@@ -211,7 +213,7 @@ class Online(private val ctx: Context) {
         return o
     }
 
-    private val testes = java.util.concurrent.ConcurrentHashMap<String, Pair<Boolean, Long>>()
+    private val testes = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
     private val dia = Regex("<(?:pubDate|published|updated|dc:date)[^>]*>(?:<!\\[CDATA\\[)?\\s*(?:[^<\\d]*(\\d{1,2}) ([A-Za-z]{3})[a-z]* (\\d{4})|(\\d{4})-(\\d{2})-(\\d{2}))", RegexOption.IGNORE_CASE)
     private val meses = listOf("jan", "feb|fev", "mar", "apr|abr", "may|mai", "jun", "jul", "aug|ago", "sep|set", "oct|out", "nov", "dec|dez")
     /** Alguns jornais fecham e deixam a lista antiga no ar. Vale se houver notícia dos últimos 7 dias, ou se a fonte não traz data. */
@@ -227,12 +229,18 @@ class Online(private val ctx: Context) {
         return !tem
     }
     /** A fonte abre e traz notícias? Vale por 6 horas; se falhou, tenta de novo depois de 5 minutos. */
-    fun testa(urls: List<String>): Boolean {
+    /** Devolve "" se a fonte abre direto, "google" se só pelo Google Notícias, ou o motivo da falha. */
+    fun testa(urls: List<String>): String {
         val key = urls.joinToString("|"); val now = System.currentTimeMillis()
         testes[key]?.let { if (now < it.second) return it.first }
-        val ok = urls.any { u -> try { val b = get(u).body; parse(b, u).length() > 0 && recente(b) } catch (e: Throwable) { false } }
-        testes[key] = ok to now + if (ok) 6 * 3600_000L else 5 * 60_000L
-        return ok
+        var r = "Nenhuma notícia nesse link"; var ok = false
+        for (u in urls) try {
+            val b = get(u).body
+            if (parse(b, u).length() == 0) r = "O site mandou uma lista vazia ou em outro formato." else if (!recente(b)) r = "O site não atualiza essa lista há mais de 7 dias."
+            else { r = if (u.startsWith("https://news.google.com/")) "google" else ""; ok = true; break }
+        } catch (e: Throwable) { r = motivo(e, u) }
+        testes[key] = r to now + if (ok) 6 * 3600_000L else 5 * 60_000L
+        return r
     }
     /** Diz por que a fonte não abriu, em vez de um erro só para tudo. */
     private fun motivo(e: Throwable, u: String): String {
@@ -400,11 +408,13 @@ class Online(private val ctx: Context) {
                             if (img.isEmpty()) { fraca = true; img = fotoDo(html).ifEmpty { fotoDo(html.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")) } }
                             // Google Notícias: o título termina com o nome do site, que vai para a linha da fonte.
                             de = if (lk.startsWith("https://news.google.com/")) texto(de) else ""
-                            val t = texto(titulo).let { if (de.isNotEmpty()) it.removeSuffix(" - $de") else it }
+                            val t = texto(titulo).let { if (de.isNotEmpty()) (if (it == "- $de") "" else it.removeSuffix(" - $de")) else it }
                             if (img.isNotEmpty()) img = try { URL(URL(base), img.replace("&amp;", "&")).toString() } catch (e: Throwable) { "" }
                             lk = try { URL(URL(base), lk.replace("&amp;", "&")).toString().takeIf { lk.isNotEmpty() } ?: "" } catch (e: Throwable) { "" }
                             // O Google às vezes manda notícia de anos atrás no meio das da semana.
                             val velha = de.isNotEmpty() && try { System.currentTimeMillis() - (SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US).parse(data.trim())?.time ?: Long.MAX_VALUE) > 8 * 86_400_000L } catch (e: Throwable) { false }
+                            // Reserva pelo Google: páginas do próprio site ("Fale conosco") têm título de uma a três palavras.
+                            if (base.contains("when%3A2d") && t.split(' ').size < 4) { tag = ""; continue }
                             // O Terra mistura anúncios de lojas ("Black Friday") com as notícias.
                             val anuncio = lk.startsWith("https://www.terra.com.br/especiais/")
                             if (t.isNotEmpty() && !velha && !anuncio) out.put(JSONObject().put("t", t).put("img", img).put("l", lk).put("fraca", fraca).apply { if (de.isNotEmpty()) put("s", de) })

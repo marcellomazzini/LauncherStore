@@ -210,8 +210,8 @@ const decodeURI1=u=>{try{return decodeURI(u)}catch(e){return u}};
 const RSSL=[['','Escolha a fonte'],['busca','Google Notícias (Personalizado)'],['g1','G1 (Geral)'],['uol','UOL (Geral)'],['folha','Folha de S.Paulo (Geral)'],['estadao','Estadão (Geral)'],['oglobo','O Globo (Geral)'],['r7','R7 (Geral)'],['ig','iG (Geral)'],['veja','Veja (Geral)'],['terra','Terra (Futebol e Geral)'],['metropoles','Metrópoles (Geral)'],['forbes','Forbes Brasil (Negócios)'],['infomoney','InfoMoney (Economia)'],['canaltech','Canaltech (Tecnologia)'],['leodias','Portal Leo Dias (Famosos)'],['dgabc','Diário do Grande ABC (Regional)'],['outro','Outra Fonte RSS (Colar Link)']];
 /* Só entram na lista as fontes que abriram e trouxeram notícias nesta TV. */
 let TF=null,tfV=false;
-const tfSt=()=>{if(tfV)return 'Verificando quais fontes funcionam nesta TV…';if(!TF)return '';const l=RSSL.filter(o=>TF[o[0]]===false).map(o=>o[1]);
-  return l.length?'Fora da lista, porque não '+(l.length===1?'respondeu':'responderam')+' nesta TV: '+l.join(', ')+'.'+bt('Testar de novo','tf.ve','','style="min-height:44px"'):''};
+const tfSt=()=>{if(tfV)return 'Verificando quais fontes funcionam nesta TV…';if(!TF)return '';const q=TF.porque||{},cu=o=>o[1].replace(/ \(.*/,''),l=RSSL.filter(o=>TF[o[0]]===false),g=RSSL.filter(o=>TF[o[0]]&&q[o[0]]==='google').map(cu);
+  return (g.length?'<div>Pelo Google Notícias, sem foto: '+g.join(', ')+'.</div>':'')+(l.length?'<div style="margin-top:6px">Fora da lista, porque não funcionaram nesta TV:</div>'+l.map(o=>'<div>• <b>'+cu(o)+'</b>: '+esc(q[o[0]]||'não respondeu.')+'</div>').join(''):'')+(l.length||g.length?bt('Testar de novo','tf.ve','','style="min-height:44px"'):'')};
 async function testaF(){if(tfV)return;tfV=true;troca1('#tfs',tfSt());try{TF=await pj('/api/noticias/teste')}catch(e){}tfV=false;
   const vai=()=>{const a=document.activeElement;if(a&&a.matches('#s3 input,#s3 select,#s1n input,#s1n select'))setTimeout(vai,1500);else pag3()};vai()}
 /* "Mostrou 3 de 30": a conta vem da TV. */
