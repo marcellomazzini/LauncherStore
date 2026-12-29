@@ -65,7 +65,7 @@ object Links {
             val bom = sons.sortedBy { if (it.optString("media_type") == "hls" || it.optString("url").contains(".m3u8")) 1 else 0 }.firstOrNull()
             if (bom == null) "" else lista(bom.optString("url"))
         }
-    } catch (e: Exception) { "" }
+    } catch (e: Throwable) { "" }
 
     /** Arquivos .pls e .m3u só apontam para o som. */
     private fun lista(u: String): String {

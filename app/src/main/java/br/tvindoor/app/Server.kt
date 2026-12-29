@@ -387,7 +387,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri.startsWith("/media/") -> file(uri.removePrefix("/media/"), session.headers["range"])
                 else -> notFound()
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             newFixedLengthResponse(Response.Status.INTERNAL_ERROR, "text/plain", e.toString())
         }
     }
@@ -522,7 +522,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         val todas = (0 until fontes.length()).map { fontes.getJSONObject(it) }.filter { it.optString("r") != "manual" }.take(10)
         val lidas = java.util.concurrent.ConcurrentHashMap<Int, JSONObject>()
         todas.mapIndexed { i, f -> Thread {
-            try { rssUrls(f.optString("r"), if (f.optString("r") == "busca") assunto(f) else f.optString("link")).let { if (it.isNotEmpty()) lidas[i] = online.rss(it, assuntosTit(f)) } } catch (e: Exception) { }
+            try { rssUrls(f.optString("r"), if (f.optString("r") == "busca") assunto(f) else f.optString("link")).let { if (it.isNotEmpty()) lidas[i] = online.rss(it, assuntosTit(f)) } } catch (e: Throwable) { }
         }.apply { start() } }.forEach { it.join() }
         for ((i, f) in todas.withIndex()) {
             val r = lidas[i] ?: continue; val l = r.optJSONArray("itens") ?: JSONArray()

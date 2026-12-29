@@ -70,7 +70,7 @@ class Online(private val ctx: Context) {
         return Regex("\"lengthSeconds\":\"(\\d{1,6})\"").find(String(get("https://www.youtube.com/watch?v=$id").body))?.groupValues?.get(1)?.toDouble() ?: 0.0
     }
 
-    private fun read(f: File): JSONObject = try { JSONObject(f.readText()) } catch (e: Exception) { JSONObject() }
+    private fun read(f: File): JSONObject = try { JSONObject(f.readText()) } catch (e: Throwable) { JSONObject() }
 
     // ---------------------------------------------------------------- clima
     @Synchronized
@@ -106,7 +106,7 @@ class Online(private val ctx: Context) {
                 val ate = maxOf(resp.expires, now + 3 * 3600_000L) + (Math.random() * 600_000).toLong()
                 cache = JSONObject().put("cidade", city).put("ate", ate).put("horas", horas).put("dias", dias(ts))
                 climaFile.writeText(cache.toString())
-            } catch (e: Exception) { climaRetry = now + 5 * 60_000 }
+            } catch (e: Throwable) { climaRetry = now + 5 * 60_000 }
         }
         if (cache.optString("cidade") != city) return JSONObject().put("erro", "Sem internet")
         val hs = cache.optJSONArray("horas") ?: return JSONObject()
@@ -172,7 +172,7 @@ class Online(private val ctx: Context) {
                     o.put(k, JSONObject().put("v", x.getString("bid").toDouble()).put("p", x.optString("pctChange").toDoubleOrNull() ?: 0.0)
                         .put("t", x.getString("timestamp").toLong() * 1000).put("fonte", "AwesomeAPI"))
                 }
-            } catch (e: Exception) { }
+            } catch (e: Throwable) { }
             if (!o.has("com")) try {
                 val dia = SimpleDateFormat("MM-dd-yyyy", Locale.US)
                 val a = JSONObject(String(get("https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?@dataInicial='" +
@@ -181,7 +181,7 @@ class Online(private val ctx: Context) {
                 val h = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
                 h.timeZone = TimeZone.getTimeZone("America/Sao_Paulo")
                 o.put("com", JSONObject().put("v", u.getDouble("cotacaoVenda")).put("t", h.parse(u.getString("dataHoraCotacao").take(19))?.time ?: now).put("fonte", "Banco Central"))
-            } catch (e: Exception) { }
+            } catch (e: Throwable) { }
             if (o.has("com")) {
                 // Sem o turismo de agora, o de poucas horas atrás ainda serve.
                 if (!o.has("tur")) cache.optJSONObject("tur")?.let { if (now - it.optLong("t") < 6 * 3600_000L) o.put("tur", it) }
@@ -216,12 +216,12 @@ class Online(private val ctx: Context) {
     fun testa(urls: List<String>): Boolean {
         val key = urls.joinToString("|"); val now = System.currentTimeMillis()
         testes[key]?.let { if (now < it.second) return it.first }
-        val ok = urls.any { u -> try { parse(get(u).body, u).length() > 0 } catch (e: Exception) { false } }
+        val ok = urls.any { u -> try { parse(get(u).body, u).length() > 0 } catch (e: Throwable) { false } }
         testes[key] = ok to now + if (ok) 6 * 3600_000L else 5 * 60_000L
         return ok
     }
     /** Diz por que a fonte não abriu, em vez de um erro só para tudo. */
-    private fun motivo(e: Exception, u: String): String {
+    private fun motivo(e: Throwable, u: String): String {
         val g = u.startsWith("https://news.google.com/"); val cod = Regex("^HTTP (\\d+)").find(e.message ?: "")?.groupValues?.get(1)
         return when {
             cod != null && g && cod in listOf("403", "429", "503") -> "O Google recusou a busca desta TV (código $cod). Ele limita acessos automáticos. Espere um pouco e tente de novo."
@@ -229,6 +229,7 @@ class Online(private val ctx: Context) {
             e is java.net.UnknownHostException -> "A TV está sem internet ou não achou o endereço."
             e is javax.net.ssl.SSLException -> "A conexão segura falhou. Confira a data e a hora da TV."
             e is java.net.SocketTimeoutException -> (if (g) "O Google" else "O site") + " demorou demais para responder."
+            e is OutOfMemoryError -> "Faltou memória na TV para ler as notícias."
             e is org.xmlpull.v1.XmlPullParserException -> (if (g) "O Google" else "O site") + " não mandou uma lista de notícias, e sim outra página."
             else -> "Não foi possível ler a fonte (" + e.javaClass.simpleName + (e.message?.let { ": " + it.take(80) } ?: "") + ")."
         }
@@ -251,7 +252,7 @@ class Online(private val ctx: Context) {
                 rssArq(key).writeText(o.toString())
                 if (itens.length() > 10) Thread { maisFotos(key, JSONObject(o.toString())) }.apply { isDaemon = true; start() }
                 return o
-            } catch (e: Exception) { err = motivo(e, u) }
+            } catch (e: Throwable) { err = motivo(e, u) }
         }
         rssEspera[key] = now + 2 * 60_000
         return if (same) cache else JSONObject().put("itens", JSONArray()).put("erro", err)
@@ -266,7 +267,7 @@ class Online(private val ctx: Context) {
                 synchronized(rssVez[key] ?: return) { if (read(rssArq(key)).optLong("ate") != o.getLong("ate")) return; rssArq(key).writeText(o.toString()) }
                 Thread.sleep(1500)
             }
-        } catch (e: Exception) { }
+        } catch (e: Throwable) { }
     }
 
     private val ogImg = listOf(
@@ -322,7 +323,7 @@ class Online(private val ctx: Context) {
             .filter { it.optString("l").isNotEmpty() && !it.optString("l").startsWith("https://news.google.com/") && (it.optString("img").isEmpty() || it.optBoolean("fraca") || pequena(it.optString("img"))) }
         val achou = java.util.concurrent.ConcurrentHashMap<JSONObject, String>()
         val t = l.map { x -> val link = x.getString("l"); Thread {
-            try { capa(link).let { if (it.isNotEmpty()) achou[x] = it } } catch (e: Exception) { }
+            try { capa(link).let { if (it.isNotEmpty()) achou[x] = it } } catch (e: Throwable) { }
         }.apply { isDaemon = true; start() } }
         val fim = System.currentTimeMillis() + 9000
         for (x in t) x.join(maxOf(1, fim - System.currentTimeMillis()))
@@ -345,8 +346,8 @@ class Online(private val ctx: Context) {
     private fun parse(body: ByteArray, base: String): JSONArray {
         val out = JSONArray()
         val p = Xml.newPullParser()
-        try { p.setFeature(Xml.FEATURE_RELAXED, true) } catch (e: Exception) { }
-        try { p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false) } catch (e: Exception) { }
+        try { p.setFeature(Xml.FEATURE_RELAXED, true) } catch (e: Throwable) { }
+        try { p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false) } catch (e: Throwable) { }
         p.setInput(ByteArrayInputStream(body), null)
         var dentro = false; var titulo = ""; var img = ""; var html = ""; var tag = ""; var lk = ""; var fraca = false; var de = ""; var data = ""
         try {
@@ -386,17 +387,17 @@ class Online(private val ctx: Context) {
                             // Google Notícias: o título termina com o nome do site, que vai para a linha da fonte.
                             de = if (lk.startsWith("https://news.google.com/")) texto(de) else ""
                             val t = texto(titulo).let { if (de.isNotEmpty()) it.removeSuffix(" - $de") else it }
-                            if (img.isNotEmpty()) img = try { URL(URL(base), img.replace("&amp;", "&")).toString() } catch (e: Exception) { "" }
-                            lk = try { URL(URL(base), lk.replace("&amp;", "&")).toString().takeIf { lk.isNotEmpty() } ?: "" } catch (e: Exception) { "" }
+                            if (img.isNotEmpty()) img = try { URL(URL(base), img.replace("&amp;", "&")).toString() } catch (e: Throwable) { "" }
+                            lk = try { URL(URL(base), lk.replace("&amp;", "&")).toString().takeIf { lk.isNotEmpty() } ?: "" } catch (e: Throwable) { "" }
                             // O Google às vezes manda notícia de anos atrás no meio das da semana.
-                            val velha = de.isNotEmpty() && try { System.currentTimeMillis() - (SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US).parse(data.trim())?.time ?: Long.MAX_VALUE) > 8 * 86_400_000L } catch (e: Exception) { false }
+                            val velha = de.isNotEmpty() && try { System.currentTimeMillis() - (SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US).parse(data.trim())?.time ?: Long.MAX_VALUE) > 8 * 86_400_000L } catch (e: Throwable) { false }
                             if (t.isNotEmpty() && !velha) out.put(JSONObject().put("t", t).put("img", img).put("l", lk).put("fraca", fraca).apply { if (de.isNotEmpty()) put("s", de) })
                         }
                         tag = ""
                     }
                 }
             }
-        } catch (e: Exception) { if (out.length() == 0) throw e }
+        } catch (e: Throwable) { if (out.length() == 0) throw e }
         return out
     }
 
