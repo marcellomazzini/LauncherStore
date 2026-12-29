@@ -538,8 +538,9 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     /** Quais fontes prontas abrem nesta TV: o painel só oferece as que respondem com notícias. */
     private fun testaFontes(): JSONObject {
         val ok = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
-        listOf("g1", "uol", "forbes", "infomoney", "metropoles", "leodias", "canaltech", "dgabc")
-            .map { f -> Thread { ok[f] = online.testa(rssUrls(f, "")) }.apply { start() } }.forEach { it.join() }
+        // De quatro em quatro: todas de uma vez pesa em TVs simples.
+        val fila = java.util.concurrent.ConcurrentLinkedQueue(listOf("g1", "uol", "folha", "estadao", "oglobo", "r7", "ig", "veja", "terra", "forbes", "infomoney", "metropoles", "leodias", "canaltech", "dgabc"))
+        (1..4).map { Thread { while (true) { val f = fila.poll() ?: break; try { ok[f] = online.testa(rssUrls(f, "")) } catch (e: Throwable) { ok[f] = false } } }.apply { start() } }.forEach { it.join() }
         return JSONObject(ok as Map<*, *>)
     }
     private fun lista(f: JSONObject, k: String) = f.optString(k).split(',', ';', '\n').map { java.text.Normalizer.normalize(it, java.text.Normalizer.Form.NFC).replace(Regex("[\"“”()]"), " ").replace(Regex("\\s+"), " ").trim().trimStart('-') }.filter { it.isNotEmpty() }.take(15)
@@ -576,7 +577,14 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
             "metropoles" -> listOf("https://www.metropoles.com/feed")
             "dgabc" -> listOf("https://www.dgabc.com.br/rss")
             "g1" -> listOf("https://g1.globo.com/rss/g1/", "https://pox.globo.com/rss/g1/")
-            "uol" -> listOf("https://www.uol.com.br/vueland/api/?loadComponent=XmlFeedRss")
+            "uol" -> listOf("https://www.uol.com.br/vueland/api/?loadComponent=XmlFeedRss", "https://rss.uol.com.br/feed/noticias.xml")
+            "folha" -> listOf("https://feeds.folha.uol.com.br/emcimadahora/rss091.xml")
+            "estadao" -> listOf("https://www.estadao.com.br/arc/outboundfeeds/feeds/rss/sections/geral/")
+            "oglobo" -> listOf("https://oglobo.globo.com/rss/oglobo")
+            "terra" -> listOf("https://www.terra.com.br/rss/Controller?channelid=20e07ef2795b2310VgnVCM3000009af154d0RCRD&ctName=atomo-noticia")
+            "r7" -> listOf("https://noticias.r7.com/feed.xml")
+            "ig" -> listOf("https://ultimosegundo.ig.com.br/rss.xml")
+            "veja" -> listOf("https://veja.abril.com.br/feed")
             // Saiu da lista na 1.19; fica para configurações antigas, até o painel gravar de novo.
             "ge" -> listOf("https://pox.globo.com/rss/ge/", "https://ge.globo.com/rss/ge/")
             "canaltech" -> listOf("https://feeds2.feedburner.com/canaltechbr", "https://feeds.feedburner.com/canaltechbr")

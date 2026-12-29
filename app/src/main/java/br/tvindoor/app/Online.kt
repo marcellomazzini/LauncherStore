@@ -212,11 +212,25 @@ class Online(private val ctx: Context) {
     }
 
     private val testes = java.util.concurrent.ConcurrentHashMap<String, Pair<Boolean, Long>>()
+    private val dia = Regex("<(?:pubDate|published|updated|dc:date)[^>]*>(?:<!\\[CDATA\\[)?\\s*(?:[^<\\d]*(\\d{1,2}) ([A-Za-z]{3})[a-z]* (\\d{4})|(\\d{4})-(\\d{2})-(\\d{2}))", RegexOption.IGNORE_CASE)
+    private val meses = listOf("jan", "feb|fev", "mar", "apr|abr", "may|mai", "jun", "jul", "aug|ago", "sep|set", "oct|out", "nov", "dec|dez")
+    /** Alguns jornais fecham e deixam a lista antiga no ar. Vale se houver notícia dos últimos 7 dias, ou se a fonte não traz data. */
+    private fun recente(b: ByteArray): Boolean {
+        val s = String(b, Charsets.ISO_8859_1); val i = Regex("<(?:item|entry)[\\s>]").find(s)?.range?.first ?: return true
+        val c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")); var tem = false; val corte = System.currentTimeMillis() - 8 * 86_400_000L
+        for (m in dia.findAll(s, i)) {
+            val g = m.groupValues
+            val mes = if (g[4].isEmpty()) meses.indexOfFirst { g[2].lowercase() in it.split('|') } else g[5].toInt() - 1
+            if (mes !in 0..11) continue
+            tem = true; c.clear(); c.set((g[3] + g[4]).toInt(), mes, (g[1] + g[6]).toInt()); if (c.timeInMillis > corte) return true
+        }
+        return !tem
+    }
     /** A fonte abre e traz notícias? Vale por 6 horas; se falhou, tenta de novo depois de 5 minutos. */
     fun testa(urls: List<String>): Boolean {
         val key = urls.joinToString("|"); val now = System.currentTimeMillis()
         testes[key]?.let { if (now < it.second) return it.first }
-        val ok = urls.any { u -> try { parse(get(u).body, u).length() > 0 } catch (e: Throwable) { false } }
+        val ok = urls.any { u -> try { val b = get(u).body; parse(b, u).length() > 0 && recente(b) } catch (e: Throwable) { false } }
         testes[key] = ok to now + if (ok) 6 * 3600_000L else 5 * 60_000L
         return ok
     }
@@ -391,7 +405,9 @@ class Online(private val ctx: Context) {
                             lk = try { URL(URL(base), lk.replace("&amp;", "&")).toString().takeIf { lk.isNotEmpty() } ?: "" } catch (e: Throwable) { "" }
                             // O Google às vezes manda notícia de anos atrás no meio das da semana.
                             val velha = de.isNotEmpty() && try { System.currentTimeMillis() - (SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US).parse(data.trim())?.time ?: Long.MAX_VALUE) > 8 * 86_400_000L } catch (e: Throwable) { false }
-                            if (t.isNotEmpty() && !velha) out.put(JSONObject().put("t", t).put("img", img).put("l", lk).put("fraca", fraca).apply { if (de.isNotEmpty()) put("s", de) })
+                            // O Terra mistura anúncios de lojas ("Black Friday") com as notícias.
+                            val anuncio = lk.startsWith("https://www.terra.com.br/especiais/")
+                            if (t.isNotEmpty() && !velha && !anuncio) out.put(JSONObject().put("t", t).put("img", img).put("l", lk).put("fraca", fraca).apply { if (de.isNotEmpty()) put("s", de) })
                         }
                         tag = ""
                     }
