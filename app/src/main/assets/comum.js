@@ -136,7 +136,15 @@ var RUIM={};
 /* A foto de reserva da fonte. A mesma notícia fica sempre com a mesma foto. */
 function reservaNot(f,t){var l=f.fotos||[],h=parseInt(chaveNot(t).slice(-6),36)||0;return l.length?l[h%l.length]:null}
 /* O que esta fonte põe na TV: sem as palavras barradas e com a foto resolvida. */
+/* Na TV, a conta de cada fonte é feita uma vez e guardada até mudarem as notícias, a configuração ou as fotos ruins: refazer a cada troca travava aparelhos simples. */
+var GUARDA=null;
 function daFonte(c,f,g,rss){
+  if(!GUARDA)return fazFonte(c,f,g,rss);
+  if(GUARDA.c!==c||GUARDA.rss!==rss||GUARDA.ruim!==RUIM)GUARDA={c:c,rss:rss,ruim:RUIM,l:[]};
+  for(var i=0,x;i<GUARDA.l.length;i++){x=GUARDA.l[i];if(x.f===f&&x.g===g&&x.b===c.noticias.bloq)return x.r}
+  x={f:f,g:g,b:c.noticias.bloq,r:fazFonte(c,f,g,rss)};GUARDA.l.push(x);return x.r;
+}
+function fazFonte(c,f,g,rss){
   var so=f.r==='busca'?[]:palavras(f.so),nao=palavras(f.nao).concat(c.noticias.bloq.on?palavras(c.noticias.bloq.l):[]),vezes={},r=[];
   (rss||[]).forEach(function(x){if(x.img)vezes[x.img]=(vezes[x.img]||0)+1});
   (rss||[]).forEach(function(x){
