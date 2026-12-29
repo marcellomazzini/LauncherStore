@@ -229,7 +229,7 @@ class Online(private val ctx: Context) {
         return !tem
     }
     /** A fonte abre e traz notícias? Vale por 6 horas; se falhou, tenta de novo depois de 5 minutos. */
-    /** Devolve "" se a fonte abre direto, "google" se só pelo Google Notícias, ou o motivo da falha. */
+    /** Devolve "" se a fonte serve, ou o motivo da falha. */
     fun testa(urls: List<String>): String {
         val key = urls.joinToString("|"); val now = System.currentTimeMillis()
         testes[key]?.let { if (now < it.second) return it.first }
@@ -237,7 +237,7 @@ class Online(private val ctx: Context) {
         for (u in urls) try {
             val b = get(u).body
             if (parse(b, u).length() == 0) r = "O site mandou uma lista vazia ou em outro formato." else if (!recente(b)) r = "O site não atualiza essa lista há mais de 7 dias."
-            else { r = if (u.startsWith("https://news.google.com/")) "google" else ""; ok = true; break }
+            else { r = ""; ok = true; break }
         } catch (e: Throwable) { r = motivo(e, u) }
         testes[key] = r to now + if (ok) 6 * 3600_000L else 5 * 60_000L
         return r
@@ -413,8 +413,6 @@ class Online(private val ctx: Context) {
                             lk = try { URL(URL(base), lk.replace("&amp;", "&")).toString().takeIf { lk.isNotEmpty() } ?: "" } catch (e: Throwable) { "" }
                             // O Google às vezes manda notícia de anos atrás no meio das da semana.
                             val velha = de.isNotEmpty() && try { System.currentTimeMillis() - (SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US).parse(data.trim())?.time ?: Long.MAX_VALUE) > 8 * 86_400_000L } catch (e: Throwable) { false }
-                            // Reserva pelo Google: páginas do próprio site ("Fale conosco") têm título de uma a três palavras.
-                            if (base.contains("when%3A2d") && t.split(' ').size < 4) { tag = ""; continue }
                             // O Terra mistura anúncios de lojas ("Black Friday") com as notícias.
                             val anuncio = lk.startsWith("https://www.terra.com.br/especiais/")
                             if (t.isNotEmpty() && !velha && !anuncio) out.put(JSONObject().put("t", t).put("img", img).put("l", lk).put("fraca", fraca).apply { if (de.isNotEmpty()) put("s", de) })

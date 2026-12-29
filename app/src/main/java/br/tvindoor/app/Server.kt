@@ -540,8 +540,8 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
         val ok = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
         val porque = java.util.concurrent.ConcurrentHashMap<String, String>()
         // De quatro em quatro: todas de uma vez pesa em TVs simples.
-        val fila = java.util.concurrent.ConcurrentLinkedQueue(listOf("g1", "uol", "folha", "estadao", "oglobo", "r7", "ig", "veja", "terra", "forbes", "infomoney", "metropoles", "leodias", "canaltech", "dgabc"))
-        (1..4).map { Thread { while (true) { val f = fila.poll() ?: break; val r = try { online.testa(rssUrls(f, "")) } catch (e: Throwable) { "Não foi possível testar." }; ok[f] = r.isEmpty() || r == "google"; if (r.isNotEmpty()) porque.put(f, r) } }.apply { start() } }.forEach { it.join() }
+        val fila = java.util.concurrent.ConcurrentLinkedQueue(listOf("g1", "folha", "oglobo", "ig", "veja", "terra", "forbes", "infomoney", "metropoles", "leodias", "canaltech", "dgabc"))
+        (1..4).map { Thread { while (true) { val f = fila.poll() ?: break; val r = try { online.testa(rssUrls(f, "")) } catch (e: Throwable) { "Não foi possível testar." }; ok[f] = r.isEmpty(); if (r.isNotEmpty()) porque.put(f, r) } }.apply { start() } }.forEach { it.join() }
         return JSONObject(ok as Map<*, *>).put("porque", JSONObject(porque as Map<*, *>))
     }
     private fun lista(f: JSONObject, k: String) = f.optString(k).split(',', ';', '\n').map { java.text.Normalizer.normalize(it, java.text.Normalizer.Form.NFC).replace(Regex("[\"“”()]"), " ").replace(Regex("\\s+"), " ").trim().trimStart('-') }.filter { it.isNotEmpty() }.take(15)
@@ -571,8 +571,6 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
     }
     private fun rssUrls(r: String, link: String): List<String> {
         val eb = "https://agenciabrasil.ebc.com.br"
-        // Reserva para os jornais que recusam a TV: as notícias deles pelo Google Notícias, sem foto.
-        fun pelo(site: String) = "https://news.google.com/rss/search?q=" + java.net.URLEncoder.encode("site:$site when:2d", "UTF-8") + "&hl=pt-BR&gl=BR&ceid=BR:pt-419"
         return when (r) {
             "outro" -> link.trim().let { if (it.isEmpty()) emptyList() else listOf(if (it.startsWith("http")) it else "https://$it") }
             "busca" -> link.split('\n').filter { it.isNotEmpty() }
@@ -580,15 +578,13 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
             "metropoles" -> listOf("https://www.metropoles.com/feed")
             "dgabc" -> listOf("https://www.dgabc.com.br/rss")
             "g1" -> listOf("https://g1.globo.com/rss/g1/", "https://pox.globo.com/rss/g1/")
-            "uol" -> listOf("https://www.uol.com.br/vueland/api/?loadComponent=XmlFeedRss", "https://rss.uol.com.br/feed/noticias.xml", pelo("noticias.uol.com.br"))
             "folha" -> listOf("https://feeds.folha.uol.com.br/emcimadahora/rss091.xml")
-            "estadao" -> listOf("https://www.estadao.com.br/arc/outboundfeeds/feeds/rss/sections/geral/?body=%7B%22layout%22:%22google-news%22%7D", "https://www.estadao.com.br/arc/outboundfeeds/feeds/rss/sections/geral/", pelo("estadao.com.br"))
             "oglobo" -> listOf("https://oglobo.globo.com/rss/oglobo")
             "terra" -> listOf("https://www.terra.com.br/rss/Controller?channelid=20e07ef2795b2310VgnVCM3000009af154d0RCRD&ctName=atomo-noticia")
-            "r7" -> listOf("https://noticias.r7.com/feed.xml", pelo("noticias.r7.com"))
             "ig" -> listOf("https://ultimosegundo.ig.com.br/rss.xml")
             "veja" -> listOf("https://veja.abril.com.br/feed")
-            // Saiu da lista na 1.19; fica para configurações antigas, até o painel gravar de novo.
+            // Saíram da lista; ficam para configurações antigas, até o painel gravar de novo.
+            "uol" -> listOf("https://www.uol.com.br/vueland/api/?loadComponent=XmlFeedRss", "https://rss.uol.com.br/feed/noticias.xml")
             "ge" -> listOf("https://pox.globo.com/rss/ge/", "https://ge.globo.com/rss/ge/")
             "canaltech" -> listOf("https://feeds2.feedburner.com/canaltechbr", "https://feeds.feedburner.com/canaltechbr")
             "infomoney" -> listOf("https://www.infomoney.com.br/feed/")

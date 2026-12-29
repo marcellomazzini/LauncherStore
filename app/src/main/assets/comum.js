@@ -17,7 +17,7 @@ var PESADAS='morte, morrer, morre, morreu, morto, morta, falece, faleceu, assass
 function simples(s){s=String(s||'').toLowerCase();if(s.normalize)s=s.normalize('NFD');return s.replace(/[^a-z0-9]/g,'')}
 function achaApp(p,apps){var i,j;for(i=0;i<p[3].length;i++)for(j=0;j<apps.length;j++)if(apps[j].pkg===p[3][i])return p[3][i];for(j=0;j<apps.length;j++)if(p[4].test(simples(apps[j].name)))return apps[j].pkg;return ''}
 function appsPadrao(apps){return SEIS.map(function(p,i){return {id:i+1,pkg:achaApp(p,apps)||p[2],nome:p[0],ic:p[1]}})}
-var FONTES={g1:'G1',uol:'UOL',forbes:'Forbes Brasil',infomoney:'InfoMoney',metropoles:'Metrópoles',leodias:'Portal Leo Dias',canaltech:'Canaltech',dgabc:'Diário do Grande ABC',folha:'Folha de S.Paulo',estadao:'Estadão',oglobo:'O Globo',terra:'Terra',r7:'R7',ig:'iG',veja:'Veja'};
+var FONTES={g1:'G1',forbes:'Forbes Brasil',infomoney:'InfoMoney',metropoles:'Metrópoles',leodias:'Portal Leo Dias',canaltech:'Canaltech',dgabc:'Diário do Grande ABC',folha:'Folha de S.Paulo',oglobo:'O Globo',terra:'Terra',ig:'iG',veja:'Veja'};
 /* Fontes que saíram da lista: quem já usava continua com elas, como link próprio. */
 var EBC='https://agenciabrasil.ebc.com.br/rss/',FORA={ge:['ge','https://pox.globo.com/rss/ge/'],ultimas:['Agência Brasil',EBC+'ultimasnoticias/feed.xml'],economia:['Agência Brasil',EBC+'economia/feed.xml'],esportes:['Agência Brasil',EBC+'esportes/feed.xml']};
 /* Rádios favoritas, com o link de compartilhar do TuneIn. */
@@ -78,7 +78,7 @@ function padrao(c){
   var it={logo:'tl',relogio:'tc',clima:'tr',noticias:'bl',qr:'bc',insta:'br',dolar:'tr'},o=c.itens||{};c.itens={};
   for(var n in it)c.itens[n]=Object.assign({on:false,pos:it[n]},o[n]||{});
   /* A lista de fontes é também a ordem. As manuais são uma linha dela, que pode aparecer mais de uma vez para revezar. */
-  nt.fontes=nt.fontes.filter(function(f){return f.r!=='r7'}); /* o R7 parou de responder */
+  nt.fontes=nt.fontes.filter(function(f){return !/^(r7|uol|estadao)$/.test(f.r)}); /* não respondem na TV: saíram da lista */
   if(!nt.fontes.some(function(f){return f.r==='manual'}))nt.fontes.push({id:'man',r:'manual'});
   /* Até a 1.7 tudo começava só com RSS e as manuais nunca apareciam. */
   if(!nt.v){nt.v=2;if(nt.modo!=='manual')nt.modo='duas';
