@@ -81,14 +81,14 @@ class Acesso(ctx: Context, private val nome: () -> String) {
     fun tiraTg() { tgArq.delete() }
 
     fun manda(texto: String): String? {
-        if (!temTg()) return "Preencha o token do bot e o seu Chat ID."
+        if (!temTg()) return "Preencha o Token e o ID."
         return try {
             val j = tg()
             val c = java.net.URL("https://api.telegram.org/bot" + j.getString("token") + "/sendMessage").openConnection() as java.net.HttpURLConnection
             c.connectTimeout = 8000; c.readTimeout = 8000; c.requestMethod = "POST"; c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             c.outputStream.use { it.write(JSONObject().put("chat_id", j.getString("chat")).put("text", texto).toString().toByteArray(Charsets.UTF_8)) }
-            if (c.responseCode in 200..299) null else "O Telegram recusou. Confira o token, o Chat ID e se você mandou uma mensagem para o seu bot."
+            if (c.responseCode in 200..299) null else "O Telegram recusou. Confira o Token, o ID e se você mandou uma mensagem para o seu bot."
         } catch (e: Exception) { "A TV está sem internet ou não alcançou o Telegram." }
     }
 

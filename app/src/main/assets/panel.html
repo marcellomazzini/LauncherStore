@@ -89,6 +89,7 @@ input[type=color]{width:56px;height:44px;flex:none;padding:4px;border:1px solid 
 }
 @media(min-width:1700px){main{grid-template-columns:repeat(3,minmax(290px,1fr))}#lado{width:30%}}
 .oc{-webkit-text-security:disc}
+.pp{margin:8px 0 14px;padding-left:22px}.pp li{margin:0 0 10px;line-height:1.45;overflow-wrap:anywhere}
 </style></head><body>
 <div id="nova"></div><div id="avs" role="status"></div>
 <div id="cab" class="vidro"><div class="li"><h1>Painel TV Indoor</h1><button type="button" id="sit" data-a="ir.nome"><i></i><span>Minha TV</span></button></div><div id="ag"></div><div id="tvb"><div id="tvs" role="status"></div></div><div id="junto" role="status"></div></div>
@@ -763,7 +764,7 @@ async function leQr(arq){if(!window.jsQR)await carrega1('/leitor.js');
     x.imageSmoothingQuality='high';x.drawImage(im,(W-l)/2,(H-a)/2,l,a,0,0,cv.width,cv.height);const d=x.getImageData(0,0,cv.width,cv.height);r=jsQR(d.data,d.width,d.height);if(r&&r.data)break;await new Promise(z=>setTimeout(z))}
   URL.revokeObjectURL(u);return r&&r.data||''}
 /* Digitou o PIN: pula para o campo de repetir e, no fim, fecha o teclado e mostra o botão Salvar. */
-document.addEventListener('input',e=>{const i=e.target.id;if(i!=='pn1'&&i!=='pn2')return;$('#pnEr').textContent='';if(soNum(e.target).length<4)return;
+document.addEventListener('input',e=>{const i=e.target.id;if(i==='tgC'){const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v;return}if(i!=='pn1'&&i!=='pn2')return;$('#pnEr').textContent='';if(soNum(e.target).length<4)return;
   if(i==='pn1'){if(!$('#pn2').value)$('#pn2').focus()}else{e.target.blur();const b=$('#s7 [data-a^="pn.salva"]');if(b)b.scrollIntoView({block:'center'})}});
 $('#cam').onchange=async e=>{const a=e.target.files[0];if(!a||!CAD)return;CAD.lendo=true;CAD.e='';pagTelas(1);let t='';try{t=await leQr(a)}catch(x){}
   if(!CAD)return;if(t)tlOlha(t);else{CAD.lendo=false;CAD.e='Não consegui ler. Chegue mais perto, com o QR Code inteiro e sem reflexo.';pagTelas(1)}};
@@ -775,8 +776,8 @@ function pinOp(){const p=PI||{},campos=pinCampo('pn1',p.pin?'PIN novo (4 número
 /* Telegram: manda o PIN novo quando alguém esquece. */
 function cardTg(){const p=PI||{};return '<div class="c">'+tit('Telegram','Para lembrar o PIN das telas')+(tgOk?'<div class="d" role="status" style="color:#187a35;font-weight:600">'+esc(tgOk)+'</div>':'')+
   (p.tg?'<div class="li"><span style="flex:1;font-size:15px;font-weight:600;color:#187a35">Cadastrado nesta TV</span>'+bt('Trocar','tg.ab','','style="width:92px;min-height:44px"')+bi(X,'tg.tira','Remover')+'</div>':'')+
-  (!p.tg||tgA?'<label>Token do bot<input class="f" id="tgT" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole o token do @BotFather"></label><label>Seu Chat ID<input class="f" id="tgC" inputmode="numeric" autocomplete="off" placeholder="Número que o @userinfobot mostra"></label><div class="er" role="alert">'+esc(tgE)+'</div>'+bt('Salvar e testar','tg.salva','p'):'')+
-  '<details><summary style="font-weight:600;padding:8px 0;cursor:pointer">Como criar o bot</summary><ol><li>No Telegram, procure @BotFather e mande /newbot. Escolha um nome e um usuário terminado em bot. Ele responde com o token.</li><li>Abra o seu bot e mande “oi”. Sem isso ele não consegue falar com você.</li><li>Procure @userinfobot e toque em Iniciar. O número em Id é o seu Chat ID.</li><li>Cole os dois aqui e toque em Salvar e testar.</li></ol><div class="d">Se já usa no launcher do Airbnb, pode usar o mesmo bot e o mesmo Chat ID.</div></details>'+(p.tg?'<div class="d">As telas cadastradas depois recebem este Telegram também.</div>':'')+'</div>'}
+  (!p.tg||tgA?'<h2 class="sp">Passo a passo</h2><ol class="pp"><li>No Telegram, procure o usuário <b>@BotFather</b> ou toque no link: '+lk('https://telegram.me/BotFather','telegram.me/BotFather')+'</li><li>Digite <b>/start</b> e envie. Para criar o seu bot, digite <b>/newbot</b>, digite um nome de usuário que termine em “bot” e envie.</li><li>Copie o token que o BotFather gerou e cole aqui no campo <b>Token</b> do painel.</li><li>Digite <b>/mybots</b>, toque no usuário do seu bot, mande um oi e envie. Sem isso o bot não consegue falar com você.</li><li>Para descobrir o seu ID, procure o usuário <b>@userinfobot</b> no Telegram ou toque no link: '+lk('https://t.me/userinfobot','t.me/userinfobot')+'</li></ol><label>Token<input class="f" id="tgT" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole o token aqui"></label><label>ID<input class="f" id="tgC" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Só números"></label><div class="er" role="alert">'+esc(tgE)+'</div>'+bt('Salvar e testar','tg.salva','p'):'')+
+  (!p.tg||tgA?'<div class="d">Se já usa no launcher do Airbnb, pode usar o mesmo Token e o mesmo ID.</div>':'')+(p.tg?'<div class="d">As telas cadastradas depois recebem este Telegram também.</div>':'')+'</div>'}
 /* ---------- plano do cliente ---------- */
 /* Rascunho do cartão: a página se redesenha sozinha e não pode apagar o que está sendo preenchido. */
 let plE='',plR={};
@@ -1089,7 +1090,7 @@ const AC={
   'pn.cel':()=>{if(!confirm('Os outros celulares vão pedir o PIN de novo. Continuar?'))return 2;poePin({acao:'celulares'}).then(()=>{pnOk='Pronto. Só este celular continua lembrado.';tlVe()}).catch(x=>alert(x.message));return 2},
   'pn.tira':()=>{if(!confirm('Sem PIN, qualquer pessoa no Wi-Fi abre este painel. Remover?'))return 2;poePin({acao:'tira'}).then(()=>{pnOk='';tlVe()}).catch(x=>alert(x.message));return 2},
   'tg.ab':()=>{tgA=!tgA;tgE=tgOk='';pag4();return 2},'tg.tira':()=>{if(!confirm('Desligar o lembrete pelo Telegram?'))return 2;poePin({acao:'semTelegram'}).then(()=>{tgOk='';PI.tg=false;pag4()}).catch(x=>alert(x.message));return 2},
-  'tg.salva':()=>{const t=txt($('#tgT').value),c=txt($('#tgC').value);if(!t||!c){$('#tgC').closest('.c').querySelector('.er').textContent='Preencha o token e o Chat ID.';return 2}const b=$('[data-a="tg.salva"]');b.disabled=true;b.textContent='Testando…';
+  'tg.salva':()=>{const t=txt($('#tgT').value),c=txt($('#tgC').value);if(!t||!c){$('#tgC').closest('.c').querySelector('.er').textContent='Preencha o Token e o ID.';return 2}const b=$('[data-a="tg.salva"]');b.disabled=true;b.textContent='Testando…';
     poePin({acao:'telegram',token:t,chat:c}).then(()=>{tgA=false;tgE='';tgOk='Mensagem enviada. Confira o seu Telegram.';PI.tg=true;document.activeElement.blur();pag4()}).catch(x=>{b.disabled=false;b.textContent='Salvar e testar';$('#tgC').closest('.c').querySelector('.er').textContent=x.message});return 2},
   tema:v=>{C.tema=v;qsel='pri';roda=false;tudo();return 1},qs:v=>{qsel=v;pag1();return 2},qz:v=>{qsel=v;pag1();return 2},'ir.tema':()=>{$('[data-aba="4"]').click();abreAj('tema');return 2},ir:v=>{$('[data-aba="'+v+'"]').click();return 2},
   'jt.dela':()=>{novaFora=true;recarrega();return 2},'jt.minha':()=>{briga=false;REV='';junto();salva();return 2},
