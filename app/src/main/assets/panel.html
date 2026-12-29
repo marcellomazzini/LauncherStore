@@ -88,6 +88,7 @@ input[type=color]{width:56px;height:44px;flex:none;padding:4px;border:1px solid 
  #rodar{display:block;margin-top:12px}#env{left:auto;right:32px;bottom:32px;width:420px}
 }
 @media(min-width:1700px){main{grid-template-columns:repeat(3,minmax(290px,1fr))}#lado{width:30%}}
+.oc{-webkit-text-security:disc}
 </style></head><body>
 <div id="nova"></div><div id="avs" role="status"></div>
 <div id="cab" class="vidro"><div class="li"><h1>Painel TV Indoor</h1><button type="button" id="sit" data-a="ir.nome"><i></i><span>Minha TV</span></button></div><div id="ag"></div><div id="tvb"><div id="tvs" role="status"></div></div><div id="junto" role="status"></div></div>
@@ -682,7 +683,9 @@ async function sgVe(){try{const a=JSON.stringify([SG.segue&&[SG.segue.nome,SG.se
 async function sgLiga(ips){sgE='';sgO=true;pag4();for(const ip of ips){try{const r=await envia('/api/seguir',{acao:'liga',ip});if(!r.ok)sgE=(sgE?sgE+' ':'')+(await r.json()).error}catch(e){sgE='A TV não respondeu.'}}sgO=false;await sgVe();manutJa()}
 /* ---------- telas e PIN ---------- */
 let PI={},TL=null,CAD=null,tlT=0,pnA=false,pnE='',pnOk='',tgA=false,tgE='',tgOk='',edT='';
-const pinCampo=(id,t,x)=>'<label>'+t+'<input class="f pin" id="'+id+'" type="'+(x||'password')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" placeholder="••••"></label>';
+const pinCampo=(id,t,x)=>'<label>'+t+'<input class="f pin'+(x?'':' oc')+'" id="'+id+'" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" placeholder="••••"></label>';
+/* A aba Telas se redesenha sozinha: enquanto houver algo digitado e não salvo, espera. */
+const temTx=()=>[...$$('#s7 input')].some(e=>e.type!=='file'&&e.value!==e.defaultValue),zeraTx=()=>$$('#s7 input').forEach(e=>{if(e.type!=='file')e.value=e.defaultValue});
 const soNum=e=>{const v=e.value.replace(/\D/g,'').slice(0,4);if(v!==e.value)e.value=v;return v};
 async function poePin(o){const r=await fetch('/api/pin',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(o)}),j=await r.json();if(!r.ok)throw new Error(j.error==='pin'?'Digite o PIN desta tela.':j.error||'Não foi possível agora.');return j}
 /* Tela de entrada: pede o PIN uma vez e o celular fica lembrado. */
@@ -730,7 +733,7 @@ function telaOp(x){const g=segueEsta(x.id),id='i'+esc(x.id);
         '<div class="av">Substitui o que já existe nela. A posição e os apps não mudam.'+((x.orient==='h')!==(C.orient==='h')?' <b>Ela está em outra posição (horizontal ou vertical).</b>':'')+'</div>'+bt('Copiar agora','t.copia','p',Object.values(partes).some(Boolean)?'':'disabled')}}
   return h+'<div style="margin-top:22px">'+bt('Remover da lista','tl.tira:'+id,'r')+'</div>'}
 function pagTelas(f){
-  clearTimeout(ptT);const a=document.activeElement;if(!f&&a&&a.closest&&a.closest('#s7')&&a.matches('input')){ptT=setTimeout(pagTelas,900);return}
+  clearTimeout(ptT);const a=document.activeElement;if(!f&&((a&&a.closest&&a.closest('#s7')&&a.matches('input'))||temTx())){ptT=setTimeout(pagTelas,900);return}
   const t=TL,ag=AG&&AG.via==='agencia',tem=id=>t&&t.telas.some(z=>z.id===id),solt=SG.seguidores.filter(x=>t&&!tem(x.id)),novas=(TVS||[]).filter(x=>t&&!tem(x.id)&&!segueEsta(x.id)),eu=t&&t.telas.find(x=>x.esta),liv=SG.segue?[]:outrasOn().filter(x=>!segueEsta(x.id));
   let h='<div class="c"><div class="tot" role="status"><div><b>'+(t?t.total:'–')+'</b><span>Total de telas</span></div><div class="on"><b>'+(t?t.online:'–')+'</b><span>Online</span></div><div class="of"><b>'+(t&&t.offline!==null?t.offline:'–')+'</b><span>Offline</span></div></div></div>';
   if(!PI.pin&&PI.pin!==undefined&&eu&&edT!==eu.id)h+='<div class="c">'+tit('Falta criar o PIN','Sem ele, qualquer pessoa no Wi-Fi abre este painel')+bt('Criar PIN','pn.cria','p')+'</div>';
@@ -759,10 +762,13 @@ async function leQr(arq){if(!window.jsQR)await carrega1('/leitor.js');
   for(const [p,m] of [[1,900],[1,500],[1,1500],[.6,900],[.6,500],[1,2200],[.4,800]]){const l=W*p,a=H*p,k=Math.min(1,m/Math.max(l,a));cv.width=Math.round(l*k);cv.height=Math.round(a*k);
     x.imageSmoothingQuality='high';x.drawImage(im,(W-l)/2,(H-a)/2,l,a,0,0,cv.width,cv.height);const d=x.getImageData(0,0,cv.width,cv.height);r=jsQR(d.data,d.width,d.height);if(r&&r.data)break;await new Promise(z=>setTimeout(z))}
   URL.revokeObjectURL(u);return r&&r.data||''}
+/* Digitou o PIN: pula para o campo de repetir e, no fim, fecha o teclado e mostra o botão Salvar. */
+document.addEventListener('input',e=>{const i=e.target.id;if(i!=='pn1'&&i!=='pn2')return;$('#pnEr').textContent='';if(soNum(e.target).length<4)return;
+  if(i==='pn1'){if(!$('#pn2').value)$('#pn2').focus()}else{e.target.blur();const b=$('#s7 [data-a^="pn.salva"]');if(b)b.scrollIntoView({block:'center'})}});
 $('#cam').onchange=async e=>{const a=e.target.files[0];if(!a||!CAD)return;CAD.lendo=true;CAD.e='';pagTelas(1);let t='';try{t=await leQr(a)}catch(x){}
   if(!CAD)return;if(t)tlOlha(t);else{CAD.lendo=false;CAD.e='Não consegui ler. Chegue mais perto, com o QR Code inteiro e sem reflexo.';pagTelas(1)}};
 /* PIN desta tela e lembrete pelo Telegram, igual ao launcher do Airbnb. */
-function pinOp(){const p=PI||{},campos=pinCampo('pn1',p.pin?'PIN novo (4 números)':'PIN (4 números)')+pinCampo('pn2','Repita o PIN')+'<div class="er" role="alert">'+esc(pnE)+'</div>'+bt('Salvar PIN','pn.salva','p');
+function pinOp(){const p=PI||{},campos=pinCampo('pn1',p.pin?'PIN novo (4 números)':'PIN (4 números)')+pinCampo('pn2','Repita o PIN')+'<div class="er" id="pnEr" role="alert">'+esc(pnE)+'</div>'+bt('Salvar PIN','pn.salva','p');
   return '<h2 class="sp">PIN<br><span class="d" style="font-weight:500">'+(p.pin?'Ligado. '+(p.cel===1?'1 celular lembrado':(p.cel||0)+' celulares lembrados'):'Protege este painel e os ajustes da TV')+'</span></h2>'+(pnOk?'<div class="d" role="status" style="color:#187a35;font-weight:600">'+esc(pnOk)+'</div>':'')+
     (!p.pin?campos:(pnA?campos+bt('Cancelar','pn.ab')+'<div class="d">Os outros celulares vão pedir o PIN novo.</div>':bt('Trocar PIN','pn.ab'))+'<div class="g g2">'+bt('Sair dos outros celulares','pn.cel')+bt('Remover PIN','pn.tira','r')+'</div>'+
       '<div class="d">'+(p.tg?'Esqueci o PIN manda um novo no seu Telegram.':'Sem o Telegram, Esqueci o PIN só funciona na TV, com o controle remoto.')+'</div>'+(p.tg?'':bt('Cadastrar o Telegram','ir.chaves')))}
@@ -1071,15 +1077,15 @@ const AC={
     if(AG&&AG.via==='agencia'){alert('De fora da loja, abra esta TV em Ajustes, Acesso Remoto.');return 2}if(x.on===false){alert('Esta tela está offline. Ligue a TV e abra o TV Indoor nela.');return 2}
     (async()=>{if(pend)await salva();const r=await envia('/api/telas',{acao:'abre',id});location.href=(await r.json()).url})().catch(()=>{});return 2},
   'tl.ed':id=>{id=id.slice(1);edT=edT===id?'':id;cpT='';pnA=false;pnE=pnOk='';pagTelas(1);return 2},
-  'tl.nome':id=>{const n=txt($('#tlN').value);envia('/api/telas',{acao:'edita',id:id.slice(1),nome:n}).then(async r=>{if(!r.ok){$('#tlE').textContent=(await r.json()).error;return}edT='';await puxaNome();document.activeElement.blur();tlVe()}).catch(()=>{});return 2},
+  'tl.nome':id=>{const n=txt($('#tlN').value);envia('/api/telas',{acao:'edita',id:id.slice(1),nome:n}).then(async r=>{if(!r.ok){$('#tlE').textContent=(await r.json()).error;return}edT='';await puxaNome();document.activeElement.blur();zeraTx();tlVe()}).catch(()=>{});return 2},
   'tl.tira':id=>{if(!confirm('Remover esta tela da lista? Ela continua funcionando, com o conteúdo e o PIN dela.'))return 2;const g=segueEsta(id.slice(1));(g?envia('/api/seguir',{acao:'desliga',id:g.id}).then(sgVe):Promise.resolve()).then(()=>envia('/api/telas',{acao:'tira',id:id.slice(1)})).then(()=>{edT='';tlVe()}).catch(()=>{});return 2},
   'tl.novo':()=>{CAD={};edT='';pagTelas(1);if(!TVS||!TVS.length)procura();return 2},'tl.fecha':()=>{CAD=null;pagTelas(1);return 2},'tl.foto':()=>{const c=$('#cam');c.value='';c.click();return 2},
   'tl.ip':ip=>{CAD={};edT='';tlOlha(ip).then(()=>{const e=$('#cadf');if(e)e.scrollIntoView({block:'center'})});return 2},'tl.end':()=>{tlOlha($('#tlI').value);return 2},
   'tl.poe':()=>{const f=CAD;f.n=txt($('#tfN').value);const p=soNum($('#tfP'));f.e=!f.n?'Escreva o nome da tela.':p.length<4?'O PIN precisa ter 4 números.':'';if(f.e){pagTelas(1);return 2}f.vai=true;pagTelas(1);
-    envia('/api/telas',{acao:'poe',ip:f.tv.ip,nome:f.n,pin:p}).then(async r=>{if(!r.ok){f.vai=false;f.e=(await r.json()).error;pagTelas(1);return}CAD=null;await puxaNome();document.activeElement.blur();tlVe();procura()}).catch(()=>{f.vai=false;f.e='Sem conexão com a TV.';pagTelas(1)});return 2},
+    envia('/api/telas',{acao:'poe',ip:f.tv.ip,nome:f.n,pin:p}).then(async r=>{if(!r.ok){f.vai=false;f.e=(await r.json()).error;pagTelas(1);return}CAD=null;await puxaNome();document.activeElement.blur();zeraTx();tlVe();procura()}).catch(()=>{f.vai=false;f.e='Sem conexão com a TV.';pagTelas(1)});return 2},
   'pn.ab':()=>{pnA=!pnA;pnE=pnOk='';pagTelas(1);return 2},
-  'pn.salva':()=>{const a=soNum($('#pn1')),b=soNum($('#pn2'));if(a.length<4||a!==b){pnE=a.length<4?'O PIN precisa ter 4 números.':'Os dois PINs estão diferentes.';pagTelas(1);return 2}
-    const novo=!PI.pin;poePin({acao:'muda',pin:a}).then(()=>{pnA=false;pnE='';pnOk=novo?'PIN criado. Este celular já está lembrado.':'PIN trocado.';document.activeElement.blur();tlVe()}).catch(x=>{pnE=x.message;pagTelas(1)});return 2},
+  'pn.salva':()=>{const a=soNum($('#pn1')),b=soNum($('#pn2'));if(a.length<4||a!==b){const q=$(a.length<4?'#pn1':'#pn2');$('#pnEr').textContent=a.length<4?'O PIN precisa ter 4 números.':b?'Os dois PINs estão diferentes.':'Repita o PIN no segundo campo.';if(a.length===4)q.value='';q.focus();return 2}
+    const novo=!PI.pin;poePin({acao:'muda',pin:a}).then(()=>{pnA=false;pnE='';pnOk=novo?'PIN criado. Este celular já está lembrado.':'PIN trocado.';document.activeElement.blur();zeraTx();tlVe()}).catch(x=>{const e=$('#pnEr');if(e)e.textContent=x.message==='Failed to fetch'||x.message==='Load failed'?'Sem conexão com a TV.':x.message});return 2},
   'pn.cel':()=>{if(!confirm('Os outros celulares vão pedir o PIN de novo. Continuar?'))return 2;poePin({acao:'celulares'}).then(()=>{pnOk='Pronto. Só este celular continua lembrado.';tlVe()}).catch(x=>alert(x.message));return 2},
   'pn.tira':()=>{if(!confirm('Sem PIN, qualquer pessoa no Wi-Fi abre este painel. Remover?'))return 2;poePin({acao:'tira'}).then(()=>{pnOk='';tlVe()}).catch(x=>alert(x.message));return 2},
   'tg.ab':()=>{tgA=!tgA;tgE=tgOk='';pag4();return 2},'tg.tira':()=>{if(!confirm('Desligar o lembrete pelo Telegram?'))return 2;poePin({acao:'semTelegram'}).then(()=>{tgOk='';PI.tg=false;pag4()}).catch(x=>alert(x.message));return 2},
