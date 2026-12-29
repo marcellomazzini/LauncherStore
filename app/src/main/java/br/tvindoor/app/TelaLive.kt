@@ -47,6 +47,7 @@ class TelaLive(private val act: MainActivity, private val raiz: FrameLayout) {
             override fun getDefaultVideoPoster(): Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
         }
         w.webViewClient = object : WebViewClient() {
+            @android.annotation.TargetApi(26) override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean { act.caiu(d.didCrash()); return true }
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean = r.isForMainFrame
         }
         raiz.addView(w, FrameLayout.LayoutParams(-1, -1))

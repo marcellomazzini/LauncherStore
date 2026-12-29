@@ -91,7 +91,9 @@ object AppTela {
         w.settings.textZoom = 100
         w.settings.mediaPlaybackRequiresUserGesture = false
         w.isVerticalScrollBarEnabled = false; w.isHorizontalScrollBarEnabled = false
-        w.webViewClient = WebViewClient()
+        w.webViewClient = object : WebViewClient() {
+            @android.annotation.TargetApi(26) override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean { tira(); MainActivity.inst?.caiu(d.didCrash()); return true }
+        }
         @Suppress("DEPRECATION")
         val tipo = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
         @Suppress("DEPRECATION")

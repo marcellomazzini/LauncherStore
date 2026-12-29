@@ -12,7 +12,7 @@ object Actions {
             try {
                 // Aberta pela nossa tela, a configuração fica por cima do launcher e o botão Voltar retorna para ele.
                 if (ctx !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                ctx.startActivity(i)
+                Vigia.abrimos(); ctx.startActivity(i)
                 return true
             } catch (e: Exception) { }
         }

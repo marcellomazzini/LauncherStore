@@ -25,6 +25,7 @@ class Video(private val act: MainActivity, private val raiz: FrameLayout) {
     private val area = FrameLayout(act).apply { visibility = View.GONE }
     private var tela: View? = null
     private var superficie: Surface? = null
+    private var giratoria: Surface? = null
     @Volatile private var mp: MediaPlayer? = null
     private var n = 0
     private var giro = 0
@@ -104,9 +105,9 @@ class Video(private val act: MainActivity, private val raiz: FrameLayout) {
             })
         } else TextureView(act).apply {
             surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                override fun onSurfaceTextureAvailable(t: SurfaceTexture, w: Int, a: Int) { superficie = Surface(t); comeca() }
+                override fun onSurfaceTextureAvailable(t: SurfaceTexture, w: Int, a: Int) { giratoria?.release(); giratoria = Surface(t); superficie = giratoria; comeca() }
                 override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, a: Int) { }
-                override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean { superficie = null; perdeu(); return true }
+                override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean { superficie = null; perdeu(); giratoria?.release(); giratoria = null; return true }
                 override fun onSurfaceTextureUpdated(t: SurfaceTexture) { }
             }
         }

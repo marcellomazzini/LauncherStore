@@ -61,6 +61,8 @@ class MainActivity : Activity() {
             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
                 if (r.isForMainFrame) v.postDelayed({ v.loadUrl(home) }, 1500)
             }
+            // Sem isto, a queda do navegador interno fecha o app inteiro.
+            @android.annotation.TargetApi(26) override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean { caiu(d.didCrash()); return true }
         }
         web.isFocusable = true
         web.isFocusableInTouchMode = true
@@ -70,7 +72,8 @@ class MainActivity : Activity() {
         telaLive = TelaLive(this, raiz)
         setContentView(raiz)
         web.requestFocus()
-        web.loadUrl(home)
+        val retoma = Vigia.retoma(); Vigia.tocando(false) // a página avisa quando a propaganda começar
+        web.loadUrl(if (retoma) "$home?volta=1" else home)
         // Até o Android 10, gravar na pasta Downloads pede permissão. Do 11 em diante, não.
         if (android.os.Build.VERSION.SDK_INT <= 29 && checkSelfPermission(GRAVAR) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(GRAVAR), 79)
@@ -80,6 +83,17 @@ class MainActivity : Activity() {
         }
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(pendrive, f, RECEIVER_NOT_EXPORTED) else registerReceiver(pendrive, f)
     }
+
+    private var caindo = false
+    /** O navegador interno caiu: troca por um novo e continua a propaganda. */
+    fun caiu(travou: Boolean) = runOnUiThread {
+        if (caindo) return@runOnUiThread
+        caindo = true
+        Vigia.navegador(travou); Vigia.retomar()
+        try { (web.parent as? android.view.ViewGroup)?.removeView(web); web.destroy() } catch (e: Exception) { }
+        recreate()
+    }
+    override fun startActivityForResult(i: android.content.Intent, codigo: Int, o: Bundle?) { Vigia.abrimos(); super.startActivityForResult(i, codigo, o) }
 
     private val pendrive = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context, i: android.content.Intent) { Server.inst?.midia?.remontou() }
@@ -99,7 +113,7 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() {
-        super.onResume(); naFrente = true; web.onResume(); telaLive.volta(); immersive(); web.requestFocus()
+        super.onResume(); if (caindo) return; naFrente = true; Vigia.entrou(); web.onResume(); telaLive.volta(); immersive(); web.requestFocus()
         val m = AppTela.voltou()
         web.evaluateJavascript("if(window.aoVoltar)aoVoltar()" + (if (m != null) ";if(window.appFechou)appFechou('$m')" else ""), null)
     }
@@ -114,12 +128,14 @@ class MainActivity : Activity() {
     @Volatile var naFrente = false
     override fun onPause() {
         naFrente = false; AppTela.saindo()
+        if (caindo) { super.onPause(); return }
+        Vigia.saiu()
         web.evaluateJavascript("if(window.aoSair)aoSair()", null)
         video.pausa()
         telaLive.pausa(); web.onPause(); super.onPause()
     }
 
-    fun js(codigo: String) = runOnUiThread { web.evaluateJavascript(codigo, null) }
+    fun js(codigo: String) = runOnUiThread { if (!caindo) web.evaluateJavascript(codigo, null) }
 
     @Volatile private var tocando = false
 
@@ -196,7 +212,9 @@ class MainActivity : Activity() {
         @JavascriptInterface fun appYoutube(): String = if (AppTela.youtube(this@MainActivity) == null) "" else if (Musica.fire) "fire" else "sim"
         @JavascriptInterface fun aparelho(): String = Aparelho.json(this@MainActivity).toString()
         @JavascriptInterface fun videoPara(n: Int) { runOnUiThread { video.para(n) } }
-        @JavascriptInterface fun tocando(sim: Boolean) { tocando = sim }
+        @JavascriptInterface fun tocando(sim: Boolean) { tocando = sim; Vigia.tocando(sim) }
+        /** Pouca memória: a página recomeça limpa entre um item e outro. */
+        @JavascriptInterface fun renova(): Boolean = Vigia.renova()
         @JavascriptInterface fun musicaAbre(fonte: String, link: String) { runOnUiThread { Musica.abre(this@MainActivity, fonte, link) } }
         @JavascriptInterface fun musicaTroca(fonte: String, link: String) { runOnUiThread { Musica.troca(this@MainActivity, fonte, link) } }
         @JavascriptInterface fun musicaMostra(fonte: String, link: String) { runOnUiThread { Musica.mostraApp(this@MainActivity, fonte, link) } }

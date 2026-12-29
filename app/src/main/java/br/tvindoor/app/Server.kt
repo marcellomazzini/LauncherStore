@@ -267,7 +267,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/agora" && session.method == Method.POST -> { agora = body(session); agoraN++; OK() }
                 uri == "/api/agora" -> json(JSONObject(agora.toString()).put("seq", agoraN).put("ms", System.currentTimeMillis() - agora.optLong("ini", System.currentTimeMillis())).toString())
                 uri == "/api/status" ->
-                    json(JSONObject().put("seen", seen).put("fire", Musica.fire).put("sdk", android.os.Build.VERSION.SDK_INT).put("cobre", Musica.podeCobrir(ctx)).put("ap", Aparelho.json(ctx))
+                    json(JSONObject().put("seen", seen).put("fire", Musica.fire).put("sdk", android.os.Build.VERSION.SDK_INT).put("cobre", Musica.podeCobrir(ctx)).put("ap", Aparelho.json(ctx)).put("quedas", Quedas.lista(ctx))
                     .put("px", ctx.resources.displayMetrics.let { maxOf(it.widthPixels, it.heightPixels) }).toString())
                 uri == "/api/config" && session.method == Method.GET ->
                     synchronized(this) { json(if (cfgFile.exists()) cfgFile.readText() else "{}").apply { addHeader("X-Rev", rev()) } }
