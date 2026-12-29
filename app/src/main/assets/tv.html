@@ -1019,14 +1019,24 @@ function aplica(t){
 if(!PREVIA)fetch('/api/apps').then(function(r){return r.json()}).catch(function(){return []}).then(function(l){INST=l;if(!C.apps&&tela==='home')desenhaHome()});
 function carrega(f){fetch('/api/config',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(t!==bruto){var p=!bruto;aplica(t);if(p)comeca()}}).catch(function(){}).then(function(){if(f)f()})}
 function puxaClima(){if(!txt(C.cidade))return;var q=C.cidade;fetch('/api/clima',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(q!==C.cidade)return;var a=JSON.stringify(clima);clima=j;if(a!==JSON.stringify(j)){if(tela==='home'&&!PREVIA)desenhaHome();else sobrepoe();if(PREVIA&&atual&&atual.t==='demo'&&lista().length)toca(lista()[0])}if(j.erro)setTimeout(puxaClima,65000)}).catch(function(){})}
-function puxaNoticias(){if(!fontesOk(C).length){noticias=[];return}fetch('/api/noticias',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){noticias=j.itens||[];RUIM={};sobrepoe();contaNot();if(PREVIA&&atual){if(atual.t==='noticia')toca(atual);else if(atual.t==='demo'&&lista().length)toca(lista()[0])}else if(!PREVIA&&tela==='show'&&!pausado&&atual&&atual.t==='demo'&&lista().length)toca(lista()[0])}).catch(function(){})}
+/* As últimas notícias ficam guardadas: quando a propaganda recomeça sozinha, ela já tem o que tocar. */
+function chNot(){return JSON.stringify(C.noticias.fontes)}
+function guardaNot(){if(PREVIA||FAIXA||!noticias.length)return;try{localStorage.setItem('notC',JSON.stringify({t:Date.now(),f:chNot(),l:noticias.slice(0,60)}))}catch(e){}}
+function lembraNot(){if(PREVIA||FAIXA||noticias.length)return;try{var g=JSON.parse(localStorage.getItem('notC')||'{}');if(g.f===chNot()&&Math.abs(Date.now()-g.t)<216e5)noticias=g.l||[]}catch(e){}}
+/* Recomeço sem nada pronto ainda: espera em preto, sem passar pela tela inicial. Depois de 15 segundos, desiste. */
+function retoma(){
+  mostra('show');var n=0,i=setInterval(function(){if(tela!=='show'||atual){clearInterval(i);return}if(temAlgo()){clearInterval(i);iniciar();return}if(++n>50){clearInterval(i);irInicio()}},300);
+}
+function puxaNoticias(){if(!fontesOk(C).length){noticias=[];return}fetch('/api/noticias',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){noticias=j.itens||[];RUIM={};guardaNot();sobrepoe();contaNot();if(PREVIA&&atual){if(atual.t==='noticia')toca(atual);else if(atual.t==='demo'&&lista().length)toca(lista()[0])}else if(!PREVIA&&tela==='show'&&!pausado&&atual&&atual.t==='demo'&&lista().length)toca(lista()[0])}).catch(function(){})}
 setInterval(function(){if(!pausado)puxaClima()},600000);setInterval(function(){if(!pausado)puxaNoticias()},300000);
 function status(){if(!A||!A.status||tela!=='home')return;try{var j=JSON.parse(A.status());if(JSON.stringify(j)!==JSON.stringify(est)){est=j;desenhaHome()}}catch(e){}}
 setInterval(status,4000);
 function comeca(){
   if(FAIXA){atual={t:'faixa',id:0,qr:0};mostra('show');monta();sobrepoe();return}
+  var volta=/[?&]volta=1/.test(location.search);if(volta||C.inicio==='vitrine')lembraNot();
+  if(volta&&!vazio){if(temAlgo())iniciar();else retoma();return}
   mostra('home');falta=Math.max(3,+C.espera||10);status();desenhaHome();conta();$('play').focus();
-  if(vazio)conectar();else if((C.inicio==='vitrine'||/[?&]volta=1/.test(location.search))&&temAlgo())iniciar();
+  if(vazio)conectar();else if(C.inicio==='vitrine'&&temAlgo())iniciar();
 }
 window.aoSair=function(){pausado=true;congela();if(LO.f)LO.f.pausa();if(MU.el)MU.el.pause();if(VI.p)try{VI.p.pauseVideo()}catch(e){}};
 window.aoVoltar=function(){pausado=false;if(VI.id&&MODOS[VI.modo]!=='app')abreVivo();olhaVivo();ajusta();if(LO.on)LO.f.play();if(MU.el&&!MU.parada&&!MU.segura)tocaEl();if(tela==='home'){falta=Math.max(3,+C.espera||10);status();conta();if(document.activeElement===document.body)$('play').focus();setTimeout(nvVe,1500)}if(tela==='menu'){status();desenhaMenu()}descongela()};

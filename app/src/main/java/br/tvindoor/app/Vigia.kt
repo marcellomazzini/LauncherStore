@@ -28,6 +28,8 @@ object Vigia {
     @Volatile private var trouxe = 0L
     @Volatile private var apertada = false // memória da TV no fim
     private var pagina = 0L
+    private var base = 0                   // memória do app com a página já carregada
+    @Volatile private var uso = 0
     private var inicio = 0L
 
     fun nasceu(c: Context) {
@@ -89,6 +91,7 @@ object Vigia {
         val am = app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val i = ActivityManager.MemoryInfo(); am.getMemoryInfo(i); if (i.lowMemory) apertada = true
         @Suppress("DEPRECATION") val u = am.getProcessMemoryInfo(intArrayOf(android.os.Process.myPid()))[0].totalPss / 1024
+        uso = u; if (base == 0 && SystemClock.elapsedRealtime() - pagina > 120_000) base = u
         val s = p; if (s.getLong("nasc", -1) != inicio) s.edit().putLong("nasc", inicio).putInt("mem0", u).apply()
         "Aberto há ${dur(SystemClock.elapsedRealtime() - inicio)}, usando $u MB (começou com ${p.getInt("mem0", u)}), ${i.availMem / 1048576} MB livres na TV."
     } catch (e: Throwable) { "" }
@@ -136,11 +139,13 @@ object Vigia {
     /** O navegador interno caiu (só do Android 8 em diante o app sobrevive a isso). */
     fun navegador(travou: Boolean) { Quedas.anota(app, "nav", (if (travou) "O navegador da TV travou" else "O Android fechou o navegador da TV por falta de memória") + ", e o app abriu a propaganda de novo. " + memoria()) }
 
-    fun aperto(nivel: Int) { if (nivel in 10..15 || nivel >= 80) apertada = true }
-    /** A página pergunta entre um item e outro: vale começar limpa? No máximo a cada 20 minutos. */
+    fun aperto(nivel: Int) { if (nivel == 15 || nivel >= 80) apertada = true }
+    /** A página pergunta entre um item e outro: vale começar limpa? Só se a memória do app cresceu, e no máximo uma vez por hora.
+     * Aparelhos simples vivem com pouca memória livre: recomeçar sem o app ter crescido não adianta nada. */
     fun renova(): Boolean {
-        val t = SystemClock.elapsedRealtime(); if (!apertada || t - pagina < 1_200_000) return false
-        apertada = false; pagina = t
+        val t = SystemClock.elapsedRealtime(); if (!apertada || t - pagina < 3_600_000) return false
+        apertada = false; if (base == 0 || uso < base + 80) return false
+        pagina = t; base = 0
         Quedas.anota(app, "mem", "A memória da TV estava no fim, e a propaganda recomeçou limpa. " + memoria()); return true
     }
 
