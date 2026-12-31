@@ -31,7 +31,8 @@ object Ligou {
     /** Põe o TV Indoor na frente, se ainda não estiver. */
     fun traz(c: Context) {
         if (MainActivity.inst?.naFrente != true) try {
-            c.applicationContext.startActivity(Intent(c, MainActivity::class.java).putExtra("volta", true)
+            // Pelo serviço do botão Home, quando ligado: da Fire OS 8 em diante, ele pode abrir telas sem outra permissão.
+            (Casa.inst ?: c.applicationContext).startActivity(Intent(c, MainActivity::class.java).putExtra("volta", true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
         } catch (e: Exception) { }
     }

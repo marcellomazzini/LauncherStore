@@ -619,7 +619,7 @@ function resumo(k){
   if(k==='armaz')return [GD?(GD.falta?'Pendrive ou cartão fora da TV':(GD.locais.find(l=>l.id===GD.emUso)||{nome:'Pasta interna do app'}).nome):'Onde guardar os arquivos',!C.nuvem.on?'pasta na nuvem desligada':NV&&NV.fase==='erro'?'pasta na nuvem precisa de atenção':'pasta na nuvem ligada','cópia de segurança'].join(', ');
   if(k==='chaves'){const l=[];if(NV&&NV.chave)l.push('Google');if(PO&&PO.chave)l.push('Instagram');if(PI&&PI.tg)l.push('Telegram');return l.length?'Cadastrados: '+l.join(', '):'Google, Instagram e Telegram'}
   if(k==='manut')return AG&&AG.via==='agencia'&&AG.tvs.length?AG.tvs.length+(AG.tvs.length===1?' TV na lista':' TVs na lista'):'Plano do cliente, Tailscale e marca da agência';
-  if(ST.fire&&C.ligar!==false&&precisaAdb())return 'Abrir ao ligar a TV: falta liberar pelo computador';
+  if(ST.fire&&ST.casa&&ST.casa.quer&&!ST.casa.pode)return 'Botão Home: falta liberar pelo computador';if(ST.fire&&faltaLigar())return 'Abrir ao ligar a TV: falta liberar o Botão Home';
   return (UP&&UP.nova?'Versão '+UP.nova+' disponível':'Versão '+(ST.v||''))+', player de vídeo e abrir ao ligar';
 }
 const FM={radio:'TuneIn',sc:'Rádio Corporativa',spotify:'Spotify'};
@@ -822,9 +822,9 @@ const PG={
     if(!tem)h+=semChave('Falta cadastrar a chave do Google.');
     h+='<label>Verificar novidades<select class="f" data-nn="nuvem.cada">'+[[10,'A cada 10 minutos'],[30,'A cada 30 minutos'],[60,'A cada hora'],[360,'A cada 6 horas']].map(o=>op(o[0],o[1],n.cada)).join('')+'</select></label>'+bt('Sincronizar agora','c.agora','p')+'<div id="nvs" role="status">'+nuvSt()+'</div></div>';
     return h.replace(/<\/div>$/,'')+(n.on?bt('O que mostrar, na aba Conteúdo','ir.drive','','style="min-height:44px"'):'')+'</div>'},
-  padrao(){if(ST.fire)return '<div class="c">'+topoAj('Abrir ao ligar a TV','O TV Indoor aparece sozinho quando a Fire TV liga ou acorda',C.ligar!==false,'f.ligar')+
-    (C.ligar===false?'':precisaAdb()?'<div class="av"><b>Falta uma permissão nesta Fire TV.</b> Sem ela, a Amazon não deixa o app abrir sozinho. É a mesma que troca de playlist sem mostrar o player: libera uma vez e vale para os dois.</div>'+pcAdb(true):'<div class="d">Tudo pronto. Desligue e ligue a TV para testar.</div>')+
-    '</div>'+casaH();return '<div class="c">'+tit('Launcher padrão','Abre no lugar da tela original da TV')+bt('Usar este como padrão','def:set')+bt('Voltar ao launcher de fábrica','def:factory')+'<div class="d">A escolha aparece na TV. Confirme com o controle remoto.</div></div>'},
+  padrao(){if(ST.fire)return casaH()+'<div class="c">'+topoAj('Abrir ao ligar a TV','O TV Indoor aparece sozinho quando a Fire TV liga ou acorda',C.ligar!==false,'f.ligar')+
+    (C.ligar===false?'':faltaLigar()?'<div class="av">Nesta Fire TV, isso funciona depois de ligar e liberar o <b>Botão Home</b>, acima.</div>':'<div class="d">Tudo pronto. Desligue e ligue a TV para testar.</div>')+
+    '</div>';return '<div class="c">'+tit('Launcher padrão','Abre no lugar da tela original da TV')+bt('Usar este como padrão','def:set')+bt('Voltar ao launcher de fábrica','def:factory')+'<div class="d">A escolha aparece na TV. Confirme com o controle remoto.</div></div>'},
   armaz(){return PG.nuvem()+PG.guardar()+PG.copia()},
   manut(){return cardPlano()+PG.agencia()+cardAg()},
   player(){return '<div class="c">'+tit('Player de vídeo','Para arquivos enviados, pasta na nuvem e Instagram')+seg(2,[['tv','Da TV'],['pagina','Da página']],C.player,'player')+'<div class="d">“Da TV” usa o chip de vídeo: mais formatos, melhor qualidade e sem travar. Se os vídeos ficarem sem imagem em alguma TV, use “Da página”.</div></div>'},
@@ -875,11 +875,18 @@ const pcAdb=f=>{const cod=(...l)=>'<div class="cod">'+l.map(esc).join('<br>')+'<
   return '<ol>'+(f?['Na Fire TV: Configurações, Minha Fire TV, Sobre. Clique 7 vezes no nome do aparelho.','Volte uma tela, abra Opções do desenvolvedor e ligue a Depuração ADB.']:['Na TV, ligue a Depuração USB ou ADB nas Opções do desenvolvedor.']).concat('No computador, no mesmo Wi-Fi, com o ADB instalado, rode os comandos abaixo, um de cada vez.','No primeiro, a TV pergunta se permite a depuração: marque Sempre e aceite.').map(x=>'<li>'+x+'</li>').join('')+'</ol>'+cod('adb connect '+ip+':5555',cmd,CMDUSO)+'<div class="d">É uma vez só. Vale até desinstalar o app. Depois, desligue a depuração.</div>'};
 /* Botão Home da Fire TV. A permissão só sai por ADB, uma vez por aparelho. */
 let casaE='';
+const faltaLigar=()=>C.ligar!==false&&precisaAdb()&&!(ST.casa&&ST.casa.ativo);
+/* Com esta página aberta, percebe sozinho a permissão dada no computador e termina de ligar. */
+let casaT=0;
+setInterval(async()=>{const k=ST.casa;if(!k||!k.quer||k.ativo||aj!=='atual'||document.hidden||!$('#a4').classList.contains('on'))return;
+  const a=JSON.stringify(k);try{await estadoTv()}catch(e){return}const n=ST.casa;if(!n)return;
+  if(n.quer&&n.pode&&!n.ativo&&Date.now()-casaT>12000){casaT=Date.now();envia('/api/casa',{liga:true}).then(async r=>{if(!r.ok)casaE=(await r.json().catch(()=>({}))).error||''}).catch(()=>{})}
+  if(JSON.stringify(n)!==a&&aj==='atual')pag4()},2500);
 const CMDCASA='adb shell pm grant br.tvindoor.app android.permission.WRITE_SECURE_SETTINGS';
 const casaH=()=>{const k=ST.casa;if(!k)return '';const ip=/^[\d.]+$/.test(location.hostname)?location.hostname:'IP-DA-TV';
   return '<div class="c">'+topoAj('Botão Home','Abre o TV Indoor no lugar da tela da Amazon',k.quer,'casa.liga')+(!k.quer?'':k.ativo?'<div class="d">Funcionando. Aperte Home no controle para testar. A tela da Amazon pode piscar antes.</div>':
-    k.pode?'<div class="d">Ligando na TV. Leva até 10 segundos.</div>'+bt('Conferir de novo','casa.ve'):
-    '<div class="av"><b>Falta liberar esta Fire TV pelo computador.</b> É uma vez só em cada aparelho.</div><ol><li>Na Fire TV: Configurações, Minha Fire TV, Sobre. Clique 7 vezes no nome do aparelho.</li><li>Volte uma tela, abra Opções do desenvolvedor e ligue a Depuração ADB.</li><li>No computador, no mesmo Wi-Fi e com o ADB instalado, rode um comando de cada vez. No primeiro, a TV pergunta se permite: marque Sempre e aceite.</li></ol><div class="cod">adb connect '+esc(ip)+':5555<br>'+CMDCASA+'</div>'+bt('Já rodei os comandos','casa.ve','p'))+
+    k.pode?'<div class="d">Liberado. Ligando na TV, leva até 10 segundos.</div>':
+    '<div class="av"><b>Falta liberar esta Fire TV pelo computador.</b> É uma vez só em cada aparelho.</div><ol><li>Na Fire TV: Configurações, Minha Fire TV, Sobre. Clique 7 vezes no nome do aparelho.</li><li>Volte uma tela, abra Opções do desenvolvedor e ligue a Depuração ADB.</li><li>No computador, no mesmo Wi-Fi e com o ADB instalado, rode um comando de cada vez. No primeiro, a TV pergunta se permite: marque Sempre e aceite.</li></ol><div class="cod">adb connect '+esc(ip)+':5555<br>'+CMDCASA+'</div>'+'<div class="d">Depois, espere alguns segundos: esta página avisa quando estiver funcionando.</div>')+
     '<div class="er" role="alert">'+esc(casaE)+'</div>'+bt('Abrir a tela da Amazon na TV','casa.amz')+'<div class="d">Para instalar apps ou usar a loja. Ela fica aberta até você entrar de novo no TV Indoor.</div></div>'};
 async function casaFaz(o,ms){casaE='';try{const r=await envia('/api/casa',o);const j=await r.json().catch(()=>({}));casaE=j.error||''}catch(e){casaE='Sem conexão com a TV.'}
   if(ms)await new Promise(q=>setTimeout(q,ms));try{await estadoTv()}catch(e){}if(aj==='atual')pag4()}
@@ -1179,7 +1186,7 @@ const AC={
   'a.bib':i=>{bib=bib===C.apps[i].id?0:C.apps[i].id;pag4();return 2},'a.ic':v=>{const k=v.indexOf('.');C.apps[+v.slice(0,k)].ic=v.slice(k+1);bib=0;pag4()},'a.env':i=>{umaImg(800,'image/png','app',u=>{C.apps[i].ic='enviado';C.apps[i].img=u;bib=0});return 2},
   
   aj:k=>{abreAj(k||'');return 2},
-  'casa.liga':()=>{const q=!(ST.casa&&ST.casa.quer);casaFaz({liga:q},0).then(()=>{if(q&&ST.casa&&ST.casa.pode)setTimeout(()=>casaVe(),3000)});return 2},'casa.ve':()=>{casaFaz({liga:true},2500);return 2},'casa.amz':()=>{casaFaz({amazon:true},0);return 2},'f.ligar':()=>{C.ligar=C.ligar===false;pag4()},'m.on':()=>{C.musica.on=!C.musica.on;umaPl();pag4()},'m.fonte':v=>{C.musica.fonte=v;umaPl();pag4()},'m.modo':v=>{if(!!v===!!C.musica.base)return 2;C.musica.base=v?'radio':'';C.musica.ativa=!v;umaPl();pag4()},'m.base':v=>{C.musica.base=v;umaPl();pag4()},'m.cmd':v=>{const l=C.musica.listas[mF()];if(v==='play'&&mF()==='radio'&&!txt(C.musica.radio)){alert('Escolha uma rádio favorita ou cole o link.');return 2}if(v==='play'&&l&&!l.length){alert('Adicione um link primeiro.');return 2}if(v==='play'&&l&&l.length&&!pausei)AC['m.abre']((l.find(x=>x.id===MS.id)||l[0]).id);else mandaMus(v);pausei=v==='pause';return 2},'m.ouve':id=>{const p=MS.fala&&MS.prova&&MS.id===+id;if(p)mandaMus('calar');else tocaPl(id);return 2},'m.rad':()=>{radLiga();return 2},'m.abre':v=>{tocaPl(v,extF()&&(MS.cobre===false||!(MS.ja||[]).includes(mF())));return 2},'m.mostra':v=>{tocaPl(v,true);return 2},
+  'casa.liga':()=>{const q=!(ST.casa&&ST.casa.quer);casaT=q&&ST.casa&&ST.casa.pode?Date.now():0;casaFaz({liga:q},0);return 2},'casa.amz':()=>{casaFaz({amazon:true},0);return 2},'f.ligar':()=>{C.ligar=C.ligar===false;pag4()},'m.on':()=>{C.musica.on=!C.musica.on;umaPl();pag4()},'m.fonte':v=>{C.musica.fonte=v;umaPl();pag4()},'m.modo':v=>{if(!!v===!!C.musica.base)return 2;C.musica.base=v?'radio':'';C.musica.ativa=!v;umaPl();pag4()},'m.base':v=>{C.musica.base=v;umaPl();pag4()},'m.cmd':v=>{const l=C.musica.listas[mF()];if(v==='play'&&mF()==='radio'&&!txt(C.musica.radio)){alert('Escolha uma rádio favorita ou cole o link.');return 2}if(v==='play'&&l&&!l.length){alert('Adicione um link primeiro.');return 2}if(v==='play'&&l&&l.length&&!pausei)AC['m.abre']((l.find(x=>x.id===MS.id)||l[0]).id);else mandaMus(v);pausei=v==='pause';return 2},'m.ouve':id=>{const p=MS.fala&&MS.prova&&MS.id===+id;if(p)mandaMus('calar');else tocaPl(id);return 2},'m.rad':()=>{radLiga();return 2},'m.abre':v=>{tocaPl(v,extF()&&(MS.cobre===false||!(MS.ja||[]).includes(mF())));return 2},'m.mostra':v=>{tocaPl(v,true);return 2},
   'm.fav':i=>{const l='http://tun.in/'+RADIOS[i][1],mesma=C.musica.radio===l;C.musica.radio=l;pag4();if(mesma)mandaMus('play');pausei=false},
   'pl.add':f=>{C.musica.listas[f].push({id:novoId(),nome:'',link:''});pag4()},'pl.tira':v=>{const[f,i]=v.split('.');C.musica.listas[f].splice(+i,1);pag4()},'pl.sobe':v=>{const[f,i]=v.split('.');troca(C.musica.listas[f],+i,-1);pag4()},'pl.desce':v=>{const[f,i]=v.split('.');troca(C.musica.listas[f],+i,1);pag4()},
   'u$.tipo':v=>{C.dolar.tipo=v;pag2();dolarSt()},'u$.info':()=>{C.dolar.info=!C.dolar.info;pag2();dolarSt()},
@@ -1250,7 +1257,6 @@ addEventListener('change',e=>{const t=e.target,d=t.dataset;
 const limpo=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9+]/g,'');
 function daBib(x){const n=limpo(x.name).replace(/(androidtv|fortv|tv)$/,'');const l=LIB.find(l=>{const m=limpo(l[0]);return limpo(x.name)===m||n===m||n===m.replace(/tv$/,'')});return l?l[1]:'original'}
 /* ---------- rede ---------- */
-async function casaVe(){try{await estadoTv()}catch(e){}if(aj==='atual')pag4()}
 async function estadoTv(){ST=Object.assign(ST,await(await api('/api/status',{cache:'no-store'})).json());}
 /* Cada TV tem um chip: vídeo antigo ou copiado de outra TV é examinado de novo no aparelho onde vai tocar. */
 let examinando=false;

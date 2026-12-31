@@ -106,7 +106,7 @@ As músicas e as playlists tocam na ordem do painel. No fim da última, volta pa
 
 O Spotify precisa estar instalado na TV, com a conta aberta. Ele toca em segundo plano. Na primeira vez, **Tocar** mostra o app na TV para entrar na conta e dar play. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Música > Permitir na TV**. Se a TV não tiver essa opção:
 
-**Fire TV:** a Amazon não deixa trocar o launcher, então o TV Indoor abre sozinho quando ela liga ou acorda (**Ajustes > Atualização**). Na Fire OS 7 é direto. Na Fire OS 8, precisa da permissão abaixo.
+**Fire TV:** a Amazon não deixa trocar o launcher, então o TV Indoor abre sozinho quando ela liga ou acorda (**Ajustes > Atualização**). Na Fire OS 7 é direto. Na Fire OS 8, ligue e libere também o **Botão Home**, abaixo.
 
 **Botão Home na Fire TV:** em **Ajustes > Atualização > Botão Home**, o TV Indoor passa a abrir no lugar da tela da Amazon. Um serviço de acessibilidade vê o nome da tela que abriu (não lê o conteúdo) e traz o app de volta. O launcher da Amazon continua instalado e abre pelo menu da TV ou do painel. Libere uma vez por aparelho:
 

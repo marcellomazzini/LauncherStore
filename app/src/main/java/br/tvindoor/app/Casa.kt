@@ -17,6 +17,12 @@ class CasaRegra {
     enum class Tela { AMAZON, OUTRA, IGNORA }
     private val voltas = ArrayDeque<Long>()
     private var descanso = 0L
+    private var ajuste = true
+
+    /** Quanto esperar antes de voltar. A Fire OS mostra a tela inicial de passagem quando vai para as Configurações: vindo do TV Indoor
+     * ou de telas da Amazon, é preciso conferir se ela fica. Vindo de um app comum, não há o que esperar. */
+    fun espera(): Long = if (ajuste) 500 else 0
+    fun veio(pkg: String, nosso: String) { ajuste = pkg == nosso || pkg.startsWith("com.amazon.tv.") || pkg.startsWith("com.android.tv.settings") || pkg == "com.android.settings" }
 
     fun tela(pkg: String, cls: String, nosso: String): Tela = when {
         pkg.isEmpty() || pkg == "android" || pkg == "com.android.systemui" || pkg.contains("inputmethod") -> Tela.IGNORA
@@ -103,21 +109,21 @@ class CasaServico : AccessibilityService() {
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         if (e == null || e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        when (regra.tela(e.packageName?.toString() ?: "", e.className?.toString() ?: "", packageName)) {
-            CasaRegra.Tela.IGNORA -> { }
-            CasaRegra.Tela.OUTRA -> { naAmazon = false; h.removeCallbacksAndMessages(null) }
+        val pkg = e.packageName?.toString() ?: ""
+        when (regra.tela(pkg, e.className?.toString() ?: "", packageName)) {
+            CasaRegra.Tela.IGNORA -> if (pkg == CasaRegra.AMAZON) regra.veio(pkg, packageName)
+            CasaRegra.Tela.OUTRA -> { regra.veio(pkg, packageName); naAmazon = false; h.removeCallbacksAndMessages(null) }
             CasaRegra.Tela.AMAZON -> {
                 if (naAmazon) return
                 naAmazon = true
                 if (!Casa.quer(this) || Casa.solta) return
-                // Quem vai para as Configurações passa rápido pela tela da Amazon: espera meio segundo para ver se ela fica.
                 h.postDelayed({
                     if (vale() && regra.pode(SystemClock.elapsedRealtime())) {
                         abre()
                         // Até a Fire OS 7, o Android pode segurar aberturas por 5 segundos depois do botão Home. Insiste só se ela ainda estiver na frente.
                         for (t in longArrayOf(1500, 5200)) h.postDelayed({ if (vale()) abre() }, t)
                     } else if (naAmazon) naAmazon = false
-                }, 500)
+                }, regra.espera())
             }
         }
     }
