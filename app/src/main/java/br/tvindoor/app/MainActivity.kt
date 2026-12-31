@@ -113,7 +113,7 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() {
-        super.onResume(); if (caindo) return; naFrente = true; Vigia.entrou(); web.onResume(); telaLive.volta(); immersive(); web.requestFocus()
+        super.onResume(); if (caindo) return; naFrente = true; Casa.solta = false; Casa.cuida(this); Vigia.entrou(); web.onResume(); telaLive.volta(); immersive(); web.requestFocus()
         val m = AppTela.voltou()
         web.evaluateJavascript("if(window.aoVoltar)aoVoltar()" + (if (m != null) ";if(window.appFechou)appFechou('$m')" else ""), null)
     }
@@ -233,6 +233,7 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun settings() { runOnUiThread { Actions.android(this@MainActivity) } }
         @JavascriptInterface fun wifi() { runOnUiThread { Actions.wifi(this@MainActivity) } }
+        @JavascriptInterface fun telaAmazon() { runOnUiThread { Casa.amazon(this@MainActivity) } }
         @JavascriptInterface fun setDefault() { runOnUiThread { Actions.setDefault(this@MainActivity) } }
         @JavascriptInterface fun factory() { runOnUiThread { Actions.factory(this@MainActivity) } }
     }

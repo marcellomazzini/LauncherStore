@@ -333,6 +333,7 @@ function linhas(){
   l.push(['wifi',est.rede==='cabo'?'Rede':'Wi-Fi',est.rede==='cabo'?'Conectada por cabo':est.rede==='nao'?'Sem conexão':'Conectado',s('<path d="M2.500 9a14 14 0 0119 0M5.800 12.700a9 9 0 0112.400 0M9 16.300a4.500 4.500 0 016 0M12 19.800h.01"/>')]);
   if(est.bt!=='sem')l.push(['bt','Bluetooth',est.btNome?'Conectado: '+est.btNome:est.bt==='conectado'?'Conectado':est.bt==='desligado'?'Desligado':'Nenhuma caixa conectada',s('<path d="M7 7.500L16.500 16.500L12 21V3L16.500 7.500L7 16.500"/>')]);
   if(!est.fire)l.push(['casa','Launcher padrão','Abrir o TV Indoor junto com a TV',s('<path d="M4 11l8-7 8 7v8.500a1 1 0 01-1 1h-4.500v-6h-5v6H5a1 1 0 01-1-1z"/>')]);
+  if(est.fire&&A&&A.telaAmazon)l.push(['amz','Tela da Amazon','Loja de apps e outros aplicativos',s('<path d="M4 11l8-7 8 7v8.500a1 1 0 01-1 1h-4.500v-6h-5v6H5a1 1 0 01-1-1z"/>')]);
   l.push(['nova','Atualização',avNova||'Procurar versão nova',s('<path d="M20 12a8 8 0 11-2.300-5.700M20 3.500v4h-4"/>')]);
   l.push(['tv','Configurações da TV','',s('<rect x="2.500" y="4" width="19" height="13" rx="2"/><path d="M8 21h8"/>')]);
   l.push(['volta','Voltar','Para a tela inicial',s('<path d="M20 12H5M11 6l-6 6 6 6"/>')]);
@@ -345,7 +346,7 @@ function desenhaMenu(){
   var n=(f&&$('ml').querySelector('[data-m="'+f+'"]'))||$('ml').firstChild;n.focus();
 }
 var MENU={volta:function(){fechaMenu()},
-  cel:function(){conectar()},wifi:function(){A&&A.wifi()},bt:function(){A&&A.bluetooth()},casa:function(){A&&A.setDefault()},tv:function(){A&&A.settings()},
+  cel:function(){conectar()},wifi:function(){A&&A.wifi()},bt:function(){A&&A.bluetooth()},casa:function(){A&&A.setDefault()},amz:function(){A&&A.telaAmazon()},tv:function(){A&&A.settings()},
   nova:function(){avNova='Procurando...';desenhaMenu();fetch('/api/atualiza?forca=1',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
     if(tela!=='menu')return;if(j.nova){avNova='';nvMostra(j);return}avNova=j.fase==='erro'&&j.msg?j.msg:'Você tem a versão mais nova ('+j.atual+')';desenhaMenu()}).catch(function(){if(tela==='menu'){avNova='Sem internet agora';desenhaMenu()}})}
 };

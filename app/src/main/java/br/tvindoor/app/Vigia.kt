@@ -116,6 +116,9 @@ object Vigia {
     fun retoma(): Boolean { val s = p; val r = s.getBoolean("retoma", false); if (r) s.edit().putBoolean("retoma", false).apply(); return r }
     fun retomar() { p.edit().putBoolean("retoma", p.getBoolean("toca", false)).commit() }
 
+    /** Apertaram Home agora há pouco? Então é para ir à tela inicial, e não continuar a propaganda. */
+    fun apertouHome() = casa > 0 && SystemClock.elapsedRealtime() - casa < 8000
+
     /** Nós mesmos abrimos outra tela (app, configurações, música): não é queda. */
     fun abrimos() { nossa = SystemClock.elapsedRealtime() }
 

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TV Indoor</string>
+    <string name="casa_descricao">Faz o botão Home abrir o TV Indoor no lugar da tela da Amazon. Vê apenas o nome da tela que abriu. Não lê o que está nela nem o que você digita.</string>
 </resources>

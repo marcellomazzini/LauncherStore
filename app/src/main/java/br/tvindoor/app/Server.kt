@@ -267,7 +267,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/agora" && session.method == Method.POST -> { agora = body(session); agoraN++; OK() }
                 uri == "/api/agora" -> json(JSONObject(agora.toString()).put("seq", agoraN).put("ms", System.currentTimeMillis() - agora.optLong("ini", System.currentTimeMillis())).toString())
                 uri == "/api/status" ->
-                    json(JSONObject().put("seen", seen).put("fire", Musica.fire).put("sdk", android.os.Build.VERSION.SDK_INT).put("cobre", Musica.podeCobrir(ctx)).put("ap", Aparelho.json(ctx)).put("quedas", Quedas.lista(ctx))
+                    json(JSONObject().put("seen", seen).put("fire", Musica.fire).put("sdk", android.os.Build.VERSION.SDK_INT).put("cobre", Musica.podeCobrir(ctx)).put("ap", Aparelho.json(ctx)).put("quedas", Quedas.lista(ctx)).apply { if (Musica.fire) put("casa", Casa.json(ctx)) }
                     .put("px", ctx.resources.displayMetrics.let { maxOf(it.widthPixels, it.heightPixels) }).toString())
                 uri == "/api/config" && session.method == Method.GET ->
                     synchronized(this) { json(if (cfgFile.exists()) cfgFile.readText() else "{}").apply { addHeader("X-Rev", rev()) } }
@@ -372,6 +372,12 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                 uri == "/api/musica/link" && session.method == Method.POST -> json(body(session).optString("link").let { JSONObject().put("link", if (it.contains("soundcloud")) Links.soundcloud(it) else Musica.linkInteiro(it)).toString() })
                 uri == "/api/som" -> json(Status.json(ctx))
                 uri == "/api/version" -> json(JSONObject().put("v", appVersion()).toString())
+                uri == "/api/casa" && session.method == Method.POST -> {
+                    val b = body(session)
+                    if (!Musica.fire) resultado("Só na Fire TV.")
+                    else if (b.optBoolean("amazon")) { Casa.amazon(MainActivity.inst ?: ctx); resultado(null) }
+                    else resultado(Casa.liga(ctx, b.optBoolean("liga")).ifEmpty { null })
+                }
                 uri == "/api/default" && session.method == Method.POST -> {
                     session.parseBody(HashMap())
                     when (session.parms["do"]) {
