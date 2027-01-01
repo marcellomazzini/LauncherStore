@@ -106,23 +106,36 @@ As músicas e as playlists tocam na ordem do painel. No fim da última, volta pa
 
 O Spotify precisa estar instalado na TV, com a conta aberta. Ele toca em segundo plano. Na primeira vez, **Tocar** mostra o app na TV para entrar na conta e dar play. Para escolher a playlist sem o player aparecer, permita que o TV Indoor cubra a tela em **Música > Permitir na TV**. Se a TV não tiver essa opção:
 
-**Fire TV:** a Amazon não deixa trocar o launcher, então o TV Indoor abre sozinho quando ela liga ou acorda (**Ajustes > Atualização**). Na Fire OS 7 é direto. Na Fire OS 8, ligue e libere também o **Botão Home**, abaixo.
-
-**Botão Home na Fire TV:** em **Ajustes > Atualização > Botão Home**, o TV Indoor passa a abrir no lugar da tela da Amazon. Um serviço de acessibilidade vê o nome da tela que abriu (não lê o conteúdo) e traz o app de volta. O launcher da Amazon continua instalado e abre pelo menu da TV ou do painel. Libere uma vez por aparelho:
-
-```
-adb connect IP-DA-TV:5555
-adb shell pm grant br.tvindoor.app android.permission.WRITE_SECURE_SETTINGS
-```
-
-Para desfazer, desligue no painel e rode `adb shell pm revoke br.tvindoor.app android.permission.WRITE_SECURE_SETTINGS`.
-
 Na Fire TV não existe essa tela: a permissão só sai por ADB, de um computador. Sem ela, use **Tocar** e ligue a repetição no Spotify.
 
 ```
 adb connect IP-DA-TV:5555
 adb shell appops set br.tvindoor.app SYSTEM_ALERT_WINDOW allow
 ```
+
+## Fire TV: botão Home
+A Amazon não deixa trocar o launcher padrão. Para o botão Home abrir o TV Indoor, use o [Home Redirect](https://github.com/Home-Redirect/firetv-home-redirect), grátis e de código aberto ([baixar o APK](https://github.com/Home-Redirect/firetv-home-redirect/releases/latest/download/home-redirect.apk)):
+
+1. Na Fire TV, abra **Configurações > Minha Fire TV > Opções do desenvolvedor** e ligue a **Depuração ADB**. Se essa opção não aparecer, entre em **Sobre** e clique 7 vezes no nome do aparelho.
+2. No app Downloader, digite o código `7857609` e instale o Home Redirect.
+3. Abra o Home Redirect, escolha **Set up on this TV** e depois **Start**. Aceite as duas perguntas, marcando **Sempre permitir** na segunda.
+4. Se ele perguntar qual launcher, escolha o TV Indoor.
+5. **Reinicie a TV** no final: **Configurações > Minha Fire TV > Reiniciar**.
+
+Se não der certo pela TV, rode em um computador no mesmo Wi-Fi:
+
+```
+adb connect IP-DA-TV:5555
+adb shell "content read --uri content://app.homeredirect.tv/setup | sh"
+```
+
+O painel mostra, em **Ajustes > Atualização**, se falta instalar, falta ligar ou já está ligado, e abre o Home Redirect na TV.
+
+**Instant Home:** sem ele, aparece uma tela preta ou um logo por um instante, porque a Fire TV começa a abrir a tela dela antes. O [Instant Home](https://github.com/Home-Redirect/firetv-home-redirect#instant-home), que faz parte do Home Redirect, pega o botão antes da Fire TV e abre o TV Indoor direto. Ele precisa da Depuração ADB sempre ligada.
+
+**Para usar a tela da Amazon**, desligue **Redirect Home button** no Home Redirect. Para desfazer tudo, use **Undo setup**, desinstale o Home Redirect e reinicie a TV.
+
+O TV Indoor também abre sozinho quando a Fire TV liga ou acorda. Na Fire OS 7 é direto. Da Fire OS 8 em diante, isso depende do Home Redirect. O serviço próprio do TV Indoor para o botão Home, usado antes, se desliga sozinho quando o Home Redirect está instalado.
 
 ## Controle remoto durante a propaganda
 | Tecla | Ação |

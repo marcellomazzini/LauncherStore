@@ -43,7 +43,12 @@ class CasaRegra {
     companion object { const val AMAZON = "com.amazon.tv.launcher" }
 }
 
-/** Botão Home da Fire TV: a Amazon não deixa trocar o launcher, então o TV Indoor volta para a frente quando a tela dela aparece. */
+/**
+ * Botão Home da Fire TV: a Amazon não deixa trocar o launcher.
+ * O caminho principal é o app Home Redirect (github.com/Home-Redirect/firetv-home-redirect, licença MIT), que pega o botão antes da Fire TV.
+ * O serviço daqui traz o TV Indoor de volta quando a tela da Amazon aparece. Fica só onde já tinha sido liberado, e se desliga
+ * com o Home Redirect instalado, para os dois não disputarem o botão.
+ */
 object Casa {
     private const val PERM = "android.permission.WRITE_SECURE_SETTINGS"
     private val h = Handler(Looper.getMainLooper())
@@ -52,15 +57,35 @@ object Casa {
     @Volatile var solta = false
     private var cuidou = 0L
 
+    const val REDIRECT = "app.homeredirect.tv"
+    /** 0: o Home Redirect não está instalado. 1: instalado, mas desligado. 2: ligado. */
+    fun redirect(c: Context): Int = try {
+        c.packageManager.getPackageInfo(REDIRECT, 0)
+        if ((Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: "").split(':').any { it.startsWith("$REDIRECT/") }) 2 else 1
+    } catch (e: Exception) { 0 }
+
+    /** Abre o Home Redirect na TV. Devolve "" se deu certo. */
+    fun abreRedirect(c: Context): String = try {
+        val i = c.packageManager.getLeanbackLaunchIntentForPackage(REDIRECT) ?: c.packageManager.getLaunchIntentForPackage(REDIRECT)
+        if (i == null) "O Home Redirect não está instalado nesta TV." else { Vigia.abrimos(); c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); "" }
+    } catch (e: Exception) { "Não foi possível abrir o Home Redirect." }
+
+    /** Com o Home Redirect instalado, tira o nosso serviço da disputa. */
+    private fun cede(c: Context) {
+        try { if (pode(c)) { if (listado(c)) lista(c, false) } else inst?.disableSelf() } catch (e: Throwable) { }
+    }
+    private fun listado(c: Context) = (Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: "").split(':').any { ComponentName.unflattenFromString(it) == id(c) }
+
     private fun p(c: Context) = c.applicationContext.getSharedPreferences("casa", Context.MODE_PRIVATE)
     fun quer(c: Context) = p(c).getBoolean("quer", false)
     private fun pode(c: Context) = c.checkCallingOrSelfPermission(PERM) == PackageManager.PERMISSION_GRANTED
     private fun id(c: Context) = ComponentName(c, CasaServico::class.java)
 
-    fun json(c: Context): JSONObject = JSONObject().put("quer", quer(c)).put("pode", pode(c)).put("ativo", inst != null)
+    fun json(c: Context): JSONObject = JSONObject().put("quer", quer(c)).put("pode", pode(c)).put("ativo", inst != null).put("redir", redirect(c))
 
     /** Devolve "" se deu certo, ou o motivo. */
     fun liga(c: Context, sim: Boolean): String {
+        if (sim && redirect(c) != 0) return "O Home Redirect já cuida do botão Home nesta TV."
         p(c).edit().putBoolean("quer", sim).apply()
         if (!pode(c)) return if (sim) "" else { try { inst?.disableSelf() } catch (e: Throwable) { }; "" }
         return try { lista(c, sim); "" } catch (e: Exception) { "Esta Fire TV não aceitou. Rode os comandos de novo no computador." }
@@ -77,17 +102,20 @@ object Casa {
 
     /** A Fire OS desliga o serviço quando o app é forçado a parar. Religa ao abrir o app e ao ligar a TV. */
     fun cuida(c: Context) {
-        if (!Musica.fire || !quer(c) || !pode(c)) return
+        if (!Musica.fire) return
+        if (redirect(c) != 0) { cede(c); return }
+        if (!quer(c) || !pode(c)) return
         val app = c.applicationContext; val t = SystemClock.elapsedRealtime()
         if (cuidou > 0 && t - cuidou < 60_000) return
         cuidou = t
         h.postDelayed({
-            if (inst == null && quer(app)) try { lista(app, false); h.postDelayed({ try { if (quer(app)) lista(app, true) } catch (e: Exception) { } }, 700) } catch (e: Exception) { }
+            if (inst == null && quer(app) && redirect(app) == 0) try { lista(app, false); h.postDelayed({ try { if (quer(app) && redirect(app) == 0) lista(app, true) } catch (e: Exception) { } }, 700) } catch (e: Exception) { }
         }, 6_000)
     }
 
     fun amazon(c: Context) {
         solta = true; Vigia.abrimos()
+        if (redirect(c) == 2) Actions.toast(c, "Se voltar sozinho, desligue Redirect Home button no Home Redirect")
         try {
             val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(CasaRegra.AMAZON)
             if (c !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -117,6 +145,7 @@ class CasaServico : AccessibilityService() {
                 if (naAmazon) return
                 naAmazon = true
                 if (!Casa.quer(this) || Casa.solta) return
+                if (Casa.redirect(this) != 0) { Casa.cuida(this); return }
                 h.postDelayed({
                     if (vale() && regra.pode(SystemClock.elapsedRealtime())) {
                         abre()

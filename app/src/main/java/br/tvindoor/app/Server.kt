@@ -376,6 +376,7 @@ class Server(private val ctx: Context) : NanoHTTPD(8090) {
                     val b = body(session)
                     if (!Musica.fire) resultado("Só na Fire TV.")
                     else if (b.optBoolean("amazon")) { Casa.amazon(MainActivity.inst ?: ctx); resultado(null) }
+                    else if (b.optBoolean("redirect")) resultado(Casa.abreRedirect(MainActivity.inst ?: ctx).ifEmpty { null })
                     else resultado(Casa.liga(ctx, b.optBoolean("liga")).ifEmpty { null })
                 }
                 uri == "/api/default" && session.method == Method.POST -> {
